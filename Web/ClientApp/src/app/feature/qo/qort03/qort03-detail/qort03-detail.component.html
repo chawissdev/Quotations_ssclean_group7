@@ -1,0 +1,213 @@
+<div class="grid">
+    <!-- Action bar -->
+    <div class="col-12 flex flex-wrap gap-3 justify-content-between flex-column lg:flex-row lg:p-fluid">
+        <button icon="pi pi-arrow-left" severity="secondary" [label]="'label.ALL.Back' | translate" (click)="goBack()"></button>
+        <div class="flex gap-2">
+            @if(canEdit) {
+            <button icon="pi pi-save" [label]="'label.ALL.Save' | translate" (click)="save()"></button>
+            }
+            @if(canSubmit) {
+            <button icon="pi pi-send" severity="warning" [label]="'label.QORT03.Submit' | translate" (click)="submit()"></button>
+            }
+            @if(canApprove) {
+            <button icon="pi pi-check" severity="success" [label]="'label.QORT04.Approve' | translate" (click)="approve()"></button>
+            <button icon="pi pi-reply" severity="danger" [label]="'label.QORT04.Reject' | translate" (click)="reject('')"></button>
+            }
+        </div>
+    </div>
+
+    <!-- Main info -->
+    <div class="col-12">
+        <p-fieldset [legend]="'label.QORT03.CustomerInfo' | translate" [toggleable]="true">
+            <div class="grid p-fluid">
+                <div class="col-12 lg:col-2">
+                    <textbox [(ngModel)]="ar.arCode" [disabled]="!canEdit">{{ 'label.QORT03.ArCode' | translate }}</textbox>
+                </div>
+                <div class="col-12 lg:col-2">
+                    <dropdown [items]="master.ddlCountryFlag" [(ngModel)]="ar.countryFlag" [disabled]="!canEdit">
+                        {{ 'label.QORT03.CountryFlag' | translate }}
+                    </dropdown>
+                </div>
+                <div class="col-12 lg:col-4">
+                    <textbox [(ngModel)]="ar.arNameTha" [disabled]="!canEdit">{{ 'label.QORT03.ArNameTha' | translate }}</textbox>
+                </div>
+                <div class="col-12 lg:col-4">
+                    <textbox [(ngModel)]="ar.arNameEng" [disabled]="!canEdit">{{ 'label.QORT03.ArNameEng' | translate }}</textbox>
+                </div>
+                <div class="col-12 lg:col-2">
+                    <textbox [(ngModel)]="ar.taxId" [disabled]="!canEdit">{{ 'label.QORT03.TaxId' | translate }}</textbox>
+                </div>
+                <div class="col-12 lg:col-2">
+                    <dropdown [items]="master.ddlVatType" [(ngModel)]="ar.vatType" [disabled]="!canEdit">
+                        {{ 'label.QORT03.VatType' | translate }}
+                    </dropdown>
+                </div>
+                <div class="col-12 lg:col-2">
+                    <dropdown [items]="master.ddlBillingMethod" [(ngModel)]="ar.billingMethod" [disabled]="!canEdit">
+                        {{ 'label.QORT03.BillingMethod' | translate }}
+                    </dropdown>
+                </div>
+                <div class="col-12 lg:col-2">
+                    <dropdown [items]="master.ddlZone" [(ngModel)]="ar.zoneCode" [disabled]="!canEdit">
+                        {{ 'label.QORT03.Zone' | translate }}
+                    </dropdown>
+                </div>
+                <div class="col-12 lg:col-4">
+                    <textbox [(ngModel)]="ar.arRemark" [disabled]="!canEdit">{{ 'label.QORT03.Remark' | translate }}</textbox>
+                </div>
+            </div>
+        </p-fieldset>
+    </div>
+
+    <!-- Address -->
+    <div class="col-12">
+        <p-fieldset [legend]="'label.QORT03.Address' | translate" [toggleable]="true">
+            <div class="grid p-fluid">
+                <div class="col-12 lg:col-2">
+                    <textbox [(ngModel)]="ar.addNumber" [disabled]="!canEdit">{{ 'label.QORT03.AddNumber' | translate }}</textbox>
+                </div>
+                <div class="col-12 lg:col-2">
+                    <textbox [(ngModel)]="ar.addMoo" [disabled]="!canEdit">{{ 'label.QORT03.AddMoo' | translate }}</textbox>
+                </div>
+                <div class="col-12 lg:col-4">
+                    <textbox [(ngModel)]="ar.addBuilding" [disabled]="!canEdit">{{ 'label.QORT03.AddBuilding' | translate }}</textbox>
+                </div>
+                <div class="col-12 lg:col-2">
+                    <textbox [(ngModel)]="ar.addSoi" [disabled]="!canEdit">{{ 'label.QORT03.AddSoi' | translate }}</textbox>
+                </div>
+                <div class="col-12 lg:col-2">
+                    <textbox [(ngModel)]="ar.addRoad" [disabled]="!canEdit">{{ 'label.QORT03.AddRoad' | translate }}</textbox>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <textbox [(ngModel)]="ar.addTumbon" [disabled]="!canEdit">{{ 'label.QORT03.AddTumbon' | translate }}</textbox>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <textbox [(ngModel)]="ar.addAmphur" [disabled]="!canEdit">{{ 'label.QORT03.AddAmphur' | translate }}</textbox>
+                </div>
+                <div class="col-12 lg:col-2">
+                    <textbox [(ngModel)]="ar.postalCode" [disabled]="!canEdit">{{ 'label.QORT03.PostalCode' | translate }}</textbox>
+                </div>
+                <div class="col-12 lg:col-2">
+                    <textbox [(ngModel)]="ar.phoneNo" [disabled]="!canEdit">{{ 'label.QORT03.PhoneNo' | translate }}</textbox>
+                </div>
+                <div class="col-12 lg:col-2">
+                    <textbox [(ngModel)]="ar.faxNo" [disabled]="!canEdit">{{ 'label.QORT03.FaxNo' | translate }}</textbox>
+                </div>
+            </div>
+        </p-fieldset>
+    </div>
+
+    <!-- Sub-tables (Contacts, Currencies, Deliveries) -->
+    <div class="col-12">
+        <p-tabView [(activeIndex)]="activeTab">
+
+            <!-- Tab: ผู้ติดต่อ -->
+            <p-tabPanel [header]="'label.QORT03.Contacts' | translate">
+                <div class="flex justify-content-end mb-3">
+                    @if(canEdit) {
+                    <button icon="pi pi-plus" severity="success" [label]="'label.ALL.Add' | translate" (click)="addContact(1)"></button>
+                    }
+                </div>
+                <datatable [rows]="ar.contacts">
+                    <ng-template pTemplate="header">
+                        <tr>
+                            <th class="text-center">{{ 'label.QORT03.ContactName' | translate }}</th>
+                            <th class="text-center">{{ 'label.QORT03.Position' | translate }}</th>
+                            <th class="text-center">{{ 'label.QORT03.PhoneNo' | translate }}</th>
+                            <th class="text-center">{{ 'label.QORT03.Email' | translate }}</th>
+                            <th class="text-center">{{ 'label.ALL.Default' | translate }}</th>
+                            @if(canEdit) {
+                            <th class="text-center">{{ 'label.ALL.Delete' | translate }}</th>
+                            }
+                        </tr>
+                    </ng-template>
+                    <ng-template pTemplate="body" let-row>
+                        @if(row.rowState !== 'Delete') {
+                        <tr>
+                            <td><textbox [(ngModel)]="row.contactName" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.position" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.phoneNo" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.email" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td class="text-center w-1">
+                                <p-checkbox [(ngModel)]="row.isDefault" [binary]="true" [disabled]="!canEdit"></p-checkbox>
+                            </td>
+                            @if(canEdit) {
+                            <td class="text-center w-1">
+                                <button icon="pi pi-trash" severity="danger" (click)="removeContact(row, 1)"></button>
+                            </td>
+                            }
+                        </tr>
+                        }
+                    </ng-template>
+                </datatable>
+            </p-tabPanel>
+
+            <!-- Tab: สกุลเงิน -->
+            <p-tabPanel [header]="'label.QORT03.Currencies' | translate">
+                <div class="flex justify-content-end mb-3">
+                    @if(canEdit) {
+                    <button icon="pi pi-plus" severity="success" [label]="'label.ALL.Add' | translate" (click)="addCurrency()"></button>
+                    }
+                </div>
+                <datatable [rows]="ar.currencies">
+                    <ng-template pTemplate="header">
+                        <tr>
+                            <th class="text-center">{{ 'label.QORT03.Currency' | translate }}</th>
+                            <th class="text-center">{{ 'label.ALL.Default' | translate }}</th>
+                            @if(canEdit) {
+                            <th class="text-center">{{ 'label.ALL.Delete' | translate }}</th>
+                            }
+                        </tr>
+                    </ng-template>
+                    <ng-template pTemplate="body" let-row>
+                        @if(row.rowState !== 'Delete') {
+                        <tr>
+                            <td><textbox [(ngModel)]="row.currCode" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td class="text-center w-1">
+                                <p-checkbox [(ngModel)]="row.isDefault" [binary]="true" [disabled]="!canEdit"></p-checkbox>
+                            </td>
+                            @if(canEdit) {
+                            <td class="text-center w-1">
+                                <button icon="pi pi-trash" severity="danger" (click)="removeCurrency(row)"></button>
+                            </td>
+                            }
+                        </tr>
+                        }
+                    </ng-template>
+                </datatable>
+            </p-tabPanel>
+
+            <!-- Tab: ที่อยู่จัดส่ง -->
+            <p-tabPanel [header]="'label.QORT03.Deliveries' | translate">
+                <div class="flex justify-content-end mb-3">
+                    @if(canEdit) {
+                    <button icon="pi pi-plus" severity="success" [label]="'label.ALL.Add' | translate" (click)="addDelivery()"></button>
+                    }
+                </div>
+                <datatable [rows]="ar.deliveries">
+                    <ng-template pTemplate="header">
+                        <tr>
+                            <th class="text-center">{{ 'label.QORT03.ContactName' | translate }}</th>
+                            <th class="text-center">{{ 'label.QORT03.Address' | translate }}</th>
+                            <th class="text-center">{{ 'label.QORT03.PhoneNo' | translate }}</th>
+                            <th class="text-center">{{ 'label.ALL.Default' | translate }}</th>
+                        </tr>
+                    </ng-template>
+                    <ng-template pTemplate="body" let-row>
+                        @if(row.rowState !== 'Delete') {
+                        <tr>
+                            <td><textbox [(ngModel)]="row.contactName" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.address" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.phoneNo" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td class="text-center w-1">
+                                <p-checkbox [(ngModel)]="row.isDefault" [binary]="true" [disabled]="!canEdit"></p-checkbox>
+                            </td>
+                        </tr>
+                        }
+                    </ng-template>
+                </datatable>
+            </p-tabPanel>
+
+        </p-tabView>
+    </div>
+</div>

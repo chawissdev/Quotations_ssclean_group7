@@ -35,10 +35,9 @@ namespace Application.Features.QORT03.Command
                 if (ar.ArStatus != "N" && ar.ArStatus != "R")
                     throw new Exception("สถานะปัจจุบันไม่สามารถยืนยันได้");
 
-                // ดึงข้อมูลผ่านการ Match dynamic property โดยตรง เพื่อเลี่ยงปัญหาคอมไพเลอร์ตรวจสอบตัวแปรคลาสชนกันตอนทำ Expression Tree ของเดิม
                 var param = await _context.Set<Domain.Entities.SU.Parameter>()
                     .AsNoTracking()
-                    .Where(x => EF.Property<string>(x, "PgmSetup") == "QO" && EF.Property<string>(x, "ParameterName") == "QO_AR_MASTER_REVIEW")
+                    .Where(x => x.ParameterGroupCode == "QO" && x.ParameterCode == "QO_AR_MASTER_REVIEW")
                     .FirstOrDefaultAsync(cancellationToken);
 
                 bool hasReview = param?.ParameterValue == "Y";
