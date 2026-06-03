@@ -1,0 +1,53 @@
+<div class="grid">
+    <div class="col-12">
+        <div class="card">
+            <h5>{{ 'label.QORT03.ProgramName' | translate }}</h5>
+
+            <div class="flex flex-wrap py-4 gap-3 flex-column lg:flex-row lg:p-fluid">
+                <textbox [placeholder]="'label.ALL.Search' | translate" icon="pi pi-search" [hasLabel]="false"
+                    [(ngModel)]="filter.keywords" class="w-full lg:w-4">
+                </textbox>
+                <dropdown [items]="countryFlagOptions" [(ngModel)]="filter.countryFlag" [hasLabel]="false"
+                    [placeholder]="'label.QORT03.CountryFlag' | translate" class="w-full lg:w-2">
+                </dropdown>
+                <dropdown [items]="activeOptions" [(ngModel)]="filter.active" [hasLabel]="false"
+                    [placeholder]="'label.ALL.Active' | translate" class="w-full lg:w-2">
+                </dropdown>
+                <div class="flex gap-2">
+                    <button icon="pi pi-search" [label]="'label.ALL.Search' | translate" (click)="search()"></button>
+                    <button icon="pi pi-times" severity="secondary" [label]="'label.ALL.Clear' | translate" (click)="clearFilter()"></button>
+                    <button icon="pi pi-plus" severity="success" [label]="'label.ALL.Add' | translate" (click)="openDetail()"></button>
+                </div>
+            </div>
+
+            <datatable [rows]="arList">
+                <ng-template pTemplate="header">
+                    <tr>
+                        <th prop="arCode" class="text-center">{{ 'label.QORT03.ArCode' | translate }}</th>
+                        <th prop="arNameTha" class="text-center">{{ 'label.QORT03.ArNameTha' | translate }}</th>
+                        <th prop="salesName" class="text-center">{{ 'label.QORT03.SalesName' | translate }}</th>
+                        <th prop="billingMethod" class="text-center">{{ 'label.QORT03.BillingMethod' | translate }}</th>
+                        <th prop="arStatusName" class="text-center">{{ 'label.QORT03.ArStatus' | translate }}</th>
+                        <th prop="active" class="text-center">{{ 'label.ALL.Active' | translate }}</th>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-row>
+                    <tr>
+                        <td class="text-center">
+                            <a href="javascript:void(0)" (click)="openDetail(row)">{{ row.arCode }}</a>
+                        </td>
+                        <td>{{ row.arNameTha }}</td>
+                        <td>{{ row.salesName }}</td>
+                        <td class="text-center">{{ row.billingMethod }}</td>
+                        <td class="text-center">{{ row.arStatusName }}</td>
+                        <td class="text-center text-green-600 w-1">
+                            @if(row.active) {
+                            <i class="pi pi-check"></i>
+                            }
+                        </td>
+                    </tr>
+                </ng-template>
+            </datatable>
+        </div>
+    </div>
+</div>

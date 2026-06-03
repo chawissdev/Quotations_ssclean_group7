@@ -1,0 +1,57 @@
+<div class="grid">
+    <div class="col-12">
+        <div class="card">
+            <h5>{{ 'label.QORT04.ProgramName' | translate }}</h5>
+
+            <div class="flex flex-wrap py-4 gap-3 flex-column lg:flex-row lg:p-fluid">
+                <textbox [placeholder]="'label.ALL.Search' | translate" icon="pi pi-search" [hasLabel]="false"
+                    [(ngModel)]="keywords" class="w-full lg:w-4">
+                </textbox>
+                <dropdown [items]="statusOptions" [(ngModel)]="selectedStatus" [hasLabel]="false"
+                    [placeholder]="'label.QORT04.Status' | translate" class="w-full lg:w-2">
+                </dropdown>
+                <div class="flex gap-2">
+                    <button icon="pi pi-search" [label]="'label.ALL.Search' | translate" (click)="search()"></button>
+                    <button icon="pi pi-check" severity="success" [label]="'label.QORT04.ApproveSelected' | translate"
+                        [disabled]="selectedRows.length === 0" (click)="approveSelected()">
+                    </button>
+                </div>
+            </div>
+
+            <datatable [rows]="arList">
+                <ng-template pTemplate="header">
+                    <tr>
+                        <th class="text-center w-1">
+                            <p-checkbox [binary]="true"
+                                [ngModel]="selectedRows.length === arList.length && arList.length > 0"
+                                (ngModelChange)="selectedRows = $event ? arList.slice() : []">
+                            </p-checkbox>
+                        </th>
+                        <th prop="arCode" class="text-center">{{ 'label.QORT04.ArCode' | translate }}</th>
+                        <th prop="arNameTha" class="text-center">{{ 'label.QORT04.ArNameTha' | translate }}</th>
+                        <th prop="salesName" class="text-center">{{ 'label.QORT04.SalesName' | translate }}</th>
+                        <th prop="arStatusName" class="text-center">{{ 'label.QORT04.ArStatus' | translate }}</th>
+                        <th prop="salesApprovedDate" class="text-center">{{ 'label.QORT04.ApprovedDate' | translate }}</th>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-row>
+                    <tr>
+                        <td class="text-center w-1">
+                            <p-checkbox [binary]="true"
+                                [ngModel]="selectedRows.includes(row)"
+                                (ngModelChange)="$event ? selectedRows.push(row) : selectedRows.splice(selectedRows.indexOf(row), 1)">
+                            </p-checkbox>
+                        </td>
+                        <td class="text-center">
+                            <a href="javascript:void(0)" (click)="openDetail(row)">{{ row.arCode }}</a>
+                        </td>
+                        <td>{{ row.arNameTha }}</td>
+                        <td>{{ row.salesName }}</td>
+                        <td class="text-center">{{ row.arStatusName }}</td>
+                        <td class="text-center">{{ row.salesApprovedDate | date:'dd/MM/yyyy' }}</td>
+                    </tr>
+                </ng-template>
+            </datatable>
+        </div>
+    </div>
+</div>

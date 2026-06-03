@@ -1,16 +1,20 @@
 ﻿using Application.Interfaces;
 using Domain.Entities.DB;
+using Domain.Entities.QO;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Persistense
 {
     public partial class CleanDbContext : DbContext, ICleanDbContext
     {
+        // QO AR (QORT03/04)
+        public DbSet<QoArMaster> qoArMasters { get; set; }
+        public DbSet<QoArContact> qoArContacts { get; set; }
+        public DbSet<QoArCurrency> qoArCurrencies { get; set; }
+        public DbSet<QoArDelivery> qoArDeliveries { get; set; }
+        public DbSet<QoArInvoiceAddr> qoArInvoiceAddrs { get; set; }
+
+        // QO Price / Setup
         public DbSet<QoPriceDetail> qoPriceDetail { get; set; }
         public DbSet<QoPriceMaster> qoPriceMaster { get; set; }
         public DbSet<QoSetup> qoSetups { get; set; }
