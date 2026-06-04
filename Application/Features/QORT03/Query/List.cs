@@ -13,11 +13,13 @@ namespace Application.Features.QORT03.Query
     {
         public class Query : IRequest<List<QoArListDTO>>
         {
-            public string? Keywords { get; set; }          // ค้นหาด้วย ar_code หรือ ชื่อ
-            public string? CountryFlag { get; set; }       // D=ในประเทศ, F=ต่างประเทศ, null=ทั้งหมด
-            public string? TypeCode { get; set; }          // กลุ่มลูกค้า
-            public string? ArStatus { get; set; }          // สถานะ N/W/A/R
-            public bool? Active { get; set; }              // ใช้งาน
+            public string? CountryFlag { get; set; }
+            public string? TypeCode { get; set; }
+            public string? TaxId { get; set; }
+            public string? ArCode { get; set; }
+            public string? ArNameTha { get; set; }
+            public string? ArStatus { get; set; }
+            public bool? Active { get; set; }
         }
 
         public class Handler : IRequestHandler<Query, System.Collections.Generic.List<QoArListDTO>>        
@@ -39,8 +41,11 @@ namespace Application.Features.QORT03.Query
                                 ArNameTha = ar.ArNameTha,
                                 ArNameEng = ar.ArNameEng,
                                 SalesId = ar.SalesId,
+                                SalesGroup = ar.SalesGroup,
                                 ZoneCode = ar.ZoneCode,
-                                BillingMethod = ar.BillingMethod,
+                                EmpId = ar.EmpId,
+                                TaxId = ar.TaxId,
+                                IdCard = ar.IdCard,
                                 ArStatus = ar.ArStatus,
                                 ArStatusName = ar.ArStatus == "N" ? "บันทึก" :
                                                ar.ArStatus == "S" ? "รอตรวจสอบ" :
@@ -51,14 +56,14 @@ namespace Application.Features.QORT03.Query
                                 Active = ar.Active,
                             };
 
-                if (!string.IsNullOrWhiteSpace(request.Keywords))
-                    query = query.Where(x =>
-                        x.ArCode.Contains(request.Keywords) ||
-                        x.ArNameTha!.Contains(request.Keywords));
+                if (!string.IsNullOrWhiteSpace(request.ArCode))
+                    query = query.Where(x => x.ArCode.Contains(request.ArCode));
 
-                if (!string.IsNullOrWhiteSpace(request.CountryFlag))
-                    query = query.Where(x => x.ArCode != null); // placeholder จนกว่าจะมี DB จริง
-                // TODO: join qo_ar_master.country_flag = request.CountryFlag
+                if (!string.IsNullOrWhiteSpace(request.ArNameTha))
+                    query = query.Where(x => x.ArNameTha!.Contains(request.ArNameTha));
+
+                if (!string.IsNullOrWhiteSpace(request.TaxId))
+                    query = query.Where(x => x.TaxId!.Contains(request.TaxId) || x.IdCard!.Contains(request.TaxId));
 
                 if (!string.IsNullOrWhiteSpace(request.ArStatus))
                     query = query.Where(x => x.ArStatus == request.ArStatus);

@@ -56,7 +56,13 @@ export class ErrorHandlerInterceptor implements HttpInterceptor {
           this.ns.error("message.STD00006", [errorResponse.url])
         }
         else if (backendError.errors) {
-          if (backendError.single) {
+          if (!Array.isArray(backendError.errors)) {
+            // ASP.NET Core model validation format: { "FieldName": ["error msg"] }
+            const messages = Object.values(backendError.errors as Record<string, string[]>)
+              .flat().join('<br>');
+            this.ns.error(messages);
+          }
+          else if (backendError.single) {
             forkJoin((backendError.errors as ErrorModel[]).map((item: ErrorModel) => this.ns.translatedMessage(item.code, item.parameters))).subscribe((translates: string[]) => {
               this.ns.error(translates.join("<br>"));
             })

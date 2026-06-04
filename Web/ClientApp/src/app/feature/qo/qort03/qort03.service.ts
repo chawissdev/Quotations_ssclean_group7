@@ -10,10 +10,12 @@ import {
 } from '@app/models/qo/qo-ar.model';
 
 export interface ListQuery {
-  keywords?: string;
-  countryFlag?: string;   // D/F/null
+  countryFlag?: string;
   typeCode?: string;
-  arStatus?: string;      // N/W/A/R
+  taxId?: string;
+  arCode?: string;
+  arNameTha?: string;
+  arStatus?: string;
   active?: boolean;
 }
 

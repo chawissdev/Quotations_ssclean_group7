@@ -72,6 +72,7 @@ namespace Persistense.Configurations.QO
             builder.Property(a => a.BillingMethod).HasColumnName("billing_method");
             builder.Property(a => a.Billing).HasColumnName("billing");
             builder.Property(a => a.BillingOuCode).HasColumnName("billing_ou_code");
+            builder.Property(a => a.EmpId).HasColumnName("emp_id");
             builder.Property(a => a.SalesPreparedBy).HasColumnName("sales_prepared_by");
             builder.Property(a => a.SalesPreparedDate).HasColumnName("sales_prepared_date");
             builder.Property(a => a.SalesApprovedBy).HasColumnName("sales_approved_by");

@@ -1,13 +1,9 @@
-// Angular/feature/qo/qort03/qort03.component.ts
-// หน้าค้นหาลูกค้า QORT03
-
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ModalService } from '@app/shared/components/modal/modal.service';
 import { NotifyService } from '@app/core/services/notify.service';
 import { QoArListDTO } from '@app/models/qo/qo-ar.model';
 import { Qort03Service, ListQuery } from './qort03.service';
-import { filter, switchMap } from 'rxjs';
 
 @Component({
   selector: 'x-qort03',
@@ -16,24 +12,14 @@ import { filter, switchMap } from 'rxjs';
 export class Qort03Component implements OnInit {
   arList: QoArListDTO[] = [];
 
-  // filter state
-  filter: ListQuery = {
-    keywords: '',
-    countryFlag: undefined,    // D/F/null=ทั้งหมด
-    arStatus: undefined,
-    active: undefined,
-  };
+  filter: ListQuery = {};
 
-  // DDL สำหรับ filter
-  countryFlagOptions = [
-    { value: undefined, text: 'ทั้งหมด' },
-    { value: 'D', text: 'ในประเทศ' },
-    { value: 'F', text: 'ต่างประเทศ' },
-  ];
-  activeOptions = [
-    { value: undefined, text: 'ทั้งหมด' },
-    { value: true, text: 'ใช้งาน' },
-    { value: false, text: 'ไม่ใช้งาน' },
+  statusOptions = [
+    { value: 'N', text: 'บันทึก' },
+    { value: 'S', text: 'รอตรวจสอบ' },
+    { value: 'W', text: 'รออนุมัติ' },
+    { value: 'A', text: 'อนุมัติ' },
+    { value: 'R', text: 'ส่งกลับ' },
   ];
 
   constructor(
@@ -45,7 +31,6 @@ export class Qort03Component implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // รับข้อมูลจาก resolver
     this.activatedRoute.data.subscribe(({ arList }) => this.arList = arList ?? []);
   }
 
@@ -54,7 +39,7 @@ export class Qort03Component implements OnInit {
   }
 
   clearFilter(): void {
-    this.filter = { keywords: '', countryFlag: undefined, arStatus: undefined, active: undefined };
+    this.filter = {};
     this.search();
   }
 
@@ -62,5 +47,19 @@ export class Qort03Component implements OnInit {
     this.router.navigate(['qo/qort03/detail'], {
       state: { arMasterId: ar?.arMasterId ?? 0 }
     });
+  }
+
+  canDelete(ar: QoArListDTO): boolean {
+    return ar.arStatus === 'N' || ar.arStatus === 'R';
+  }
+
+  delete(ar: QoArListDTO): void {
+    this.md.confirm(`ต้องการลบลูกค้า ${ar.arCode} หรือไม่?`).subscribe(confirmed => {
+      if (confirmed) this.ms.warning('ฟังก์ชันลบยังไม่ได้ implement');
+    });
+  }
+
+  print(ar: QoArListDTO): void {
+    this.ms.warning('ฟังก์ชันพิมพ์รายงานยังไม่ได้ implement');
   }
 }

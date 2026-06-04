@@ -20,7 +20,7 @@ namespace Application.Features.QORT03.Command
 
             // TAB ข้อมูลลูกค้า (ข้อมูลทั่วไป)
             public string? PrefixCode { get; set; }
-            public string ArNameTha { get; set; }
+            public string? ArNameTha { get; set; }
             public string? ArNameEng { get; set; }
             public string? ShortName { get; set; }
             public string? CountryFlag { get; set; }
