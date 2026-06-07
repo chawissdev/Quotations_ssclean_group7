@@ -9,7 +9,7 @@ public class QoArCurrencyConfigurations : BaseConfiguration<QoArCurrency>
     public override void Configure(EntityTypeBuilder<QoArCurrency> builder)
     {
         base.Configure(builder);
-        builder.ToTable("qo_ar_currency", "Back-End-Team"); // TODO: เปลี่ยน schema ตาม DB จริง
+        builder.ToTable("qo_ar_currency", "public"); // TODO: เปลี่ยน schema ตาม DB จริง
         builder.HasKey(e => e.ArCurrencyId);
 
         builder.Property(e => e.ArCurrencyId).HasColumnName("ar_currency_id");

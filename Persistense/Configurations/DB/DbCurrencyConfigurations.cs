@@ -14,7 +14,7 @@ namespace Persistense.Configurations.DB
         public override void Configure(EntityTypeBuilder<DbCurrency> builder)
         {
             base.Configure(builder);
-            builder.ToTable("db_currency", "Back-End-Team");
+            builder.ToTable("db_currency", "public");
 
             builder.HasKey(a => new{ a.CurrCode, a.OuCode});
         }

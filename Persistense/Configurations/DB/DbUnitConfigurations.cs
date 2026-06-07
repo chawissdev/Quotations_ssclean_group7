@@ -15,7 +15,7 @@ namespace Persistense.Configurations.DB
         public override void Configure(EntityTypeBuilder<DbUnit> builder)
         {
             base.Configure(builder);
-            builder.ToTable("db_unit", "Back-End-Team");
+            builder.ToTable("db_unit", "public");
             builder.HasKey(a => a.UnitId );
             builder.HasAlternateKey(a=> new {a.OuCode, a.UnitCode });
         }

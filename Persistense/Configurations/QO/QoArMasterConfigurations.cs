@@ -1,6 +1,6 @@
 // Persistense/Configurations/QO/QoArMasterConfigurations.cs
 // EF Core mapping สำหรับ qo_ar_master
-// ⚠️ schema name "Back-End-Team" ต้องเปลี่ยนตามที่คน 5 สร้าง DB จริง
+// ⚠️ schema name "public" ต้องเปลี่ยนตามที่คน 5 สร้าง DB จริง
 
 using Domain.Entities.QO;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +13,7 @@ namespace Persistense.Configurations.QO
         public override void Configure(EntityTypeBuilder<QoArMaster> builder)
         {
             base.Configure(builder);
-            builder.ToTable("qo_ar_master", "Back-End-Team"); // TODO: เปลี่ยน schema ตาม DB จริง
+            builder.ToTable("qo_ar_master", "public"); // TODO: เปลี่ยน schema ตาม DB จริง
             builder.HasKey(a => a.ArMasterId);
             builder.HasAlternateKey(a => new { a.OuCode, a.ArCode });
 

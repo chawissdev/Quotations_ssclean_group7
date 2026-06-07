@@ -14,7 +14,7 @@ namespace Persistense.Configurations.QO
         public override void Configure(EntityTypeBuilder<QoPriceDetail> builder)
         {
             base.Configure(builder);
-            builder.ToTable("qo_price_detail", "Back-End-Team");
+            builder.ToTable("qo_price_detail", "public");
             builder.HasKey(a => a.PlDetId );
             builder.HasAlternateKey(a => new { a.OuCode, a.PlId, a.ItemId, a.UnitId });
         }

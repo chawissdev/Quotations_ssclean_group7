@@ -14,7 +14,7 @@ namespace Persistense.Configurations.IV
         public override void Configure(EntityTypeBuilder<IvServiceItem> builder)
         {
             base.Configure(builder);
-            builder.ToTable("iv_service_item", "Back-End-Team");
+            builder.ToTable("iv_service_item", "public");
             builder.HasKey(a => a.ItemId);
             builder.HasAlternateKey(a => new { a.OuCode, a.ItemCode });
         }

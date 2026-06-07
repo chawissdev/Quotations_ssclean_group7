@@ -14,7 +14,7 @@ namespace Persistense.Configurations.IN
         public override void Configure(EntityTypeBuilder<InGoods> builder)
         {
             base.Configure(builder);
-            builder.ToTable("in_goods", "Back-End-Team");
+            builder.ToTable("in_goods", "public");
 
             builder.HasKey(a => a.ItemId);
         }
