@@ -12,16 +12,22 @@ namespace Application.Features.QORT03.DTO
         public string ArCode { get; set; }
         public string? ArNameTha { get; set; }
         public string? ArNameEng { get; set; }
+        public string? RefDoctype { get; set; }
+        public string? TaxId { get; set; }
+        public string? IdCard { get; set; }
+        public string? PhoneNo { get; set; }
         public string? SalesId { get; set; }
         public string? SalesName { get; set; }
+        public string? SalesGroup { get; set; }
         public string? SalesGroupName { get; set; }
         public string? ZoneCode { get; set; }
+        public string? EmpId { get; set; }
         public string? BillingMethod { get; set; }
         public string? ArStatus { get; set; }
         public string? ArStatusName { get; set; }
         public DateTimeOffset? SalesApprovedDate { get; set; }
         public bool? Active { get; set; }
-        public string? SaleType { get; set; }         // sale_type DDL
+        public string? SaleType { get; set; }
         public string? SoMaintypeName { get; set; }
     }
 
@@ -35,7 +41,8 @@ namespace Application.Features.QORT03.DTO
         public string? ArNameEng { get; set; }
         public string? ShortName { get; set; }
         public string? ArStatus { get; set; }
-        public string? CountryFlag { get; set; }   // D/F
+        public string? CountryFlag { get; set; }
+        public DateTimeOffset? Effective { get; set; }
         public string? TypeCode { get; set; }
         public string? GroupCode { get; set; }
         public string? RefDoctype { get; set; }
@@ -76,6 +83,10 @@ namespace Application.Features.QORT03.DTO
         public string? IncotermsRemark { get; set; }
         public string? LogtypeCode { get; set; }
         public string? StdPricelist { get; set; }
+
+        // TAB บัญชี
+        public string? ReceiveTypeCode { get; set; }
+        public string? EmpId { get; set; }
 
         // การชำระเงิน
         public string? PaymentCode { get; set; }

@@ -22,7 +22,7 @@ export class TextboxComponent extends BaseFormField implements OnChanges {
     }
   }
   override writeValue(value: any): void {
-    this.value = value
+    this.value = value ?? '';
   }
 
   onTextChange($event: any) {

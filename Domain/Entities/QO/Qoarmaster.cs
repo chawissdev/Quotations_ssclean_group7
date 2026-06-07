@@ -74,6 +74,7 @@ namespace Domain.Entities.QO
         public string? BillingMethod { get; set; }
         public string? Billing { get; set; }
         public string? BillingOuCode { get; set; }
+        public string? EmpId { get; set; }
 
         // Approval audit
         public string? SalesPreparedBy { get; set; }

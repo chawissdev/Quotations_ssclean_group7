@@ -10,14 +10,20 @@ export interface QoArListDTO {
   arNameEng?: string;
   salesId?: string;
   salesName?: string;
+  salesGroup?: string;
   salesGroupName?: string;
   zoneCode?: string;
+  empId?: string;
   billingMethod?: string;
   arStatus?: ArStatus;
   arStatusName?: string;
   salesApprovedDate?: string;
   active?: boolean;
   soMaintypeName?: string;
+  refDoctype?: string;
+  taxId?: string;
+  idCard?: string;
+  phoneNo?: string;
 }
 
 export interface QoArDetailDTO {
@@ -29,6 +35,7 @@ export interface QoArDetailDTO {
   shortName?: string;
   arStatus?: ArStatus;
   countryFlag?: string;
+  effective?: string;
   typeCode?: string;
   groupCode?: string;
   refDoctype?: string;
@@ -67,12 +74,17 @@ export interface QoArDetailDTO {
   incotermsRemark?: string;
   logtypeCode?: string;
   stdPricelist?: string;
+  // TAB บัญชี
+  receiveTypeCode?: string;
+  empId?: string;
   // การชำระ
   paymentCode?: string;
   creditCode?: string;
   creditLimit?: number;
   billingMethod?: string;
   billing?: string;
+  salesApprovedBy?: string;
+  salesApprovedDate?: string;
   // Sub-tables
   contacts: QoArContactDTO[];
   emergencyContacts: QoArContactDTO[];

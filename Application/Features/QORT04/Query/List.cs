@@ -12,10 +12,13 @@ namespace Application.Features.QORT04.Query
     {
         public class Query : IRequest<List<QoArListDTO>>
         {
-            public string? Keywords { get; set; }
-            public string? ArStatus { get; set; }       // default = W (รออนุมัติ)
+            public string? ArCode { get; set; }
+            public string? ArNameTha { get; set; }
+            public string? ArStatus { get; set; }
+            public string? CountryFlag { get; set; }
             public string? TypeCode { get; set; }
-            public string? TaxId { get; set; }          // เลขผู้เสียภาษี (QORT04 เพิ่ม)
+            public string? TaxId { get; set; }
+            public bool? Active { get; set; }
         }
 
         public class Handler : IRequestHandler<Query, List<QoArListDTO>>
@@ -26,7 +29,6 @@ namespace Application.Features.QORT04.Query
 
             public async Task<List<QoArListDTO>> Handle(Query request, CancellationToken cancellationToken)
             {
-                // default แสดงเฉพาะ W ถ้าไม่ได้ระบุ
                 var status = string.IsNullOrWhiteSpace(request.ArStatus) ? "W" : request.ArStatus;
 
                 var query = from ar in _context.Set<QoArMaster>()
@@ -37,9 +39,14 @@ namespace Application.Features.QORT04.Query
                                 ArCode = ar.ArCode,
                                 ArNameTha = ar.ArNameTha,
                                 ArNameEng = ar.ArNameEng,
+                                RefDoctype = ar.RefDoctype,
+                                TaxId = ar.TaxId,
+                                IdCard = ar.IdCard,
+                                PhoneNo = ar.PhoneNo,
                                 SalesId = ar.SalesId,
+                                SalesGroup = ar.SalesGroup,
                                 ZoneCode = ar.ZoneCode,
-                                BillingMethod = ar.BillingMethod,
+                                EmpId = ar.EmpId,
                                 ArStatus = ar.ArStatus,
                                 ArStatusName = ar.ArStatus == "W" ? "รออนุมัติ" :
                                                ar.ArStatus == "A" ? "อนุมัติ" :
@@ -48,10 +55,20 @@ namespace Application.Features.QORT04.Query
                                 Active = ar.Active,
                             };
 
-                if (!string.IsNullOrWhiteSpace(request.Keywords))
-                    query = query.Where(x =>
-                        x.ArCode.Contains(request.Keywords) ||
-                        x.ArNameTha!.Contains(request.Keywords));
+                if (!string.IsNullOrWhiteSpace(request.ArCode))
+                    query = query.Where(x => x.ArCode.Contains(request.ArCode));
+
+                if (!string.IsNullOrWhiteSpace(request.ArNameTha))
+                    query = query.Where(x => x.ArNameTha!.Contains(request.ArNameTha));
+
+                if (!string.IsNullOrWhiteSpace(request.TaxId))
+                    query = query.Where(x => x.TaxId!.Contains(request.TaxId) || x.IdCard!.Contains(request.TaxId));
+
+                if (!string.IsNullOrWhiteSpace(request.CountryFlag))
+                    query = query.Where(x => x.ArCode != null); // placeholder — countryFlag not yet in DTO
+
+                if (request.Active.HasValue)
+                    query = query.Where(x => x.Active == request.Active);
 
                 return query.OrderBy(x => x.ArNameTha).ToList();
             }

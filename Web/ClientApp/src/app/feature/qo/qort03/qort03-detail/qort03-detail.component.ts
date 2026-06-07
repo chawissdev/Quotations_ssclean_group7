@@ -5,7 +5,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NotifyService } from '@app/core/services/notify.service';
 import { ModalService } from '@app/shared/components/modal/modal.service';
-import { QoArDetailDTO, QoArMasterData, QoArContactDTO, QoArCurrencyDTO, QoArDeliveryDTO } from '@app/models/qo/qo-ar.model';
+import { QoArDetailDTO, QoArMasterData, QoArContactDTO, QoArCurrencyDTO, QoArDeliveryDTO, QoArInvoiceAddrDTO } from '@app/models/qo/qo-ar.model';
 import { Qort03Service } from '../qort03.service';
 import { Qort04Service } from '../../qort04/qort04.service';
 import { filter, switchMap } from 'rxjs';
@@ -17,10 +17,10 @@ import { filter, switchMap } from 'rxjs';
 export class Qort03DetailComponent implements OnInit {
   ar!: QoArDetailDTO;
   master!: QoArMasterData;
-  mode: 'edit' | 'approve' = 'edit';  // ควบคุมจาก route data
+  mode: 'edit' | 'approve' = 'edit';
   isDirty = false;
+  autoCode = true;
 
-  // Tab active
   activeTab = 0;
 
   constructor(
@@ -129,6 +129,23 @@ export class Qort03DetailComponent implements OnInit {
 
   addDelivery(): void {
     this.ar.deliveries.push({ arDeliveryId: 0, isDefault: false, rowState: 'Add' });
+    this.isDirty = true;
+  }
+
+  removeDelivery(item: QoArDeliveryDTO): void {
+    if (item.arDeliveryId === 0) this.ar.deliveries.splice(this.ar.deliveries.indexOf(item), 1);
+    else item.rowState = 'Delete';
+    this.isDirty = true;
+  }
+
+  addInvoiceAddress(): void {
+    this.ar.invoiceAddresses.push({ arInvoiceAddrId: 0, isDefault: false, rowState: 'Add' });
+    this.isDirty = true;
+  }
+
+  removeInvoiceAddress(item: QoArInvoiceAddrDTO): void {
+    if (item.arInvoiceAddrId === 0) this.ar.invoiceAddresses.splice(this.ar.invoiceAddresses.indexOf(item), 1);
+    else item.rowState = 'Delete';
     this.isDirty = true;
   }
 
