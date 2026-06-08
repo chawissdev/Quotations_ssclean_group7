@@ -1,0 +1,88 @@
+<div class="grid">
+    <div class="col-12">
+        <div class="card">
+            <h5>อนุมัติ Standard Price และ Price List</h5>
+
+            <div class="grid p-fluid mb-2">
+                <div class="col-12 lg:col-3">
+                    <textbox [(ngModel)]="filterQuery.keywords" [hasLabel]="false" placeholder="รหัส / ชื่อแฟ้มราคา"></textbox>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <p-dropdown [(ngModel)]="filterQuery.plType" [options]="plTypeOptions" optionLabel="text" optionValue="value"
+                        placeholder="ประเภทแฟ้มราคาทั้งหมด" [showClear]="true" styleClass="w-full">
+                    </p-dropdown>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <textbox [(ngModel)]="filterQuery.currCode" [hasLabel]="false" placeholder="สกุลเงิน"></textbox>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <p-dropdown [(ngModel)]="filterQuery.status" [options]="statusOptions" optionLabel="text" optionValue="value"
+                        placeholder="สถานะทั้งหมด" [showClear]="true" styleClass="w-full">
+                    </p-dropdown>
+                </div>
+            </div>
+
+            <div class="flex gap-2 mb-3">
+                <button icon="pi pi-search" label="ค้นหา" (click)="search()"></button>
+                <button icon="pi pi-times" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
+            </div>
+
+            <datatable [rows]="priceList">
+                <ng-template pTemplate="header">
+                    <tr>
+                        <th class="text-center w-1">
+                            <p-checkbox [binary]="true" [ngModel]="allSelected" (ngModelChange)="toggleAll($event)"></p-checkbox>
+                        </th>
+                        <th>รหัสแฟ้มราคา</th>
+                        <th>ชื่อแฟ้มราคา</th>
+                        <th>ประเภท</th>
+                        <th>สกุลเงิน</th>
+                        <th class="text-center">วันที่เริ่ม</th>
+                        <th class="text-center">วันที่สิ้นสุด</th>
+                        <th class="text-center">Rev</th>
+                        <th class="text-center">สถานะ</th>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-row>
+                    <tr>
+                        <td class="text-center w-1">
+                            <p-checkbox [binary]="true"
+                                [ngModel]="selectedRows.includes(row)"
+                                (ngModelChange)="toggleRow(row, $event)">
+                            </p-checkbox>
+                        </td>
+                        <td>
+                            <a href="javascript:void(0)" (click)="openDetail(row)">{{ row.plCode }}</a>
+                        </td>
+                        <td>{{ row.plNameTha }}</td>
+                        <td>{{ row.plTypeName }}</td>
+                        <td>{{ row.currCode }}</td>
+                        <td class="text-center">{{ row.startDate | date:'dd/MM/yyyy' }}</td>
+                        <td class="text-center">{{ row.endDate | date:'dd/MM/yyyy' }}</td>
+                        <td class="text-center">{{ row.revNo }}</td>
+                        <td class="text-center">{{ row.statusName }}</td>
+                    </tr>
+                </ng-template>
+            </datatable>
+
+            <div class="flex justify-content-between align-items-center mt-3">
+                <span>รายการทั้งหมด <strong>{{ priceList.length }}</strong> รายการ | เลือก <strong>{{ selectedRows.length }}</strong> รายการ</span>
+                <div class="flex gap-2">
+                    <button icon="pi pi-check" severity="success" label="อนุมัติรายการที่เลือก"
+                        [disabled]="selectedRows.length === 0" (click)="approveSelected()">
+                    </button>
+                    <button icon="pi pi-reply" severity="warning" label="ส่งกลับรายการที่เลือก"
+                        [disabled]="selectedRows.length === 0" (click)="rejectSelected()">
+                    </button>
+                    <button icon="pi pi-undo" severity="secondary" label="เพิกถอนการอนุมัติ"
+                        [disabled]="selectedRows.length === 0" (click)="revokeApproveSelected()">
+                    </button>
+                    <button icon="pi pi-ban" severity="danger" label="ยกเลิกรายการที่เลือก"
+                        [disabled]="selectedRows.length === 0" (click)="cancelSelected()">
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>

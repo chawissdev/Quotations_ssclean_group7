@@ -1,0 +1,50 @@
+using Application.Behaviors;
+using Application.Interfaces;
+using Domain.Entities.QO;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Application.Features.QORT05.Command
+{
+    public class Confirm
+    {
+        public class Command : ICommand<string>
+        {
+            public long PlId { get; set; }
+        }
+
+        public class Handler : IRequestHandler<Command, string>
+        {
+            private readonly ICleanDbContext _context;
+
+            public Handler(ICleanDbContext context) => _context = context;
+
+            public async Task<string> Handle(Command request, CancellationToken cancellationToken)
+            {
+                var master = await _context.Set<QoPriceMaster>()
+                    .FirstOrDefaultAsync(x => x.PlId == request.PlId, cancellationToken)
+                    ?? throw new Exception("ไม่พบข้อมูลแฟ้มราคา");
+
+                if (master.Status != "N" && master.Status != "R")
+                    throw new Exception("สถานะปัจจุบันไม่สามารถยืนยันได้");
+
+                master.Status = "W";
+
+                // Update line_status for all items
+                var items = await _context.Set<QoPriceDetail>()
+                    .Where(x => x.PlId == request.PlId)
+                    .ToListAsync(cancellationToken);
+
+                foreach (var item in items)
+                    item.LineStatus = "W";
+
+                await _context.SaveChangesAsync(cancellationToken);
+                return "W";
+            }
+        }
+    }
+}

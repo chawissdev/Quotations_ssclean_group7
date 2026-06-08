@@ -1,0 +1,64 @@
+<div class="grid">
+    <div class="col-12">
+        <div class="card">
+            <h5>บันทึก Standard Price และ Price List</h5>
+
+            <div class="grid p-fluid mb-2">
+                <div class="col-12 lg:col-3">
+                    <textbox [(ngModel)]="filter.keywords" [hasLabel]="false" placeholder="รหัส / ชื่อแฟ้มราคา"></textbox>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <p-dropdown [(ngModel)]="filter.plType" [options]="plTypeOptions" optionLabel="text" optionValue="value"
+                        placeholder="ประเภทแฟ้มราคาทั้งหมด" [showClear]="true" styleClass="w-full">
+                    </p-dropdown>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <textbox [(ngModel)]="filter.currCode" [hasLabel]="false" placeholder="สกุลเงิน"></textbox>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <p-dropdown [(ngModel)]="filter.status" [options]="statusOptions" optionLabel="text" optionValue="value"
+                        placeholder="สถานะทั้งหมด" [showClear]="true" styleClass="w-full">
+                    </p-dropdown>
+                </div>
+            </div>
+
+            <div class="flex gap-2 mb-3">
+                <button icon="pi pi-search" label="ค้นหา" (click)="search()"></button>
+                <button icon="pi pi-times" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
+                <button icon="pi pi-plus" severity="success" label="เพิ่มใหม่" (click)="openDetail()"></button>
+            </div>
+
+            <datatable [rows]="priceList">
+                <ng-template pTemplate="header">
+                    <tr>
+                        <th>รหัสแฟ้มราคา</th>
+                        <th>ชื่อแฟ้มราคา</th>
+                        <th>ประเภท</th>
+                        <th>สกุลเงิน</th>
+                        <th>ภาษี</th>
+                        <th class="text-center">วันที่เริ่ม</th>
+                        <th class="text-center">วันที่สิ้นสุด</th>
+                        <th class="text-center">Rev</th>
+                        <th class="text-center">สถานะ</th>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-row>
+                    <tr>
+                        <td>
+                            <a href="javascript:void(0)" (click)="openDetail(row)">{{ row.plCode }}</a>
+                        </td>
+                        <td>{{ row.plNameTha }}</td>
+                        <td>{{ row.plTypeName }}</td>
+                        <td>{{ row.currCode }}</td>
+                        <td>{{ row.vatTypeName }}</td>
+                        <td class="text-center">{{ row.startDate | date:'dd/MM/yyyy' }}</td>
+                        <td class="text-center">{{ row.endDate | date:'dd/MM/yyyy' }}</td>
+                        <td class="text-center">{{ row.revNo }}</td>
+                        <td class="text-center">{{ row.statusName }}</td>
+                    </tr>
+                </ng-template>
+            </datatable>
+
+        </div>
+    </div>
+</div>

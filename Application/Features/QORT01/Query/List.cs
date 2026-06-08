@@ -2,6 +2,7 @@
 using Application.Features.QORT01.DTO;
 using Application.Interfaces;
 using Domain.Entities.DB;
+using Domain.Entities.QO;
 using Domain.Enums;
 using MediatR;
 using System;
@@ -41,7 +42,7 @@ namespace Application.Features.QORT01.Query
                             orderby qo.PlNameTha
                             select new QOMasterDTO
                             {
-                                PLId = qo.PlId,
+                                PLId = (int)qo.PlId,
                                 PLTypeCode = qo.PlType == "W" ? PLType.W : PLType.R,
                                 PLTypeName = qo.PlType == "W" ? PLType.W.GetDescription() : PLType.R.GetDescription(),
                                 PLCode = qo.PlCode,

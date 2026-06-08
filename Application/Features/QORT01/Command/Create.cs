@@ -1,12 +1,11 @@
-﻿using Application.Features.QORT01.DTO;
+using Application.Features.QORT01.DTO;
 using Application.Interfaces;
-using Domain.Entities.DB;
+using Domain.Entities.QO;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -25,23 +24,17 @@ namespace Application.Features.QORT01.Command
             public string? Remark { get; set; }
 
             public List<QoPriceDetailDTO> DetailItems { get; set; } = new();
-
-
         }
-
 
         public class Handler : IRequestHandler<Command, int>
         {
             private readonly ICleanDbContext _context;
-            public Handler(ICleanDbContext context)
-            {
-                _context = context;
-            }
+            public Handler(ICleanDbContext context) { _context = context; }
 
             public async Task<int> Handle(Command request, CancellationToken cancellationToken)
             {
-
-                var duplicateName = _context.Set<QoPriceMaster>().Where(x => x.PlNameTha == request.PLNameTH).FirstOrDefault();
+                var duplicateName = _context.Set<QoPriceMaster>()
+                    .Where(x => x.PlNameTha == request.PLNameTH).FirstOrDefault();
                 if (duplicateName != null) throw new Exception("ชื่อแฟ้มราคาซ้ำ");
 
                 var master = new QoPriceMaster
@@ -54,63 +47,46 @@ namespace Application.Features.QORT01.Command
                     CurrCode = request.CurrCode,
                     VatType = request.TaxTypeCode == 1 ? "E" : "I",
                     Remark = request.Remark,
+                    Status = "N",
+                    RevNo = 0,
+                    IsMaxRev = true,
+                    StdType = request.PLTypeCode == "S" ? "1" : "N",
                 };
 
                 await _context.Set<QoPriceMaster>().AddAsync(master, cancellationToken);
-                await _context.SaveChangesAsync(cancellationToken); //insert QO master เพื่อให้ได้ PLId
-
-               
+                await _context.SaveChangesAsync(cancellationToken);
 
                 var detailList = request.DetailItems.Select(x => new QoPriceDetail
                 {
                     PlId = master.PlId,
-                    OuCode = "1001",//fix
-                    ItemId = x.ItemId,
-                    UnitId = x.UnitId,
-                    ProductType = "F",//fix
-                    PriceStandard = x.StandardPrice,
-                    EditType = (int)x.EditType,
-
+                    OuCode = "1001",
+                    ItemId = (long)x.ItemId,
+                    RatioSetupId = (long)x.UnitId,
+                    ProductType = "F",
+                    ExfacPrice = x.StandardPrice,
+                    LineStatus = "N",
+                    RevisionFlag = "N",
+                    MainPack = "Y",
                 }).ToList();
 
                 await _context.Set<QoPriceDetail>().AddRangeAsync(detailList, cancellationToken);
-                await _context.SaveChangesAsync(cancellationToken); //insert QO detail
+                await _context.SaveChangesAsync(cancellationToken);
 
-                return master.PlId;
-
+                return (int)master.PlId;
             }
 
             private async Task<string> GenerateUniqueCodeAsync(string input)
             {
-                string prefix;
-
-                switch (input)
-                {
-                    case "W":
-                        prefix = "STD";
-                        break;
-                    case "R":
-                        prefix = "PLR";
-                        break;
-                    default:
-                        throw new ArgumentException("Input ต้องเป็น W หรือ R เท่านั้น");
-                }
-
+                string prefix = input == "S" ? "STD" : "PLR";
                 int running = 1;
                 string newCode;
 
                 do
                 {
-                    newCode = $"{prefix}{running.ToString("D4")}";
-
-                    bool exists = await _context.Set<QoPriceMaster>()
-                        .AnyAsync(x => x.PlCode == newCode);
-
-                    if (!exists)
-                        break;
-
+                    newCode = $"{prefix}{running:D4}";
+                    bool exists = await _context.Set<QoPriceMaster>().AnyAsync(x => x.PlCode == newCode);
+                    if (!exists) break;
                     running++;
-
                 } while (true);
 
                 return newCode;

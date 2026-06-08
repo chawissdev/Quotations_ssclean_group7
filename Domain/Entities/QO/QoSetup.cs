@@ -1,12 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace Domain.Entities.DB
+namespace Domain.Entities.QO
 {
-    public class QoSetup: EntityBase
+    public class QoSetup : EntityBase
     {
         public int DataId { get; set; }
         public string OuCode { get; set; }

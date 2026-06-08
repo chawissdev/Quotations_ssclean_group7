@@ -1,5 +1,4 @@
-﻿using Application.Interfaces;
-using Domain.Entities.DB;
+using Application.Interfaces;
 using Domain.Entities.QO;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,9 +13,10 @@ namespace Persistense
         public DbSet<QoArDelivery> qoArDeliveries { get; set; }
         public DbSet<QoArInvoiceAddr> qoArInvoiceAddrs { get; set; }
 
-        // QO Price / Setup
-        public DbSet<QoPriceDetail> qoPriceDetail { get; set; }
-        public DbSet<QoPriceMaster> qoPriceMaster { get; set; }
+        // QO Price (QORT05/06/07)
+        public DbSet<QoPriceMaster> qoPriceMasters { get; set; }
+        public DbSet<QoPriceDetail> qoPriceDetails { get; set; }
+        public DbSet<QoPriceAr> qoPriceArs { get; set; }
         public DbSet<QoSetup> qoSetups { get; set; }
     }
 }

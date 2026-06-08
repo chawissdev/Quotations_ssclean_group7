@@ -1,12 +1,11 @@
-﻿using Application.Features.QORT01.DTO;
+using Application.Features.QORT01.DTO;
 using Application.Interfaces;
-using Domain.Entities.DB;
+using Domain.Entities.QO;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -31,75 +30,54 @@ namespace Application.Features.QORT01.Command
         public class Handler : IRequestHandler<Command, int>
         {
             private readonly ICleanDbContext _context;
-            public Handler(ICleanDbContext context)
-            {
-                _context = context;
-            }
-            
+            public Handler(ICleanDbContext context) { _context = context; }
+
             public async Task<int> Handle(Command request, CancellationToken cancellationToken)
-            { 
-              var master = _context.Set<QoPriceMaster>()
-                    .FirstOrDefault(x => x.PlId == request.PLId);
+            {
+                var master = _context.Set<QoPriceMaster>()
+                    .FirstOrDefault(x => x.PlId == request.PLId)
+                    ?? throw new Exception("ไม่พบข้อมูลแฟ้มราคา");
 
-                if (master == null)
-                    throw new Exception("ไม่พบข้อมูลแฟ้มราคา");
-
-                //อัพเดตค่าแฟ้ม
                 master.PlNameTha = request.PLNameTH;
                 master.PlNameEng = request.PLNameEN;
                 master.CurrCode = request.CurrCode;
                 master.Remark = request.Remark;
                 master.VatType = request.TaxTypeCode == 1 ? "E" : "I";
 
-
-                //อัพเดตค่าใน detail
-
-                //1.ดึง detail เก่า
                 var existingDetails = await _context.Set<QoPriceDetail>()
                     .Where(x => x.PlId == request.PLId)
                     .ToListAsync(cancellationToken);
 
-                // loop รายการใหม่จาก request
                 foreach (var item in request.DetailItems)
                 {
-                    var exitting = existingDetails.FirstOrDefault(x => x.ItemId == item.ItemId && x.UnitId == item.UnitId);
-                    if(exitting != null)
+                    var existing = existingDetails.FirstOrDefault(
+                        x => x.ItemId == (long)item.ItemId && x.RatioSetupId == (long)item.UnitId);
+
+                    if (existing != null)
                     {
-                        //update
-                     exitting.Price = item.Price;
-                     exitting.EditType = item.EditType;
+                        existing.ExfacPrice = item.StandardPrice ?? item.Price;
+                        existing.RevisionFlag = item.EditType == 2 ? "E" : "N";
                     }
                     else
                     {
-                        //add
-                        var newDetail = new QoPriceDetail
+                        await _context.Set<QoPriceDetail>().AddAsync(new QoPriceDetail
                         {
                             PlId = master.PlId,
-                            OuCode = "1001",//fix
-                            ItemId = item.ItemId,
-                            UnitId = item.UnitId,
-                            ProductType = "F",//fix
-                            PriceStandard = item.StandardPrice,
-                            EditType = (int)item.EditType,
-                        };
-
-                        await _context.Set<QoPriceDetail>().AddAsync(newDetail, cancellationToken);
+                            OuCode = "1001",
+                            ItemId = (long)item.ItemId,
+                            RatioSetupId = (long)item.UnitId,
+                            ProductType = "F",
+                            ExfacPrice = item.StandardPrice,
+                            LineStatus = "N",
+                            RevisionFlag = "N",
+                            MainPack = "Y",
+                        }, cancellationToken);
                     }
-
-                    await _context.SaveChangesAsync(cancellationToken); //insert QO detail
                 }
 
-
-
-                return master.PlId;
-
-
-
-
-
+                await _context.SaveChangesAsync(cancellationToken);
+                return (int)master.PlId;
             }
-
-
         }
     }
 }

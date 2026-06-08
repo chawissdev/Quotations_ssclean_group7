@@ -1,11 +1,6 @@
-﻿using Domain.Entities.DB;
+using Domain.Entities.QO;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Persistense.Configurations.QO
 {
@@ -15,9 +10,8 @@ namespace Persistense.Configurations.QO
         {
             base.Configure(builder);
             builder.ToTable("qo_price_master", "public");
-            builder.HasKey(a => new { a.PlId });
-            builder.HasAlternateKey(a => new { a.OuCode, a.PlCode } );
+            builder.HasKey(a => a.PlId);
+            builder.HasAlternateKey(a => new { a.OuCode, a.PlCode, a.RevNo });
         }
-    
     }
 }

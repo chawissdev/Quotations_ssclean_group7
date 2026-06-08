@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+
+namespace Application.Features.QORT05.DTO
+{
+    public class QoPriceListDTO
+    {
+        public long PlId { get; set; }
+        public string PlCode { get; set; }
+        public int RevNo { get; set; }
+        public string? PlType { get; set; }
+        public string? PlTypeName { get; set; }
+        public string? PlNameTha { get; set; }
+        public string? PlNameEng { get; set; }
+        public string? CurrCode { get; set; }
+        public string? VatType { get; set; }
+        public string? VatTypeName { get; set; }
+        public DateTimeOffset? StartDate { get; set; }
+        public DateTimeOffset? EndDate { get; set; }
+        public string? Status { get; set; }
+        public string? StatusName { get; set; }
+        public bool IsMaxRev { get; set; }
+        public bool CanNewRevision { get; set; }
+    }
+
+    public class QoPriceDetailHeaderDTO
+    {
+        public long PlId { get; set; }
+        public string? PlCode { get; set; }
+        public int RevNo { get; set; }
+        public string? PlType { get; set; }
+        public string? StdType { get; set; }
+        public string? PlNameTha { get; set; }
+        public string? PlNameEng { get; set; }
+        public string? CurrCode { get; set; }
+        public string? VatType { get; set; }
+        public DateTimeOffset? StartDate { get; set; }
+        public DateTimeOffset? EndDate { get; set; }
+        public string? CustomerCond { get; set; }
+        public string? Status { get; set; }
+        public string? Remark { get; set; }
+        public string? Note { get; set; }
+        public string? ConfirmBy { get; set; }
+        public DateTimeOffset? ConfirmDate { get; set; }
+        public string? UpdatedBy { get; set; }
+        public DateTime? UpdatedDate { get; set; }
+        public bool IsMaxRev { get; set; }
+
+        public List<QoPriceItemDTO> Items { get; set; } = new();
+        public List<QoPriceArDTO> Customers { get; set; } = new();
+    }
+
+    public class QoPriceItemDTO
+    {
+        public long PlDetailId { get; set; }
+        public long ItemId { get; set; }
+        public string? ItemCode { get; set; }
+        public string? ItemName { get; set; }
+        public string? ProductType { get; set; }
+        public long RatioSetupId { get; set; }
+        public string? RatioSetupName { get; set; }
+        public decimal? ExfacPrice { get; set; }
+        public string? LineStatus { get; set; }
+        public string? RevisionFlag { get; set; }
+        public string? ApproveBy { get; set; }
+        public DateTimeOffset? ApproveDate { get; set; }
+        public PriceRowState RowState { get; set; }
+    }
+
+    public class QoPriceArDTO
+    {
+        public long PlArId { get; set; }
+        public string? ArCode { get; set; }
+        public string? ArName { get; set; }
+        public string? RevisionFlag { get; set; }
+        public PriceRowState RowState { get; set; }
+    }
+
+    public enum PriceRowState
+    {
+        Normal = 0,
+        Add = 1,
+        Edit = 2,
+        Delete = 3,
+    }
+}
