@@ -1,13 +1,12 @@
-// Domain/Entities/QO/QoArDelivery.cs
-// table: qo_ar_delivery — ที่อยู่จัดส่ง
+using System;
 
 namespace Domain.Entities.QO
 {
     public class QoArDelivery : EntityBase
     {
-        public long ArDeliveryId { get; set; }
-        public long ArMasterId { get; set; }
-        public string OuCode { get; set; }
+        public Guid DeliveryId { get; set; }
+        public string ArCode { get; set; }
+        public int? Seq { get; set; }
         public string? ContactName { get; set; }
         public bool? IsDefault { get; set; }
         public string? AddNumber { get; set; }

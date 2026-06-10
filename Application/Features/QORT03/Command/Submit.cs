@@ -1,15 +1,8 @@
-// Application/Features/QORT03/Command/Submit.cs
-// ยืนยัน (บันทึก -> รอตรวจสอบ/รออนุมัติ) ตาม Status Flow + parameter QO_AR_MASTER_REVIEW
-
 using Application.Behaviors;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Application.Features.QORT03.Command
 {
@@ -17,7 +10,7 @@ namespace Application.Features.QORT03.Command
     {
         public class Command : ICommand<string>
         {
-            public long ArMasterId { get; set; }
+            public Guid ArMasterId { get; set; }
         }
 
         public class Handler : IRequestHandler<Command, string>
@@ -41,11 +34,9 @@ namespace Application.Features.QORT03.Command
                     .FirstOrDefaultAsync(cancellationToken);
 
                 bool hasReview = param?.ParameterValue == "Y";
-
-                // ถ้ามี Flow ตรวจสอบ -> S (รอตรวจสอบ), ถ้าไม่มี -> W (รออนุมัติ)
                 ar.ArStatus = hasReview ? "S" : "W";
-                ar.SalesPreparedBy = "current_user"; // TODO: ดึงจาก CurrentUser
-                ar.SalesPreparedDate = DateTimeOffset.Now;
+                ar.SalesPreparedBy = "current_user";
+                ar.SalesPreparedDate = DateTime.Now;
 
                 await _context.SaveChangesAsync(cancellationToken);
                 return ar.ArStatus;

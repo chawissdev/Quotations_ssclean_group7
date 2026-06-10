@@ -1,11 +1,7 @@
-// Application/Features/QORT03/Query/List.cs
-// หน้าค้นหาลูกค้า QORT03
-
 using Application.Features.QORT03.DTO;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.QORT03.Query
 {
@@ -22,9 +18,7 @@ namespace Application.Features.QORT03.Query
             public bool? Active { get; set; }
         }
 
-        public class Handler : IRequestHandler<Query, System.Collections.Generic.List<QoArListDTO>>        
-
-
+        public class Handler : IRequestHandler<Query, System.Collections.Generic.List<QoArListDTO>>
         {
             private readonly ICleanDbContext _context;
 

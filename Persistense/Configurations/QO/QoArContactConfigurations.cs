@@ -9,17 +9,17 @@ public class QoArContactConfigurations : BaseConfiguration<QoArContact>
     public override void Configure(EntityTypeBuilder<QoArContact> builder)
     {
         base.Configure(builder);
-        builder.ToTable("qo_ar_contact", "public"); // TODO: เปลี่ยน schema ตาม DB จริง
-        builder.HasKey(e => e.ArContactId);
+        builder.ToTable("qo_ar_contact", "qo");
+        builder.HasKey(e => e.ContactId);
 
-        builder.Property(e => e.ArContactId).HasColumnName("ar_contact_id");
-        builder.Property(e => e.ArMasterId).HasColumnName("ar_master_id");
-        builder.Property(e => e.OuCode).HasColumnName("ou_code");
+        builder.Property(e => e.ContactId).HasColumnName("contact_id").HasColumnType("uuid");
+        builder.Property(e => e.ArCode).HasColumnName("ar_code");
+        builder.Property(e => e.Seq).HasColumnName("seq");
         builder.Property(e => e.ContactName).HasColumnName("contact_name");
-        builder.Property(e => e.Position).HasColumnName("position");
-        builder.Property(e => e.PhoneNo).HasColumnName("phone_no");
+        builder.Property(e => e.PositionName).HasColumnName("position_name");
+        builder.Property(e => e.Phone).HasColumnName("phone");
         builder.Property(e => e.Email).HasColumnName("email");
-        builder.Property(e => e.BirthDate).HasColumnName("birth_date");
+        builder.Property(e => e.Birthday).HasColumnName("birthday");
         builder.Property(e => e.Gender).HasColumnName("gender");
         builder.Property(e => e.Religion).HasColumnName("religion");
         builder.Property(e => e.IsDefault).HasColumnName("is_default");

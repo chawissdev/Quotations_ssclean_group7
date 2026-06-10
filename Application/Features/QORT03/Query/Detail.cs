@@ -1,5 +1,3 @@
-// Application/Features/QORT03/Query/Detail.cs
-
 using Application.Features.QORT03.DTO;
 using Application.Interfaces;
 using Domain.Entities.QO;
@@ -12,7 +10,7 @@ namespace Application.Features.QORT03.Query
     {
         public class Query : IRequest<QoArDetailDTO>
         {
-            public long ArMasterId { get; set; }
+            public Guid ArMasterId { get; set; }
         }
 
         public class Handler : IRequestHandler<Query, QoArDetailDTO>
@@ -73,11 +71,11 @@ namespace Application.Features.QORT03.Query
                         IncotermsRemark = x.IncotermsRemark,
                         LogtypeCode = x.LogtypeCode,
                         StdPricelist = x.StdPricelist,
+                        ReceiveTypeCode = x.ReceiveTypeCode,
+                        EmpId = x.EmpId,
                         PaymentCode = x.PaymentCode,
                         CreditCode = x.CreditCode,
                         CreditLimit = x.CreditLimit,
-                        ReceiveTypeCode = x.ReceiveTypeCode,
-                        EmpId = x.EmpId,
                         BillingMethod = x.BillingMethod,
                         Billing = x.Billing,
                         SalesApprovedBy = x.SalesApprovedBy,
@@ -87,18 +85,17 @@ namespace Application.Features.QORT03.Query
 
                 if (ar == null) throw new Exception("ไม่พบข้อมูลลูกค้า");
 
-                // โหลด sub-tables
                 ar.Contacts = await _context.Set<QoArContact>()
                     .AsNoTracking()
-                    .Where(x => x.ArMasterId == request.ArMasterId && x.ContactFlag == 1)
+                    .Where(x => x.ArCode == ar.ArCode && x.ContactFlag == 1)
                     .Select(x => new QoArContactDTO
                     {
-                        ArContactId = x.ArContactId,
+                        ContactId = x.ContactId,
                         ContactName = x.ContactName,
-                        Position = x.Position,
-                        PhoneNo = x.PhoneNo,
+                        PositionName = x.PositionName,
+                        Phone = x.Phone,
                         Email = x.Email,
-                        BirthDate = x.BirthDate,
+                        Birthday = x.Birthday,
                         Gender = x.Gender,
                         Religion = x.Religion,
                         IsDefault = x.IsDefault,
@@ -107,15 +104,15 @@ namespace Application.Features.QORT03.Query
 
                 ar.EmergencyContacts = await _context.Set<QoArContact>()
                     .AsNoTracking()
-                    .Where(x => x.ArMasterId == request.ArMasterId && x.ContactFlag == 2)
+                    .Where(x => x.ArCode == ar.ArCode && x.ContactFlag == 2)
                     .Select(x => new QoArContactDTO
                     {
-                        ArContactId = x.ArContactId,
+                        ContactId = x.ContactId,
                         ContactName = x.ContactName,
-                        Position = x.Position,
-                        PhoneNo = x.PhoneNo,
+                        PositionName = x.PositionName,
+                        Phone = x.Phone,
                         Email = x.Email,
-                        BirthDate = x.BirthDate,
+                        Birthday = x.Birthday,
                         Gender = x.Gender,
                         Religion = x.Religion,
                         IsDefault = x.IsDefault,
@@ -124,20 +121,20 @@ namespace Application.Features.QORT03.Query
 
                 ar.Currencies = await _context.Set<QoArCurrency>()
                     .AsNoTracking()
-                    .Where(x => x.ArMasterId == request.ArMasterId)
+                    .Where(x => x.ArCode == ar.ArCode)
                     .Select(x => new QoArCurrencyDTO
                     {
-                        ArCurrencyId = x.ArCurrencyId,
+                        ArCurrId = x.ArCurrId,
                         CurrCode = x.CurrCode,
                         IsDefault = x.IsDefault,
                     }).ToListAsync(cancellationToken);
 
                 ar.Deliveries = await _context.Set<QoArDelivery>()
                     .AsNoTracking()
-                    .Where(x => x.ArMasterId == request.ArMasterId)
+                    .Where(x => x.ArCode == ar.ArCode)
                     .Select(x => new QoArDeliveryDTO
                     {
-                        ArDeliveryId = x.ArDeliveryId,
+                        DeliveryId = x.DeliveryId,
                         ContactName = x.ContactName,
                         IsDefault = x.IsDefault,
                         AddNumber = x.AddNumber,
@@ -159,10 +156,10 @@ namespace Application.Features.QORT03.Query
 
                 ar.InvoiceAddresses = await _context.Set<QoArInvoiceAddr>()
                     .AsNoTracking()
-                    .Where(x => x.ArMasterId == request.ArMasterId)
+                    .Where(x => x.ArCode == ar.ArCode)
                     .Select(x => new QoArInvoiceAddrDTO
                     {
-                        ArInvoiceAddrId = x.ArInvoiceAddrId,
+                        InvoiceAddrId = x.InvoiceAddrId,
                         ContactName = x.ContactName,
                         IsDefault = x.IsDefault,
                         AddNumber = x.AddNumber,

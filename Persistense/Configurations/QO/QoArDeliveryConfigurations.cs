@@ -9,12 +9,12 @@ public class QoArDeliveryConfigurations : BaseConfiguration<QoArDelivery>
     public override void Configure(EntityTypeBuilder<QoArDelivery> builder)
     {
         base.Configure(builder);
-        builder.ToTable("qo_ar_delivery", "public"); // TODO: เปลี่ยน schema ตาม DB จริง
-        builder.HasKey(e => e.ArDeliveryId);
+        builder.ToTable("qo_ar_delivery", "qo");
+        builder.HasKey(e => e.DeliveryId);
 
-        builder.Property(e => e.ArDeliveryId).HasColumnName("ar_delivery_id");
-        builder.Property(e => e.ArMasterId).HasColumnName("ar_master_id");
-        builder.Property(e => e.OuCode).HasColumnName("ou_code");
+        builder.Property(e => e.DeliveryId).HasColumnName("delivery_id").HasColumnType("uuid");
+        builder.Property(e => e.ArCode).HasColumnName("ar_code");
+        builder.Property(e => e.Seq).HasColumnName("seq");
         builder.Property(e => e.ContactName).HasColumnName("contact_name");
         builder.Property(e => e.IsDefault).HasColumnName("is_default");
         builder.Property(e => e.AddNumber).HasColumnName("add_number");
@@ -30,7 +30,7 @@ public class QoArDeliveryConfigurations : BaseConfiguration<QoArDelivery>
         builder.Property(e => e.Address).HasColumnName("address");
         builder.Property(e => e.PhoneNo).HasColumnName("phone_no");
         builder.Property(e => e.FaxNo).HasColumnName("fax_no");
-        builder.Property(e => e.PortOfDischarge).HasColumnName("port_of_discharge");
-        builder.Property(e => e.PortOfDestination).HasColumnName("port_of_destination");
+        builder.Property(e => e.PortOfDischarge).HasColumnName("discharge_port");
+        builder.Property(e => e.PortOfDestination).HasColumnName("destination_port");
     }
 }

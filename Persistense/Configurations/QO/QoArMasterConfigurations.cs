@@ -1,7 +1,3 @@
-// Persistense/Configurations/QO/QoArMasterConfigurations.cs
-// EF Core mapping สำหรับ qo_ar_master
-// ⚠️ schema name "public" ต้องเปลี่ยนตามที่คน 5 สร้าง DB จริง
-
 using Domain.Entities.QO;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -13,11 +9,11 @@ namespace Persistense.Configurations.QO
         public override void Configure(EntityTypeBuilder<QoArMaster> builder)
         {
             base.Configure(builder);
-            builder.ToTable("qo_ar_master", "public"); // TODO: เปลี่ยน schema ตาม DB จริง
+            builder.ToTable("qo_ar_master", "qo");
             builder.HasKey(a => a.ArMasterId);
             builder.HasAlternateKey(a => new { a.OuCode, a.ArCode });
 
-            builder.Property(a => a.ArMasterId).HasColumnName("ar_master_id");
+            builder.Property(a => a.ArMasterId).HasColumnName("ar_master_id").HasColumnType("uuid");
             builder.Property(a => a.OuCode).HasColumnName("ou_code");
             builder.Property(a => a.ArCode).HasColumnName("ar_code");
             builder.Property(a => a.PrefixCode).HasColumnName("prefix_code");
@@ -51,7 +47,7 @@ namespace Persistense.Configurations.QO
             builder.Property(a => a.FaxNo).HasColumnName("fax_no");
             builder.Property(a => a.WebSite).HasColumnName("web_site");
             builder.Property(a => a.Facebook).HasColumnName("facebook");
-            builder.Property(a => a.Lineid).HasColumnName("lineid");
+            builder.Property(a => a.Lineid).HasColumnName("line_id");
             builder.Property(a => a.VatType).HasColumnName("vat_type");
             builder.Property(a => a.VatRate).HasColumnName("vat_rate");
             builder.Property(a => a.ZoneCode).HasColumnName("zone_code");
@@ -65,7 +61,7 @@ namespace Persistense.Configurations.QO
             builder.Property(a => a.Incoterms).HasColumnName("incoterms");
             builder.Property(a => a.IncotermsRemark).HasColumnName("incoterms_remark");
             builder.Property(a => a.LogtypeCode).HasColumnName("logtype_code");
-            builder.Property(a => a.StdPricelist).HasColumnName("stdpricelist");
+            builder.Property(a => a.StdPricelist).HasColumnName("std_price_list");
             builder.Property(a => a.PaymentCode).HasColumnName("payment_code");
             builder.Property(a => a.CreditCode).HasColumnName("credit_code");
             builder.Property(a => a.CreditLimit).HasColumnName("credit_limit");

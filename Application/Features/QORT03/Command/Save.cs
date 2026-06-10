@@ -1,7 +1,3 @@
-// Application/Features/QORT03/Command/Save.cs
-// บันทึก/แก้ไขทะเบียนลูกค้า — รวม Create+Update ใน command เดียว
-// ตาม Status Flow: บันทึก -> N (Normal)
-
 using Application.Behaviors;
 using Application.Features.QORT03.DTO;
 using Application.Interfaces;
@@ -13,12 +9,9 @@ namespace Application.Features.QORT03.Command
 {
     public class Save
     {
-        public class Command : ICommand<long>
+        public class Command : ICommand<Guid>
         {
-            // ถ้า ArMasterId = 0 = สร้างใหม่, มีค่า = แก้ไข
-            public long ArMasterId { get; set; }
-
-            // TAB ข้อมูลลูกค้า (ข้อมูลทั่วไป)
+            public Guid ArMasterId { get; set; }
             public string? PrefixCode { get; set; }
             public string? ArNameTha { get; set; }
             public string? ArNameEng { get; set; }
@@ -32,8 +25,6 @@ namespace Application.Features.QORT03.Command
             public decimal? RegisterLimit { get; set; }
             public string? ArRemark { get; set; }
             public bool? Active { get; set; }
-
-            // ที่อยู่
             public string? AddNumber { get; set; }
             public string? AddMoo { get; set; }
             public string? AddBuilding { get; set; }
@@ -50,14 +41,12 @@ namespace Application.Features.QORT03.Command
             public string? WebSite { get; set; }
             public string? Facebook { get; set; }
             public string? Lineid { get; set; }
-
-            // TAB บัญชี
             public string? VatType { get; set; }
             public decimal? VatRate { get; set; }
             public string? ZoneCode { get; set; }
             public string? SalesGroup { get; set; }
-            public decimal? SoMaintypeId { get; set; }
-            public decimal? SoSubtypeId { get; set; }
+            public string? SoMaintypeId { get; set; }
+            public string? SoSubtypeId { get; set; }
             public string? HeadSalesId { get; set; }
             public string? SalesId { get; set; }
             public string? Incoterms { get; set; }
@@ -70,7 +59,6 @@ namespace Application.Features.QORT03.Command
             public string? BillingMethod { get; set; }
             public string? Billing { get; set; }
 
-            // Sub-tables (ส่งมาพร้อม RowState)
             public List<QoArContactDTO> Contacts { get; set; } = new();
             public List<QoArContactDTO> EmergencyContacts { get; set; } = new();
             public List<QoArCurrencyDTO> Currencies { get; set; } = new();
@@ -78,20 +66,18 @@ namespace Application.Features.QORT03.Command
             public List<QoArInvoiceAddrDTO> InvoiceAddresses { get; set; } = new();
         }
 
-        public class Handler : IRequestHandler<Command, long>
+        public class Handler : IRequestHandler<Command, Guid>
         {
             private readonly ICleanDbContext _context;
 
             public Handler(ICleanDbContext context) => _context = context;
 
-            public async Task<long> Handle(Command request, CancellationToken cancellationToken)
+            public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
                 QoArMaster ar;
 
-                if (request.ArMasterId == 0)
+                if (request.ArMasterId == Guid.Empty)
                 {
-                    // === CREATE ===
-                    // ตรวจซ้ำชื่อ
                     var dup = _context.Set<QoArMaster>()
                         .Where(x => x.OuCode == "1001" && x.ArNameTha == request.ArNameTha)
                         .FirstOrDefault();
@@ -99,27 +85,25 @@ namespace Application.Features.QORT03.Command
 
                     ar = new QoArMaster
                     {
+                        ArMasterId = Guid.NewGuid(),
                         OuCode = "1001",
                         ArCode = await GenerateArCodeAsync(cancellationToken),
-                        ArStatus = "N",   // บันทึกครั้งแรก = Normal
+                        ArStatus = "N",
                         Active = true,
                     };
                     await _context.Set<QoArMaster>().AddAsync(ar, cancellationToken);
                 }
                 else
                 {
-                    // === UPDATE ===
                     ar = await _context.Set<QoArMaster>()
                         .Where(x => x.ArMasterId == request.ArMasterId)
                         .FirstOrDefaultAsync(cancellationToken)
                         ?? throw new Exception("ไม่พบข้อมูลลูกค้า");
 
-                    // ห้ามแก้ไขถ้า Approved แล้ว
                     if (ar.ArStatus == "A")
                         throw new Exception("ไม่สามารถแก้ไขลูกค้าที่อนุมัติแล้ว");
                 }
 
-                // Map fields
                 ar.PrefixCode = request.PrefixCode;
                 ar.ArNameTha = request.ArNameTha;
                 ar.ArNameEng = request.ArNameEng;
@@ -169,12 +153,11 @@ namespace Application.Features.QORT03.Command
 
                 await _context.SaveChangesAsync(cancellationToken);
 
-                // บันทึก sub-tables ด้วย RowState
-                await SaveContactsAsync(ar.ArMasterId, request.Contacts, 1, cancellationToken);
-                await SaveContactsAsync(ar.ArMasterId, request.EmergencyContacts, 2, cancellationToken);
-                await SaveCurrenciesAsync(ar.ArMasterId, request.Currencies, cancellationToken);
-                await SaveDeliveriesAsync(ar.ArMasterId, request.Deliveries, cancellationToken);
-                await SaveInvoiceAddrsAsync(ar.ArMasterId, request.InvoiceAddresses, cancellationToken);
+                await SaveContactsAsync(ar.ArCode, request.Contacts, 1, cancellationToken);
+                await SaveContactsAsync(ar.ArCode, request.EmergencyContacts, 2, cancellationToken);
+                await SaveCurrenciesAsync(ar.ArCode, request.Currencies, cancellationToken);
+                await SaveDeliveriesAsync(ar.ArCode, request.Deliveries, cancellationToken);
+                await SaveInvoiceAddrsAsync(ar.ArCode, request.InvoiceAddresses, cancellationToken);
 
                 await _context.SaveChangesAsync(cancellationToken);
 
@@ -196,7 +179,7 @@ namespace Application.Features.QORT03.Command
                 return newCode;
             }
 
-            private async Task SaveContactsAsync(long arMasterId, List<QoArContactDTO> contacts, int flag, CancellationToken token)
+            private async Task SaveContactsAsync(string arCode, List<QoArContactDTO> contacts, int flag, CancellationToken token)
             {
                 foreach (var c in contacts)
                 {
@@ -204,13 +187,13 @@ namespace Application.Features.QORT03.Command
                     {
                         await _context.Set<QoArContact>().AddAsync(new QoArContact
                         {
-                            ArMasterId = arMasterId,
-                            OuCode = "1001",
+                            ContactId = Guid.NewGuid(),
+                            ArCode = arCode,
                             ContactName = c.ContactName,
-                            Position = c.Position,
-                            PhoneNo = c.PhoneNo,
+                            PositionName = c.PositionName,
+                            Phone = c.Phone,
                             Email = c.Email,
-                            BirthDate = c.BirthDate,
+                            Birthday = c.Birthday,
                             Gender = c.Gender,
                             Religion = c.Religion,
                             IsDefault = c.IsDefault,
@@ -220,14 +203,14 @@ namespace Application.Features.QORT03.Command
                     else if (c.RowState == RowState.Edit)
                     {
                         var entity = await _context.Set<QoArContact>()
-                            .FirstOrDefaultAsync(x => x.ArContactId == c.ArContactId, token);
+                            .FirstOrDefaultAsync(x => x.ContactId == c.ContactId, token);
                         if (entity != null)
                         {
                             entity.ContactName = c.ContactName;
-                            entity.Position = c.Position;
-                            entity.PhoneNo = c.PhoneNo;
+                            entity.PositionName = c.PositionName;
+                            entity.Phone = c.Phone;
                             entity.Email = c.Email;
-                            entity.BirthDate = c.BirthDate;
+                            entity.Birthday = c.Birthday;
                             entity.Gender = c.Gender;
                             entity.Religion = c.Religion;
                             entity.IsDefault = c.IsDefault;
@@ -236,77 +219,109 @@ namespace Application.Features.QORT03.Command
                     else if (c.RowState == RowState.Delete)
                     {
                         var entity = await _context.Set<QoArContact>()
-                            .FirstOrDefaultAsync(x => x.ArContactId == c.ArContactId, token);
+                            .FirstOrDefaultAsync(x => x.ContactId == c.ContactId, token);
                         if (entity != null) _context.Set<QoArContact>().Remove(entity);
                     }
                 }
             }
 
-            private async Task SaveCurrenciesAsync(long arMasterId, List<QoArCurrencyDTO> items, CancellationToken token)
+            private async Task SaveCurrenciesAsync(string arCode, List<QoArCurrencyDTO> items, CancellationToken token)
             {
                 foreach (var c in items)
                 {
                     if (c.RowState == RowState.Add)
                         await _context.Set<QoArCurrency>().AddAsync(new QoArCurrency
                         {
-                            ArMasterId = arMasterId, OuCode = "1001",
-                            CurrCode = c.CurrCode, IsDefault = c.IsDefault,
+                            ArCurrId = Guid.NewGuid(),
+                            ArCode = arCode,
+                            CurrCode = c.CurrCode,
+                            IsDefault = c.IsDefault,
                         }, token);
                     else if (c.RowState == RowState.Delete)
                     {
-                        var e = await _context.Set<QoArCurrency>().FirstOrDefaultAsync(x => x.ArCurrencyId == c.ArCurrencyId, token);
+                        var e = await _context.Set<QoArCurrency>().FirstOrDefaultAsync(x => x.ArCurrId == c.ArCurrId, token);
                         if (e != null) _context.Set<QoArCurrency>().Remove(e);
                     }
                 }
             }
 
-            private async Task SaveDeliveriesAsync(long arMasterId, List<QoArDeliveryDTO> items, CancellationToken token)
+            private async Task SaveDeliveriesAsync(string arCode, List<QoArDeliveryDTO> items, CancellationToken token)
             {
                 foreach (var d in items)
                 {
                     if (d.RowState == RowState.Add)
                         await _context.Set<QoArDelivery>().AddAsync(new QoArDelivery
                         {
-                            ArMasterId = arMasterId, OuCode = "1001",
-                            ContactName = d.ContactName, IsDefault = d.IsDefault,
-                            AddNumber = d.AddNumber, AddMoo = d.AddMoo, AddBuilding = d.AddBuilding,
-                            AddSoi = d.AddSoi, AddRoad = d.AddRoad, AddTumbon = d.AddTumbon,
-                            AddAmphur = d.AddAmphur, ProvinceCode = d.ProvinceCode,
-                            PostalCode = d.PostalCode, CountryCode = d.CountryCode,
-                            Address = d.Address, PhoneNo = d.PhoneNo, FaxNo = d.FaxNo,
-                            PortOfDischarge = d.PortOfDischarge, PortOfDestination = d.PortOfDestination,
+                            DeliveryId = Guid.NewGuid(),
+                            ArCode = arCode,
+                            ContactName = d.ContactName,
+                            IsDefault = d.IsDefault,
+                            AddNumber = d.AddNumber,
+                            AddMoo = d.AddMoo,
+                            AddBuilding = d.AddBuilding,
+                            AddSoi = d.AddSoi,
+                            AddRoad = d.AddRoad,
+                            AddTumbon = d.AddTumbon,
+                            AddAmphur = d.AddAmphur,
+                            ProvinceCode = d.ProvinceCode,
+                            PostalCode = d.PostalCode,
+                            CountryCode = d.CountryCode,
+                            Address = d.Address,
+                            PhoneNo = d.PhoneNo,
+                            FaxNo = d.FaxNo,
+                            PortOfDischarge = d.PortOfDischarge,
+                            PortOfDestination = d.PortOfDestination,
                         }, token);
                     else if (d.RowState == RowState.Edit)
                     {
-                        var e = await _context.Set<QoArDelivery>().FirstOrDefaultAsync(x => x.ArDeliveryId == d.ArDeliveryId, token);
-                        if (e != null) { e.ContactName = d.ContactName; e.IsDefault = d.IsDefault; e.Address = d.Address; /* etc */ }
+                        var e = await _context.Set<QoArDelivery>().FirstOrDefaultAsync(x => x.DeliveryId == d.DeliveryId, token);
+                        if (e != null)
+                        {
+                            e.ContactName = d.ContactName;
+                            e.IsDefault = d.IsDefault;
+                            e.Address = d.Address;
+                            e.AddNumber = d.AddNumber;
+                            e.AddMoo = d.AddMoo;
+                            e.PhoneNo = d.PhoneNo;
+                            e.FaxNo = d.FaxNo;
+                        }
                     }
                     else if (d.RowState == RowState.Delete)
                     {
-                        var e = await _context.Set<QoArDelivery>().FirstOrDefaultAsync(x => x.ArDeliveryId == d.ArDeliveryId, token);
+                        var e = await _context.Set<QoArDelivery>().FirstOrDefaultAsync(x => x.DeliveryId == d.DeliveryId, token);
                         if (e != null) _context.Set<QoArDelivery>().Remove(e);
                     }
                 }
             }
 
-            private async Task SaveInvoiceAddrsAsync(long arMasterId, List<QoArInvoiceAddrDTO> items, CancellationToken token)
+            private async Task SaveInvoiceAddrsAsync(string arCode, List<QoArInvoiceAddrDTO> items, CancellationToken token)
             {
                 foreach (var i in items)
                 {
                     if (i.RowState == RowState.Add)
                         await _context.Set<QoArInvoiceAddr>().AddAsync(new QoArInvoiceAddr
                         {
-                            ArMasterId = arMasterId, OuCode = "1001",
-                            ContactName = i.ContactName, IsDefault = i.IsDefault,
-                            AddNumber = i.AddNumber, AddMoo = i.AddMoo, AddBuilding = i.AddBuilding,
-                            AddSoi = i.AddSoi, AddRoad = i.AddRoad, AddTumbon = i.AddTumbon,
-                            AddAmphur = i.AddAmphur, ProvinceCode = i.ProvinceCode,
-                            PostalCode = i.PostalCode, CountryCode = i.CountryCode,
-                            Address = i.Address, PhoneNo = i.PhoneNo, FaxNo = i.FaxNo,
+                            InvoiceAddrId = Guid.NewGuid(),
+                            ArCode = arCode,
+                            ContactName = i.ContactName,
+                            IsDefault = i.IsDefault,
+                            AddNumber = i.AddNumber,
+                            AddMoo = i.AddMoo,
+                            AddBuilding = i.AddBuilding,
+                            AddSoi = i.AddSoi,
+                            AddRoad = i.AddRoad,
+                            AddTumbon = i.AddTumbon,
+                            AddAmphur = i.AddAmphur,
+                            ProvinceCode = i.ProvinceCode,
+                            PostalCode = i.PostalCode,
+                            CountryCode = i.CountryCode,
+                            Address = i.Address,
+                            PhoneNo = i.PhoneNo,
+                            FaxNo = i.FaxNo,
                         }, token);
                     else if (i.RowState == RowState.Delete)
                     {
-                        var e = await _context.Set<QoArInvoiceAddr>().FirstOrDefaultAsync(x => x.ArInvoiceAddrId == i.ArInvoiceAddrId, token);
+                        var e = await _context.Set<QoArInvoiceAddr>().FirstOrDefaultAsync(x => x.InvoiceAddrId == i.InvoiceAddrId, token);
                         if (e != null) _context.Set<QoArInvoiceAddr>().Remove(e);
                     }
                 }
