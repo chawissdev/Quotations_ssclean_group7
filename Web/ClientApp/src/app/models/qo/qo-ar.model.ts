@@ -1,10 +1,12 @@
 // Angular/models/qo/qo-ar.model.ts
 // TypeScript models สำหรับ QORT03/04
 
+import { RowState } from '@app/shared/types/data.types';
+
 export type ArStatus = 'N' | 'S' | 'W' | 'A' | 'R';
 
 export interface QoArListDTO {
-  arMasterId: number;
+  arMasterId: string;
   arCode: string;
   arNameTha?: string;
   arNameEng?: string;
@@ -27,7 +29,7 @@ export interface QoArListDTO {
 }
 
 export interface QoArDetailDTO {
-  arMasterId: number;
+  arMasterId: string;
   arCode: string;
   prefixCode?: string;
   arNameTha?: string;
@@ -104,7 +106,7 @@ export interface QoArContactDTO {
   religion?: string;
   isDefault?: boolean;
   contactFlag?: number;
-  rowState?: 'Normal' | 'Add' | 'Edit' | 'Delete';
+  rowState?: RowState;
 }
 
 export interface QoArCurrencyDTO {
@@ -112,7 +114,7 @@ export interface QoArCurrencyDTO {
   currCode?: string;
   currencyName?: string;
   isDefault?: boolean;
-  rowState?: 'Normal' | 'Add' | 'Edit' | 'Delete';
+  rowState?: RowState;
 }
 
 export interface QoArDeliveryDTO {
@@ -124,7 +126,7 @@ export interface QoArDeliveryDTO {
   addAmphur?: string; provinceCode?: string; postalCode?: string;
   countryCode?: string; address?: string; phoneNo?: string; faxNo?: string;
   portOfDischarge?: string; portOfDestination?: string;
-  rowState?: 'Normal' | 'Add' | 'Edit' | 'Delete';
+  rowState?: RowState;
 }
 
 export interface QoArInvoiceAddrDTO {
@@ -135,7 +137,7 @@ export interface QoArInvoiceAddrDTO {
   addSoi?: string; addRoad?: string; addTumbon?: string;
   addAmphur?: string; provinceCode?: string; postalCode?: string;
   countryCode?: string; address?: string; phoneNo?: string; faxNo?: string;
-  rowState?: 'Normal' | 'Add' | 'Edit' | 'Delete';
+  rowState?: RowState;
 }
 
 export interface QoArMasterData {

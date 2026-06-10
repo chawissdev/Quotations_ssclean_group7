@@ -26,7 +26,7 @@
                 <div class="flex align-items-center gap-2">
                     <textbox [(ngModel)]="ar.arCode" [disabled]="true" [hasLabel]="false" class="flex-1"></textbox>
                     <div class="flex align-items-center gap-1 white-space-nowrap">
-                        <p-checkbox [(ngModel)]="autoCode" [binary]="true" inputId="autoCode" [disabled]="ar.arMasterId > 0"></p-checkbox>
+                        <p-checkbox [(ngModel)]="autoCode" [binary]="true" inputId="autoCode" [disabled]="isExisting"></p-checkbox>
                         <label for="autoCode">Auto</label>
                     </div>
                 </div>
@@ -337,7 +337,7 @@
                         </tr>
                     </ng-template>
                     <ng-template pTemplate="body" let-row let-i="rowIndex">
-                        @if(row.rowState !== 'Delete') {
+                        @if(row.rowState !== RowState.Delete) {
                         <tr>
                             <td class="text-center w-1">{{ i + 1 }}</td>
                             <td><textbox [(ngModel)]="row.contactName" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
@@ -385,7 +385,7 @@
                         </tr>
                     </ng-template>
                     <ng-template pTemplate="body" let-row>
-                        @if(row.rowState !== 'Delete') {
+                        @if(row.rowState !== RowState.Delete) {
                         <tr>
                             <td><textbox [(ngModel)]="row.contactName" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
                             <td><textbox [(ngModel)]="row.position" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
@@ -426,7 +426,7 @@
                         </tr>
                     </ng-template>
                     <ng-template pTemplate="body" let-row>
-                        @if(row.rowState !== 'Delete') {
+                        @if(row.rowState !== RowState.Delete) {
                         <tr>
                             <td><textbox [(ngModel)]="row.currCode" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
                             <td class="text-center w-1">
@@ -451,7 +451,7 @@
                     }
                 </div>
                 @for(row of ar.deliveries; track row) {
-                @if(row.rowState !== 'Delete') {
+                @if(row.rowState !== RowState.Delete) {
                 <div class="border-1 border-round border-300 p-3 mb-3">
                     <div class="grid p-fluid">
                         <div class="col-12 lg:col-8">
@@ -527,7 +527,7 @@
                     }
                 </div>
                 @for(row of ar.invoiceAddresses; track row) {
-                @if(row.rowState !== 'Delete') {
+                @if(row.rowState !== RowState.Delete) {
                 <div class="border-1 border-round border-300 p-3 mb-3">
                     <div class="grid p-fluid">
                         <div class="col-12 lg:col-8">

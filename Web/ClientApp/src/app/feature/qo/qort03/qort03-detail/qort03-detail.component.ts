@@ -6,6 +6,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { NotifyService } from '@app/core/services/notify.service';
 import { ModalService } from '@app/shared/components/modal/modal.service';
 import { QoArDetailDTO, QoArMasterData, QoArContactDTO, QoArCurrencyDTO, QoArDeliveryDTO, QoArInvoiceAddrDTO } from '@app/models/qo/qo-ar.model';
+import { RowState } from '@app/shared/types/data.types';
+import { Guid } from 'guid-typescript';
 import { Qort03Service } from '../qort03.service';
 import { Qort04Service } from '../../qort04/qort04.service';
 import { filter, switchMap } from 'rxjs';
@@ -15,6 +17,8 @@ import { filter, switchMap } from 'rxjs';
   templateUrl: './qort03-detail.component.html'
 })
 export class Qort03DetailComponent implements OnInit {
+  readonly RowState = RowState; // expose enum ให้ template ใช้
+
   ar!: QoArDetailDTO;
   master!: QoArMasterData;
   mode: 'edit' | 'approve' = 'edit';
@@ -42,7 +46,7 @@ export class Qort03DetailComponent implements OnInit {
 
   private newArDetail(): QoArDetailDTO {
     return {
-      arMasterId: 0,
+      arMasterId: Guid.EMPTY,
       arCode: '',
       contacts: [],
       emergencyContacts: [],
@@ -53,6 +57,7 @@ export class Qort03DetailComponent implements OnInit {
     };
   }
 
+  get isExisting() { return this.ar.arMasterId !== Guid.EMPTY; }
   get isApproveMode() { return this.mode === 'approve'; }
   get canEdit() { return !this.isApproveMode && this.ar.arStatus !== 'A'; }
   get canSubmit() { return this.canEdit && (this.ar.arStatus === 'N' || this.ar.arStatus === 'R'); }
@@ -101,7 +106,7 @@ export class Qort03DetailComponent implements OnInit {
   // === Sub-table helpers ===
   addContact(flag: number): void {
     const list = flag === 1 ? this.ar.contacts : this.ar.emergencyContacts;
-    list.push({ arContactId: 0, contactFlag: flag, isDefault: false, rowState: 'Add' });
+    list.push({ arContactId: 0, contactFlag: flag, isDefault: false, rowState: RowState.Add });
     this.isDirty = true;
   }
 
@@ -111,41 +116,41 @@ export class Qort03DetailComponent implements OnInit {
       const idx = list.indexOf(item);
       list.splice(idx, 1);
     } else {
-      item.rowState = 'Delete';
+      item.rowState = RowState.Delete;
     }
     this.isDirty = true;
   }
 
   addCurrency(): void {
-    this.ar.currencies.push({ arCurrencyId: 0, isDefault: false, rowState: 'Add' });
+    this.ar.currencies.push({ arCurrencyId: 0, isDefault: false, rowState: RowState.Add });
     this.isDirty = true;
   }
 
   removeCurrency(item: QoArCurrencyDTO): void {
     if (item.arCurrencyId === 0) this.ar.currencies.splice(this.ar.currencies.indexOf(item), 1);
-    else item.rowState = 'Delete';
+    else item.rowState = RowState.Delete;
     this.isDirty = true;
   }
 
   addDelivery(): void {
-    this.ar.deliveries.push({ arDeliveryId: 0, isDefault: false, rowState: 'Add' });
+    this.ar.deliveries.push({ arDeliveryId: 0, isDefault: false, rowState: RowState.Add });
     this.isDirty = true;
   }
 
   removeDelivery(item: QoArDeliveryDTO): void {
     if (item.arDeliveryId === 0) this.ar.deliveries.splice(this.ar.deliveries.indexOf(item), 1);
-    else item.rowState = 'Delete';
+    else item.rowState = RowState.Delete;
     this.isDirty = true;
   }
 
   addInvoiceAddress(): void {
-    this.ar.invoiceAddresses.push({ arInvoiceAddrId: 0, isDefault: false, rowState: 'Add' });
+    this.ar.invoiceAddresses.push({ arInvoiceAddrId: 0, isDefault: false, rowState: RowState.Add });
     this.isDirty = true;
   }
 
   removeInvoiceAddress(item: QoArInvoiceAddrDTO): void {
     if (item.arInvoiceAddrId === 0) this.ar.invoiceAddresses.splice(this.ar.invoiceAddresses.indexOf(item), 1);
-    else item.rowState = 'Delete';
+    else item.rowState = RowState.Delete;
     this.isDirty = true;
   }
 
