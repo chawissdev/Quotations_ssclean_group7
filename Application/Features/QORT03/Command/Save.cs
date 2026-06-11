@@ -249,6 +249,15 @@ namespace Application.Features.QORT03.Command
                             CurrCode = c.CurrCode,
                             IsDefault = c.IsDefault,
                         }, token);
+                    else if (c.RowState == RowState.Edit)
+                    {
+                        var e = await _context.Set<QoArCurrency>().FirstOrDefaultAsync(x => x.ArCurrencyId == c.ArCurrencyId, token);
+                        if (e != null)
+                        {
+                            e.CurrCode = c.CurrCode;
+                            e.IsDefault = c.IsDefault;
+                        }
+                    }
                     else if (c.RowState == RowState.Delete)
                     {
                         var e = await _context.Set<QoArCurrency>().FirstOrDefaultAsync(x => x.ArCurrencyId == c.ArCurrencyId, token);
@@ -299,8 +308,18 @@ namespace Application.Features.QORT03.Command
                             e.Address = d.Address;
                             e.AddNumber = d.AddNumber;
                             e.AddMoo = d.AddMoo;
+                            e.AddBuilding = d.AddBuilding;
+                            e.AddSoi = d.AddSoi;
+                            e.AddRoad = d.AddRoad;
+                            e.AddTumbon = d.AddTumbon;
+                            e.AddAmphur = d.AddAmphur;
+                            e.ProvinceCode = d.ProvinceCode;
+                            e.PostalCode = d.PostalCode;
+                            e.CountryCode = d.CountryCode;
                             e.PhoneNo = d.PhoneNo;
                             e.FaxNo = d.FaxNo;
+                            e.DischargePort = d.DischargePort;
+                            e.DestinationPort = d.DestinationPort;
                         }
                     }
                     else if (d.RowState == RowState.Delete)
@@ -341,6 +360,28 @@ namespace Application.Features.QORT03.Command
                             PhoneNo = i.PhoneNo,
                             FaxNo = i.FaxNo,
                         }, token);
+                    else if (i.RowState == RowState.Edit)
+                    {
+                        var e = await _context.Set<QoArInvoiceAddr>().FirstOrDefaultAsync(x => x.ArInvoiceAddrId == i.ArInvoiceAddrId, token);
+                        if (e != null)
+                        {
+                            e.ContactName = i.ContactName;
+                            e.IsDefault = i.IsDefault;
+                            e.Address = i.Address;
+                            e.AddNumber = i.AddNumber;
+                            e.AddMoo = i.AddMoo;
+                            e.AddBuilding = i.AddBuilding;
+                            e.AddSoi = i.AddSoi;
+                            e.AddRoad = i.AddRoad;
+                            e.AddTumbon = i.AddTumbon;
+                            e.AddAmphur = i.AddAmphur;
+                            e.ProvinceCode = i.ProvinceCode;
+                            e.PostalCode = i.PostalCode;
+                            e.CountryCode = i.CountryCode;
+                            e.PhoneNo = i.PhoneNo;
+                            e.FaxNo = i.FaxNo;
+                        }
+                    }
                     else if (i.RowState == RowState.Delete)
                     {
                         var e = await _context.Set<QoArInvoiceAddr>().FirstOrDefaultAsync(x => x.ArInvoiceAddrId == i.ArInvoiceAddrId, token);

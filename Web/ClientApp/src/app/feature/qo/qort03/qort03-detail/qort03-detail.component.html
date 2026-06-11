@@ -340,15 +340,15 @@
                         @if(row.rowState !== RowState.Delete) {
                         <tr>
                             <td class="text-center w-1">{{ i + 1 }}</td>
-                            <td><textbox [(ngModel)]="row.contactName" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.position" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.phoneNo" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.email" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.birthday" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.gender" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.religionCode" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.contactName" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.position" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.phoneNo" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.email" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.birthday" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.gender" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.religionCode" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
                             <td class="text-center w-1">
-                                <p-checkbox [(ngModel)]="row.isDefault" [binary]="true" [disabled]="!canEdit"></p-checkbox>
+                                <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit"></p-checkbox>
                             </td>
                             @if(canEdit) {
                             <td class="text-center w-1">
@@ -387,15 +387,15 @@
                     <ng-template pTemplate="body" let-row>
                         @if(row.rowState !== RowState.Delete) {
                         <tr>
-                            <td><textbox [(ngModel)]="row.contactName" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.position" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.phoneNo" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.email" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.birthday" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.gender" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.religionCode" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.contactName" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.position" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.phoneNo" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.email" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.birthday" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.gender" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.religionCode" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
                             <td class="text-center w-1">
-                                <p-checkbox [(ngModel)]="row.isDefault" [binary]="true" [disabled]="!canEdit"></p-checkbox>
+                                <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit"></p-checkbox>
                             </td>
                             @if(canEdit) {
                             <td class="text-center w-1">
@@ -428,9 +428,9 @@
                     <ng-template pTemplate="body" let-row>
                         @if(row.rowState !== RowState.Delete) {
                         <tr>
-                            <td><textbox [(ngModel)]="row.currCode" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.currCode" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
                             <td class="text-center w-1">
-                                <p-checkbox [(ngModel)]="row.isDefault" [binary]="true" [disabled]="!canEdit"></p-checkbox>
+                                <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit"></p-checkbox>
                             </td>
                             @if(canEdit) {
                             <td class="text-center w-1">
@@ -455,11 +455,11 @@
                 <div class="border-1 border-round border-300 p-3 mb-3">
                     <div class="grid p-fluid">
                         <div class="col-12 lg:col-8">
-                            <textbox [(ngModel)]="row.contactName" [disabled]="!canEdit">ชื่อผู้ติดต่อ</textbox>
+                            <textbox [(ngModel)]="row.contactName" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ชื่อผู้ติดต่อ</textbox>
                         </div>
                         <div class="col-12 lg:col-2 flex align-items-end pb-2">
                             <div class="flex align-items-center gap-2">
-                                <p-checkbox [(ngModel)]="row.isDefault" [binary]="true" [disabled]="!canEdit" inputId="delDef_{{$index}}"></p-checkbox>
+                                <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit" inputId="delDef_{{$index}}"></p-checkbox>
                                 <label for="delDef_{{$index}}">Default</label>
                             </div>
                         </div>
@@ -469,49 +469,49 @@
                         </div>
                         }
                         <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.addNumber" [disabled]="!canEdit">เลขที่</textbox>
+                            <textbox [(ngModel)]="row.addNumber" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">เลขที่</textbox>
                         </div>
                         <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.addMoo" [disabled]="!canEdit">หมู่</textbox>
+                            <textbox [(ngModel)]="row.addMoo" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">หมู่</textbox>
                         </div>
                         <div class="col-12 lg:col-4">
-                            <textbox [(ngModel)]="row.addBuilding" [disabled]="!canEdit">อาคาร</textbox>
+                            <textbox [(ngModel)]="row.addBuilding" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">อาคาร</textbox>
                         </div>
                         <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.addSoi" [disabled]="!canEdit">ซอย/ตรอก</textbox>
+                            <textbox [(ngModel)]="row.addSoi" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ซอย/ตรอก</textbox>
                         </div>
                         <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.addRoad" [disabled]="!canEdit">ถนน</textbox>
+                            <textbox [(ngModel)]="row.addRoad" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ถนน</textbox>
                         </div>
                         <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="row.addTumbon" [disabled]="!canEdit">แขวง/ตำบล</textbox>
+                            <textbox [(ngModel)]="row.addTumbon" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">แขวง/ตำบล</textbox>
                         </div>
                         <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="row.addAmphur" [disabled]="!canEdit">เขต/อำเภอ</textbox>
+                            <textbox [(ngModel)]="row.addAmphur" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">เขต/อำเภอ</textbox>
                         </div>
                         <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="row.provinceCode" [disabled]="!canEdit">จังหวัด</textbox>
+                            <textbox [(ngModel)]="row.provinceCode" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">จังหวัด</textbox>
                         </div>
                         <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.postalCode" [disabled]="!canEdit">ไปรษณีย์</textbox>
+                            <textbox [(ngModel)]="row.postalCode" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ไปรษณีย์</textbox>
                         </div>
                         <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.countryCode" [disabled]="!canEdit">ประเทศ</textbox>
+                            <textbox [(ngModel)]="row.countryCode" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ประเทศ</textbox>
                         </div>
                         <div class="col-12">
-                            <textbox [(ngModel)]="row.address" [disabled]="!canEdit">ที่อยู่</textbox>
+                            <textbox [(ngModel)]="row.address" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ที่อยู่</textbox>
                         </div>
                         <div class="col-12 lg:col-4">
-                            <textbox [(ngModel)]="row.phoneNo" [disabled]="!canEdit">โทรศัพท์</textbox>
+                            <textbox [(ngModel)]="row.phoneNo" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">โทรศัพท์</textbox>
                         </div>
                         <div class="col-12 lg:col-4">
-                            <textbox [(ngModel)]="row.faxNo" [disabled]="!canEdit">โทรสาร</textbox>
+                            <textbox [(ngModel)]="row.faxNo" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">โทรสาร</textbox>
                         </div>
                         <div class="col-12 lg:col-6">
-                            <textbox [(ngModel)]="row.dischargePort" [disabled]="!canEdit">Post of Discharge</textbox>
+                            <textbox [(ngModel)]="row.dischargePort" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">Post of Discharge</textbox>
                         </div>
                         <div class="col-12 lg:col-6">
-                            <textbox [(ngModel)]="row.destinationPort" [disabled]="!canEdit">Post of Destination</textbox>
+                            <textbox [(ngModel)]="row.destinationPort" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">Post of Destination</textbox>
                         </div>
                     </div>
                 </div>
@@ -531,11 +531,11 @@
                 <div class="border-1 border-round border-300 p-3 mb-3">
                     <div class="grid p-fluid">
                         <div class="col-12 lg:col-8">
-                            <textbox [(ngModel)]="row.contactName" [disabled]="!canEdit">ชื่อผู้ติดต่อ</textbox>
+                            <textbox [(ngModel)]="row.contactName" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ชื่อผู้ติดต่อ</textbox>
                         </div>
                         <div class="col-12 lg:col-2 flex align-items-end pb-2">
                             <div class="flex align-items-center gap-2">
-                                <p-checkbox [(ngModel)]="row.isDefault" [binary]="true" [disabled]="!canEdit" inputId="invDef_{{$index}}"></p-checkbox>
+                                <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit" inputId="invDef_{{$index}}"></p-checkbox>
                                 <label for="invDef_{{$index}}">Default</label>
                             </div>
                         </div>
@@ -545,43 +545,43 @@
                         </div>
                         }
                         <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.addNumber" [disabled]="!canEdit">เลขที่</textbox>
+                            <textbox [(ngModel)]="row.addNumber" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">เลขที่</textbox>
                         </div>
                         <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.addMoo" [disabled]="!canEdit">หมู่</textbox>
+                            <textbox [(ngModel)]="row.addMoo" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">หมู่</textbox>
                         </div>
                         <div class="col-12 lg:col-4">
-                            <textbox [(ngModel)]="row.addBuilding" [disabled]="!canEdit">อาคาร</textbox>
+                            <textbox [(ngModel)]="row.addBuilding" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">อาคาร</textbox>
                         </div>
                         <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.addSoi" [disabled]="!canEdit">ซอย/ตรอก</textbox>
+                            <textbox [(ngModel)]="row.addSoi" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ซอย/ตรอก</textbox>
                         </div>
                         <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.addRoad" [disabled]="!canEdit">ถนน</textbox>
+                            <textbox [(ngModel)]="row.addRoad" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ถนน</textbox>
                         </div>
                         <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="row.addTumbon" [disabled]="!canEdit">แขวง/ตำบล</textbox>
+                            <textbox [(ngModel)]="row.addTumbon" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">แขวง/ตำบล</textbox>
                         </div>
                         <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="row.addAmphur" [disabled]="!canEdit">เขต/อำเภอ</textbox>
+                            <textbox [(ngModel)]="row.addAmphur" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">เขต/อำเภอ</textbox>
                         </div>
                         <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="row.provinceCode" [disabled]="!canEdit">จังหวัด</textbox>
+                            <textbox [(ngModel)]="row.provinceCode" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">จังหวัด</textbox>
                         </div>
                         <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.postalCode" [disabled]="!canEdit">ไปรษณีย์</textbox>
+                            <textbox [(ngModel)]="row.postalCode" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ไปรษณีย์</textbox>
                         </div>
                         <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.countryCode" [disabled]="!canEdit">ประเทศ</textbox>
+                            <textbox [(ngModel)]="row.countryCode" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ประเทศ</textbox>
                         </div>
                         <div class="col-12">
-                            <textbox [(ngModel)]="row.address" [disabled]="!canEdit">ที่อยู่</textbox>
+                            <textbox [(ngModel)]="row.address" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ที่อยู่</textbox>
                         </div>
                         <div class="col-12 lg:col-4">
-                            <textbox [(ngModel)]="row.phoneNo" [disabled]="!canEdit">โทรศัพท์</textbox>
+                            <textbox [(ngModel)]="row.phoneNo" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">โทรศัพท์</textbox>
                         </div>
                         <div class="col-12 lg:col-4">
-                            <textbox [(ngModel)]="row.faxNo" [disabled]="!canEdit">โทรสาร</textbox>
+                            <textbox [(ngModel)]="row.faxNo" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">โทรสาร</textbox>
                         </div>
                     </div>
                 </div>

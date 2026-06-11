@@ -103,6 +103,11 @@ export class Qort03DetailComponent implements OnInit {
   }
 
   // === Sub-table helpers ===
+  markEdit(row: { rowState?: RowState }): void {
+    if (row.rowState !== RowState.Add) row.rowState = RowState.Edit;
+    this.isDirty = true;
+  }
+
   addContact(flag: number): void {
     const list = flag === 1 ? this.ar.contacts : this.ar.emergencyContacts;
     list.push({ arContactId: 0, contactFlag: flag, isDefault: false, rowState: RowState.Add });
