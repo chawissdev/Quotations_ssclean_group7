@@ -10,11 +10,12 @@ public class QoArInvoiceAddrConfigurations : BaseConfiguration<QoArInvoiceAddr>
     {
         base.Configure(builder);
         builder.ToTable("qo_ar_invoice_addr", "qo");
-        builder.HasKey(e => e.InvoiceAddrId);
+        builder.HasKey(e => e.ArInvoiceAddrId);
 
-        builder.Property(e => e.InvoiceAddrId).HasColumnName("invoice_addr_id").HasColumnType("uuid");
+        builder.Property(e => e.ArInvoiceAddrId).HasColumnName("ar_invoice_addr_id").HasColumnType("bigint").ValueGeneratedOnAdd();
+        builder.Property(e => e.OuCode).HasColumnName("ou_code");
         builder.Property(e => e.ArCode).HasColumnName("ar_code");
-        builder.Property(e => e.Seq).HasColumnName("seq");
+        builder.Property(e => e.AddrSeq).HasColumnName("addr_seq");
         builder.Property(e => e.ContactName).HasColumnName("contact_name");
         builder.Property(e => e.IsDefault).HasColumnName("is_default");
         builder.Property(e => e.AddNumber).HasColumnName("add_number");
@@ -30,5 +31,11 @@ public class QoArInvoiceAddrConfigurations : BaseConfiguration<QoArInvoiceAddr>
         builder.Property(e => e.Address).HasColumnName("address");
         builder.Property(e => e.PhoneNo).HasColumnName("phone_no");
         builder.Property(e => e.FaxNo).HasColumnName("fax_no");
+        builder.Property(e => e.CreatedBy).HasColumnName("cr_by");
+        builder.Property(e => e.CreatedDate).HasColumnName("cr_date");
+        builder.Property(e => e.CreatedProgram).HasColumnName("prog_id");
+        builder.Property(e => e.UpdatedBy).HasColumnName("upd_by");
+        builder.Property(e => e.UpdatedDate).HasColumnName("upd_date");
+        builder.Property(e => e.UpdatedProgram).HasColumnName("upd_prog_id");
     }
 }

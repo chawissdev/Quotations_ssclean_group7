@@ -10,7 +10,7 @@ namespace Application.Features.QORT04.Command
     {
         public class Command : ICommand<string>
         {
-            public List<Guid> ArMasterIds { get; set; } = new();
+            public List<long> ArMasterIds { get; set; } = new();
         }
 
         public class Handler : IRequestHandler<Command, string>
@@ -45,7 +45,7 @@ namespace Application.Features.QORT04.Command
     {
         public class Command : ICommand<string>
         {
-            public Guid ArMasterId { get; set; }
+            public long ArMasterId { get; set; }
             public string? RejectReason { get; set; }
             public string? RejectRemark { get; set; }
         }

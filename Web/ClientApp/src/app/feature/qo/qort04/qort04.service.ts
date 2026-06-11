@@ -20,9 +20,9 @@ export class Qort04Service {
   list = (query: Qort04ListQuery = { arStatus: 'W' }): Observable<QoArListDTO[]> =>
     this.http.post<QoArListDTO[]>('qort04/list', query);
 
-  approve = (arMasterIds: string[]): Observable<string> =>
+  approve = (arMasterIds: number[]): Observable<string> =>
     this.http.post<string>('qort04/approve', { arMasterIds });
 
-  reject = (arMasterId: string, rejectRemark?: string): Observable<string> =>
+  reject = (arMasterId: number, rejectRemark?: string): Observable<string> =>
     this.http.post<string>('qort04/reject', { arMasterId, rejectRemark });
 }

@@ -3,7 +3,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ModalService } from '@app/shared/components/modal/modal.service';
 import { NotifyService } from '@app/core/services/notify.service';
 import { QoArListDTO } from '@app/models/qo/qo-ar.model';
-import { Guid } from 'guid-typescript';
 import { Qort03Service, ListQuery } from './qort03.service';
 import { filter, switchMap } from 'rxjs';
 
@@ -47,7 +46,7 @@ export class Qort03Component implements OnInit {
 
   openDetail(ar?: QoArListDTO): void {
     this.router.navigate(['qo/qort03/detail'], {
-      state: { arMasterId: ar?.arMasterId ?? Guid.EMPTY }
+      state: { arMasterId: ar?.arMasterId ?? 0 }
     });
   }
 

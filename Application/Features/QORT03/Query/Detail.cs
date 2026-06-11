@@ -10,7 +10,7 @@ namespace Application.Features.QORT03.Query
     {
         public class Query : IRequest<QoArDetailDTO>
         {
-            public Guid ArMasterId { get; set; }
+            public long ArMasterId { get; set; }
         }
 
         public class Handler : IRequestHandler<Query, QoArDetailDTO>
@@ -90,14 +90,14 @@ namespace Application.Features.QORT03.Query
                     .Where(x => x.ArCode == ar.ArCode && x.ContactFlag == 1)
                     .Select(x => new QoArContactDTO
                     {
-                        ContactId = x.ContactId,
+                        ArContactId = x.ArContactId,
                         ContactName = x.ContactName,
-                        PositionName = x.PositionName,
-                        Phone = x.Phone,
+                        Position = x.Position,
+                        PhoneNo = x.PhoneNo,
                         Email = x.Email,
                         Birthday = x.Birthday,
                         Gender = x.Gender,
-                        Religion = x.Religion,
+                        ReligionCode = x.ReligionCode,
                         IsDefault = x.IsDefault,
                         ContactFlag = x.ContactFlag,
                     }).ToListAsync(cancellationToken);
@@ -107,14 +107,14 @@ namespace Application.Features.QORT03.Query
                     .Where(x => x.ArCode == ar.ArCode && x.ContactFlag == 2)
                     .Select(x => new QoArContactDTO
                     {
-                        ContactId = x.ContactId,
+                        ArContactId = x.ArContactId,
                         ContactName = x.ContactName,
-                        PositionName = x.PositionName,
-                        Phone = x.Phone,
+                        Position = x.Position,
+                        PhoneNo = x.PhoneNo,
                         Email = x.Email,
                         Birthday = x.Birthday,
                         Gender = x.Gender,
-                        Religion = x.Religion,
+                        ReligionCode = x.ReligionCode,
                         IsDefault = x.IsDefault,
                         ContactFlag = x.ContactFlag,
                     }).ToListAsync(cancellationToken);
@@ -124,7 +124,7 @@ namespace Application.Features.QORT03.Query
                     .Where(x => x.ArCode == ar.ArCode)
                     .Select(x => new QoArCurrencyDTO
                     {
-                        ArCurrId = x.ArCurrId,
+                        ArCurrencyId = x.ArCurrencyId,
                         CurrCode = x.CurrCode,
                         IsDefault = x.IsDefault,
                     }).ToListAsync(cancellationToken);
@@ -134,7 +134,7 @@ namespace Application.Features.QORT03.Query
                     .Where(x => x.ArCode == ar.ArCode)
                     .Select(x => new QoArDeliveryDTO
                     {
-                        DeliveryId = x.DeliveryId,
+                        ArDeliveryId = x.ArDeliveryId,
                         ContactName = x.ContactName,
                         IsDefault = x.IsDefault,
                         AddNumber = x.AddNumber,
@@ -150,8 +150,8 @@ namespace Application.Features.QORT03.Query
                         Address = x.Address,
                         PhoneNo = x.PhoneNo,
                         FaxNo = x.FaxNo,
-                        PortOfDischarge = x.PortOfDischarge,
-                        PortOfDestination = x.PortOfDestination,
+                        DischargePort = x.DischargePort,
+                        DestinationPort = x.DestinationPort,
                     }).ToListAsync(cancellationToken);
 
                 ar.InvoiceAddresses = await _context.Set<QoArInvoiceAddr>()
@@ -159,7 +159,7 @@ namespace Application.Features.QORT03.Query
                     .Where(x => x.ArCode == ar.ArCode)
                     .Select(x => new QoArInvoiceAddrDTO
                     {
-                        InvoiceAddrId = x.InvoiceAddrId,
+                        ArInvoiceAddrId = x.ArInvoiceAddrId,
                         ContactName = x.ContactName,
                         IsDefault = x.IsDefault,
                         AddNumber = x.AddNumber,

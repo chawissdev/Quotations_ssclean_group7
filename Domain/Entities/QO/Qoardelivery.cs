@@ -4,9 +4,10 @@ namespace Domain.Entities.QO
 {
     public class QoArDelivery : EntityBase
     {
-        public Guid DeliveryId { get; set; }
+        public long ArDeliveryId { get; set; }
+        public string OuCode { get; set; }
         public string ArCode { get; set; }
-        public int? Seq { get; set; }
+        public decimal? DeliverySeq { get; set; }
         public string? ContactName { get; set; }
         public bool? IsDefault { get; set; }
         public string? AddNumber { get; set; }
@@ -22,7 +23,7 @@ namespace Domain.Entities.QO
         public string? Address { get; set; }
         public string? PhoneNo { get; set; }
         public string? FaxNo { get; set; }
-        public string? PortOfDischarge { get; set; }
-        public string? PortOfDestination { get; set; }
+        public string? DischargePort { get; set; }
+        public string? DestinationPort { get; set; }
     }
 }

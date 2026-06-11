@@ -26,18 +26,18 @@ export class Qort03Service {
   list = (query: ListQuery = {}): Observable<QoArListDTO[]> =>
     this.http.post<QoArListDTO[]>('qort03/list', query);
 
-  detail = (arMasterId: string): Observable<QoArDetailDTO> =>
+  detail = (arMasterId: number): Observable<QoArDetailDTO> =>
     this.http.get<QoArDetailDTO>('qort03/detail', { params: { arMasterId } });
 
   master = (): Observable<QoArMasterData> =>
     this.http.get<QoArMasterData>('qort03/master');
 
-  save = (data: Partial<QoArDetailDTO>): Observable<string> =>
-    this.http.post<string>('qort03/save', data);
+  save = (data: Partial<QoArDetailDTO>): Observable<number> =>
+    this.http.post<number>('qort03/save', data);
 
-  submit = (arMasterId: string): Observable<string> =>
+  submit = (arMasterId: number): Observable<string> =>
     this.http.post<string>('qort03/submit', { arMasterId });
 
-  delete = (arMasterId: string): Observable<boolean> =>
+  delete = (arMasterId: number): Observable<boolean> =>
     this.http.post<boolean>('qort03/delete', { arMasterId });
 }

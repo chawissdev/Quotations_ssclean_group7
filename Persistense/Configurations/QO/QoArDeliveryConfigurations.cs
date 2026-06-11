@@ -10,11 +10,12 @@ public class QoArDeliveryConfigurations : BaseConfiguration<QoArDelivery>
     {
         base.Configure(builder);
         builder.ToTable("qo_ar_delivery", "qo");
-        builder.HasKey(e => e.DeliveryId);
+        builder.HasKey(e => e.ArDeliveryId);
 
-        builder.Property(e => e.DeliveryId).HasColumnName("delivery_id").HasColumnType("uuid");
+        builder.Property(e => e.ArDeliveryId).HasColumnName("ar_delivery_id").HasColumnType("bigint").ValueGeneratedOnAdd();
+        builder.Property(e => e.OuCode).HasColumnName("ou_code");
         builder.Property(e => e.ArCode).HasColumnName("ar_code");
-        builder.Property(e => e.Seq).HasColumnName("seq");
+        builder.Property(e => e.DeliverySeq).HasColumnName("delivery_seq");
         builder.Property(e => e.ContactName).HasColumnName("contact_name");
         builder.Property(e => e.IsDefault).HasColumnName("is_default");
         builder.Property(e => e.AddNumber).HasColumnName("add_number");
@@ -30,7 +31,13 @@ public class QoArDeliveryConfigurations : BaseConfiguration<QoArDelivery>
         builder.Property(e => e.Address).HasColumnName("address");
         builder.Property(e => e.PhoneNo).HasColumnName("phone_no");
         builder.Property(e => e.FaxNo).HasColumnName("fax_no");
-        builder.Property(e => e.PortOfDischarge).HasColumnName("discharge_port");
-        builder.Property(e => e.PortOfDestination).HasColumnName("destination_port");
+        builder.Property(e => e.DischargePort).HasColumnName("discharge_port");
+        builder.Property(e => e.DestinationPort).HasColumnName("destination_port");
+        builder.Property(e => e.CreatedBy).HasColumnName("cr_by");
+        builder.Property(e => e.CreatedDate).HasColumnName("cr_date");
+        builder.Property(e => e.CreatedProgram).HasColumnName("prog_id");
+        builder.Property(e => e.UpdatedBy).HasColumnName("upd_by");
+        builder.Property(e => e.UpdatedDate).HasColumnName("upd_date");
+        builder.Property(e => e.UpdatedProgram).HasColumnName("upd_prog_id");
     }
 }

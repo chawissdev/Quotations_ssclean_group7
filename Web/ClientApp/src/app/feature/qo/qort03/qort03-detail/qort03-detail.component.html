@@ -344,9 +344,9 @@
                             <td><textbox [(ngModel)]="row.position" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
                             <td><textbox [(ngModel)]="row.phoneNo" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
                             <td><textbox [(ngModel)]="row.email" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.birthDate" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.birthday" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
                             <td><textbox [(ngModel)]="row.gender" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.religion" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.religionCode" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
                             <td class="text-center w-1">
                                 <p-checkbox [(ngModel)]="row.isDefault" [binary]="true" [disabled]="!canEdit"></p-checkbox>
                             </td>
@@ -391,9 +391,9 @@
                             <td><textbox [(ngModel)]="row.position" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
                             <td><textbox [(ngModel)]="row.phoneNo" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
                             <td><textbox [(ngModel)]="row.email" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.birthDate" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.birthday" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
                             <td><textbox [(ngModel)]="row.gender" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.religion" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                            <td><textbox [(ngModel)]="row.religionCode" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
                             <td class="text-center w-1">
                                 <p-checkbox [(ngModel)]="row.isDefault" [binary]="true" [disabled]="!canEdit"></p-checkbox>
                             </td>
@@ -508,10 +508,10 @@
                             <textbox [(ngModel)]="row.faxNo" [disabled]="!canEdit">โทรสาร</textbox>
                         </div>
                         <div class="col-12 lg:col-6">
-                            <textbox [(ngModel)]="row.portOfDischarge" [disabled]="!canEdit">Post of Discharge</textbox>
+                            <textbox [(ngModel)]="row.dischargePort" [disabled]="!canEdit">Post of Discharge</textbox>
                         </div>
                         <div class="col-12 lg:col-6">
-                            <textbox [(ngModel)]="row.portOfDestination" [disabled]="!canEdit">Post of Destination</textbox>
+                            <textbox [(ngModel)]="row.destinationPort" [disabled]="!canEdit">Post of Destination</textbox>
                         </div>
                     </div>
                 </div>

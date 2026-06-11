@@ -13,7 +13,7 @@ namespace Persistense.Configurations.QO
             builder.HasKey(a => a.ArMasterId);
             builder.HasAlternateKey(a => new { a.OuCode, a.ArCode });
 
-            builder.Property(a => a.ArMasterId).HasColumnName("ar_master_id").HasColumnType("uuid");
+            builder.Property(a => a.ArMasterId).HasColumnName("ar_master_id").HasColumnType("bigint").ValueGeneratedOnAdd();
             builder.Property(a => a.OuCode).HasColumnName("ou_code");
             builder.Property(a => a.ArCode).HasColumnName("ar_code");
             builder.Property(a => a.PrefixCode).HasColumnName("prefix_code");
@@ -47,7 +47,7 @@ namespace Persistense.Configurations.QO
             builder.Property(a => a.FaxNo).HasColumnName("fax_no");
             builder.Property(a => a.WebSite).HasColumnName("web_site");
             builder.Property(a => a.Facebook).HasColumnName("facebook");
-            builder.Property(a => a.Lineid).HasColumnName("line_id");
+            builder.Property(a => a.Lineid).HasColumnName("lineid");
             builder.Property(a => a.VatType).HasColumnName("vat_type");
             builder.Property(a => a.VatRate).HasColumnName("vat_rate");
             builder.Property(a => a.ZoneCode).HasColumnName("zone_code");
@@ -61,7 +61,7 @@ namespace Persistense.Configurations.QO
             builder.Property(a => a.Incoterms).HasColumnName("incoterms");
             builder.Property(a => a.IncotermsRemark).HasColumnName("incoterms_remark");
             builder.Property(a => a.LogtypeCode).HasColumnName("logtype_code");
-            builder.Property(a => a.StdPricelist).HasColumnName("std_price_list");
+            builder.Property(a => a.StdPricelist).HasColumnName("stdpricelist");
             builder.Property(a => a.PaymentCode).HasColumnName("payment_code");
             builder.Property(a => a.CreditCode).HasColumnName("credit_code");
             builder.Property(a => a.CreditLimit).HasColumnName("credit_limit");
@@ -79,6 +79,12 @@ namespace Persistense.Configurations.QO
             builder.Property(a => a.RejectRemark).HasColumnName("reject_remark");
             builder.Property(a => a.ArRemark).HasColumnName("ar_remark");
             builder.Property(a => a.Active).HasColumnName("active");
+            builder.Property(a => a.CreatedBy).HasColumnName("cr_by");
+            builder.Property(a => a.CreatedDate).HasColumnName("cr_date");
+            builder.Property(a => a.CreatedProgram).HasColumnName("prog_id");
+            builder.Property(a => a.UpdatedBy).HasColumnName("upd_by");
+            builder.Property(a => a.UpdatedDate).HasColumnName("upd_date");
+            builder.Property(a => a.UpdatedProgram).HasColumnName("upd_prog_id");
         }
     }
 }

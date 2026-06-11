@@ -5,7 +5,7 @@ namespace Application.Features.QORT03.DTO
 {
     public class QoArListDTO
     {
-        public Guid ArMasterId { get; set; }
+        public long ArMasterId { get; set; }
         public string ArCode { get; set; }
         public string? ArNameTha { get; set; }
         public string? ArNameEng { get; set; }
@@ -26,7 +26,7 @@ namespace Application.Features.QORT03.DTO
 
     public class QoArDetailDTO
     {
-        public Guid ArMasterId { get; set; }
+        public long ArMasterId { get; set; }
         public string ArCode { get; set; }
         public string? PrefixCode { get; set; }
         public string? ArNameTha { get; set; }
@@ -63,8 +63,8 @@ namespace Application.Features.QORT03.DTO
         public decimal? VatRate { get; set; }
         public string? ZoneCode { get; set; }
         public string? SalesGroup { get; set; }
-        public string? SoMaintypeId { get; set; }
-        public string? SoSubtypeId { get; set; }
+        public decimal? SoMaintypeId { get; set; }
+        public decimal? SoSubtypeId { get; set; }
         public string? HeadSalesId { get; set; }
         public string? SalesId { get; set; }
         public string? Incoterms { get; set; }
@@ -90,22 +90,22 @@ namespace Application.Features.QORT03.DTO
 
     public class QoArContactDTO
     {
-        public Guid ContactId { get; set; }
+        public long ArContactId { get; set; }
         public string? ContactName { get; set; }
-        public string? PositionName { get; set; }
-        public string? Phone { get; set; }
+        public string? Position { get; set; }
+        public string? PhoneNo { get; set; }
         public string? Email { get; set; }
         public DateTime? Birthday { get; set; }
         public string? Gender { get; set; }
-        public string? Religion { get; set; }
+        public string? ReligionCode { get; set; }
         public bool? IsDefault { get; set; }
-        public int? ContactFlag { get; set; }
+        public decimal? ContactFlag { get; set; }
         public RowState RowState { get; set; }
     }
 
     public class QoArCurrencyDTO
     {
-        public Guid ArCurrId { get; set; }
+        public long ArCurrencyId { get; set; }
         public string? CurrCode { get; set; }
         public bool? IsDefault { get; set; }
         public RowState RowState { get; set; }
@@ -113,7 +113,7 @@ namespace Application.Features.QORT03.DTO
 
     public class QoArDeliveryDTO
     {
-        public Guid DeliveryId { get; set; }
+        public long ArDeliveryId { get; set; }
         public string? ContactName { get; set; }
         public bool? IsDefault { get; set; }
         public string? AddNumber { get; set; }
@@ -129,14 +129,14 @@ namespace Application.Features.QORT03.DTO
         public string? Address { get; set; }
         public string? PhoneNo { get; set; }
         public string? FaxNo { get; set; }
-        public string? PortOfDischarge { get; set; }
-        public string? PortOfDestination { get; set; }
+        public string? DischargePort { get; set; }
+        public string? DestinationPort { get; set; }
         public RowState RowState { get; set; }
     }
 
     public class QoArInvoiceAddrDTO
     {
-        public Guid InvoiceAddrId { get; set; }
+        public long ArInvoiceAddrId { get; set; }
         public string? ContactName { get; set; }
         public bool? IsDefault { get; set; }
         public string? AddNumber { get; set; }

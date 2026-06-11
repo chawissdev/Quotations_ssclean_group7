@@ -7,7 +7,6 @@ import { NotifyService } from '@app/core/services/notify.service';
 import { ModalService } from '@app/shared/components/modal/modal.service';
 import { QoArDetailDTO, QoArMasterData, QoArContactDTO, QoArCurrencyDTO, QoArDeliveryDTO, QoArInvoiceAddrDTO } from '@app/models/qo/qo-ar.model';
 import { RowState } from '@app/shared/types/data.types';
-import { Guid } from 'guid-typescript';
 import { Qort03Service } from '../qort03.service';
 import { Qort04Service } from '../../qort04/qort04.service';
 import { filter, switchMap } from 'rxjs';
@@ -46,7 +45,7 @@ export class Qort03DetailComponent implements OnInit {
 
   private newArDetail(): QoArDetailDTO {
     return {
-      arMasterId: Guid.EMPTY,
+      arMasterId: 0,
       arCode: '',
       contacts: [],
       emergencyContacts: [],
@@ -57,7 +56,7 @@ export class Qort03DetailComponent implements OnInit {
     };
   }
 
-  get isExisting() { return this.ar.arMasterId !== Guid.EMPTY; }
+  get isExisting() { return this.ar.arMasterId !== 0; }
   get isApproveMode() { return this.mode === 'approve'; }
   get canEdit() { return !this.isApproveMode && this.ar.arStatus !== 'A'; }
   get canSubmit() { return this.canEdit && (this.ar.arStatus === 'N' || this.ar.arStatus === 'R'); }
