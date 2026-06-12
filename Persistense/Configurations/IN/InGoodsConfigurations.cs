@@ -14,9 +14,12 @@ namespace Persistense.Configurations.IN
         public override void Configure(EntityTypeBuilder<InGoods> builder)
         {
             base.Configure(builder);
-            builder.ToTable("in_goods", "Back-End-Team");
+            builder.ToTable("in_goods", "in");
 
             builder.HasKey(a => a.ItemId);
+
+            // DB rename active -> item_status ตาม requirement (คอลัมน์อื่นตรง convention snake_case)
+            builder.Property(a => a.Active).HasColumnName("item_status");
         }
     }
 }

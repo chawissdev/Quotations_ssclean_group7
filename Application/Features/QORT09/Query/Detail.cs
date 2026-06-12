@@ -1,10 +1,11 @@
 // Application/Features/QORT09/Query/Detail.cs
-// ดึงข้อมูลโปรโมชันพร้อม sub-table
+// ดึงข้อมูลโปรโมชั่นพร้อม sub-tables (qo_pro_detail / qo_pro_cond / qo_pro_ar)
 
 using Application.Behaviors;
 using Application.Features.QORT03.DTO;
 using Application.Features.QORT09.DTO;
 using Application.Interfaces;
+using Domain.Entities.DB;
 using Domain.Entities.QO;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -13,65 +14,106 @@ namespace Application.Features.QORT09.Query
 {
     public class Detail
     {
-        public class Query : IQuery<QoPromotionDetailDTO>
+        public class Query : IQuery<QoProHeaderDTO>
         {
-            public long PromotionId { get; set; }
+            public int ProId { get; set; }
         }
 
-        public class Handler : IRequestHandler<Query, QoPromotionDetailDTO>
+        public class Handler : IRequestHandler<Query, QoProHeaderDTO>
         {
             private readonly ICleanDbContext _context;
 
             public Handler(ICleanDbContext context) => _context = context;
 
-            public async Task<QoPromotionDetailDTO> Handle(Query request, CancellationToken cancellationToken)
+            public async Task<QoProHeaderDTO> Handle(Query request, CancellationToken cancellationToken)
             {
-                var promotion = await _context.Set<QoPromotion>()
+                var master = await _context.Set<QoProMaster>()
                     .Include(x => x.Details)
-                    .Where(x => x.PromotionId == request.PromotionId)
+                    .Include(x => x.Conds)
+                    .Include(x => x.Ars)
+                    .Where(x => x.ProId == request.ProId)
                     .FirstOrDefaultAsync(cancellationToken)
-                    ?? throw new Exception("ไม่พบข้อมูลโปรโมชัน");
+                    ?? throw new Exception("ไม่พบข้อมูลโปรโมชั่น");
 
-                return new QoPromotionDetailDTO
+                // ชื่อสินค้า (join in_goods / iv_service_item เพื่อแสดงผล)
+                var itemIds = master.Details.Where(d => d.ItemId.HasValue).Select(d => d.ItemId.Value).Distinct().ToList();
+                var goodsNames = await _context.Set<InGoods>()
+                    .Where(g => itemIds.Contains(g.ItemId))
+                    .ToDictionaryAsync(g => g.ItemId, g => $"{g.ItemCode} - {g.ItemName}", cancellationToken);
+                var serviceNames = await _context.Set<IvServiceItem>()
+                    .Where(s => itemIds.Contains(s.ItemId))
+                    .ToDictionaryAsync(s => s.ItemId, s => $"{s.ItemCode} - {s.ItemName}", cancellationToken);
+
+                return new QoProHeaderDTO
                 {
-                    PromotionId = promotion.PromotionId,
-                    PromotionCode = promotion.PromotionCode,
-                    PromotionName = promotion.PromotionName,
-                    PromotionType = promotion.PromotionType,
-                    StartDate = promotion.StartDate,
-                    EndDate = promotion.EndDate,
-                    ConditionType = promotion.ConditionType,
-                    MinAmount = promotion.MinAmount,
-                    MinQty = promotion.MinQty,
-                    DiscountType = promotion.DiscountType,
-                    DiscountRate = promotion.DiscountRate,
-                    DiscountAmount = promotion.DiscountAmount,
-                    PromotionStatus = promotion.PromotionStatus,
-                    Remark = promotion.Remark,
-                    Active = promotion.Active,
-                    PreparedBy = promotion.PreparedBy,
-                    PreparedDate = promotion.PreparedDate,
-                    ApprovedBy = promotion.ApprovedBy,
-                    ApprovedDate = promotion.ApprovedDate,
-                    RejectReason = promotion.RejectReason,
-                    RejectRemark = promotion.RejectRemark,
-                    Details = promotion.Details.Select(d => new QoPromotionDetailItemDTO
+                    ProId = master.ProId,
+                    ProNo = master.ProNo,
+                    ProRev = master.ProRev,
+                    IsMaxRev = master.IsMaxRev,
+                    ProTypeId = master.ProTypeId,
+                    ProDescTh = master.ProDescTh,
+                    ProDescEn = master.ProDescEn,
+                    StartDate = master.StartDate,
+                    EndDate = master.EndDate,
+                    CurrCode = master.CurrCode,
+                    BaseOn = master.BaseOn,
+                    AllFg = master.AllFg,
+                    CollectStatus = master.CollectStatus,
+                    ItemCond = master.ItemCond,
+                    CustomerCond = master.CustomerCond,
+                    MinBuyAmt = master.MinBuyAmt,
+                    MaxBuyAmt = master.MaxBuyAmt,
+                    MaxProAmt = master.MaxProAmt,
+                    ExcceptProitem = master.ExcceptProitem,
+                    FreeLink = master.FreeLink,
+                    Remark = master.Remark,
+                    Status = master.Status,
+                    Active = master.Active,
+                    ApproveBy = master.ApproveBy,
+                    ApproveDate = master.ApproveDate,
+                    ExpiredReason = master.ExpiredReason,
+                    ExpiredBy = master.ExpiredBy,
+                    ExpiredDate = master.ExpiredDate,
+                    ExpiredRemark = master.ExpiredRemark,
+                    UpdatedBy = master.UpdatedBy,
+                    UpdatedDate = master.UpdatedDate,
+                    Details = master.Details.Select(d => new QoProDetailItemDTO
                     {
-                        PromotionDetailId = d.PromotionDetailId,
-                        ItemCode = d.ItemCode,
-                        ItemName = d.ItemName,
-                        UnitCode = d.UnitCode,
-                        MinQty = d.MinQty,
+                        ProDetId = d.ProDetId,
+                        ProItemType = d.ProItemType,
+                        ItemId = d.ItemId,
+                        ItemName = d.ItemId.HasValue
+                            ? (goodsNames.TryGetValue(d.ItemId.Value, out var gn) ? gn
+                               : serviceNames.TryGetValue(d.ItemId.Value, out var sn) ? sn : null)
+                            : null,
+                        UmsCode = d.UmsCode,
+                        Qty = d.Qty,
+                        Active = d.Active,
+                        FreeLinkSeq = d.FreeLinkSeq,
                         MaxQty = d.MaxQty,
-                        DiscountRate = d.DiscountRate,
-                        DiscountAmount = d.DiscountAmount,
-                        FreeItemCode = d.FreeItemCode,
-                        FreeItemName = d.FreeItemName,
-                        FreeQty = d.FreeQty,
-                        SeqNo = d.SeqNo,
-                        Remark = d.Remark,
                         RowState = RowState.Normal,
-                    }).OrderBy(x => x.SeqNo).ToList(),
+                    }).OrderBy(x => x.ProItemType).ThenBy(x => x.FreeLinkSeq).ThenBy(x => x.ProDetId).ToList(),
+                    Conds = master.Conds.Select(c => new QoProCondItemDTO
+                    {
+                        ProCondId = c.ProCondId,
+                        FromQty = c.FromQty,
+                        ToQty = c.ToQty,
+                        BaseEvery = c.BaseEvery,
+                        DiscAmt = c.DiscAmt,
+                        DiscType = c.DiscType,
+                        BaseMulti = c.BaseMulti,
+                        CondDescription = c.CondDescription,
+                        FlagEvery = c.FlagEvery,
+                        FreeQty = c.FreeQty,
+                        RowState = RowState.Normal,
+                    }).OrderBy(x => x.FromQty).ToList(),
+                    Ars = master.Ars.Select(a => new QoProArItemDTO
+                    {
+                        ProArId = a.ProArId,
+                        ArCode = a.ArCode,
+                        RevisionFlag = a.RevisionFlag,
+                        RowState = RowState.Normal,
+                    }).OrderBy(x => x.ArCode).ToList(),
                 };
             }
         }

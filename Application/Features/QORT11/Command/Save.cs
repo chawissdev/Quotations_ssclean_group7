@@ -1,9 +1,10 @@
 // Application/Features/QORT11/Command/Save.cs
-// ขอเปลี่ยนแปลง/แก้ไขโปรโมชันที่ Approved แล้ว
-// Status Flow: A -> N (เปิดให้แก้ไขใหม่ได้)
+// บันทึกขอเปลี่ยนแปลงโปรโมชั่น — สร้าง revision ใหม่ (pro_rev + 1) จากโปรโมชั่นที่อนุมัติแล้ว
+// ตาม requirement QORT11: ดึง promotion ที่อนุมัติแล้ว ยังไม่สิ้นสุด และ is_max_rev = true
+// convention เดียวกับ QORT07/CreateRevision: ต้นฉบับ is_max_rev=false, rev ใหม่ status=N + is_max_rev=false (เป็น true เมื่ออนุมัติ)
+// revision_action ต่อแถว: N=คงเดิม, E=ปรับ, D=ยกเลิก, A=เพิ่ม
 
 using Application.Behaviors;
-using Application.Features.QORT03.DTO;
 using Application.Features.QORT09.DTO;
 using Application.Interfaces;
 using Domain.Entities.QO;
@@ -14,140 +15,146 @@ namespace Application.Features.QORT11.Command
 {
     public class Save
     {
-        public class Command : ICommand<long>
+        public class Command : ICommand<int>
         {
-            public long PromotionId { get; set; }
+            public int SourceProId { get; set; }   // โปรโมชั่นต้นฉบับ (status=A, is_max_rev=true)
 
-            // เหตุผลการขอเปลี่ยนแปลง (บังคับ)
-            public string ChangeReason { get; set; }
-
-            // ข้อมูลที่ต้องการเปลี่ยนแปลง
-            public string? PromotionName { get; set; }
-            public string? PromotionType { get; set; }
-            public DateTimeOffset? StartDate { get; set; }
-            public DateTimeOffset? EndDate { get; set; }
-            public string? ConditionType { get; set; }
-            public decimal? MinAmount { get; set; }
-            public decimal? MinQty { get; set; }
-            public string? DiscountType { get; set; }
-            public decimal? DiscountRate { get; set; }
-            public decimal? DiscountAmount { get; set; }
+            // Fields ที่แก้ไขได้ (แก้ start/end ได้แต่ห้ามย้อนหลังจากวันที่ปัจจุบัน)
+            public string? ProDescTh { get; set; }
+            public string? ProDescEn { get; set; }
+            public DateTime? StartDate { get; set; }
+            public DateTime? EndDate { get; set; }
+            public string? BaseOn { get; set; }
+            public bool? AllFg { get; set; }
+            public bool? CollectStatus { get; set; }
+            public int? ItemCond { get; set; }
+            public int? CustomerCond { get; set; }
+            public decimal? MinBuyAmt { get; set; }
+            public decimal? MaxBuyAmt { get; set; }
+            public decimal? MaxProAmt { get; set; }
+            public bool? ExcceptProitem { get; set; }
+            public bool? FreeLink { get; set; }
             public string? Remark { get; set; }
-            public bool? Active { get; set; }
 
-            public List<QoPromotionDetailItemDTO> Details { get; set; } = new();
+            // Sub-tables ชุดใหม่ทั้งชุด พร้อม RevisionAction ต่อแถว (N/E/D/A)
+            public List<QoProDetailItemDTO> Details { get; set; } = new();
+            public List<QoProCondItemDTO> Conds { get; set; } = new();
+            public List<QoProArItemDTO> Ars { get; set; } = new();
         }
 
-        public class Handler : IRequestHandler<Command, long>
+        public class Handler : IRequestHandler<Command, int>
         {
             private readonly ICleanDbContext _context;
-            private readonly ICurrentUserAccessor _currentUser;
 
-            public Handler(ICleanDbContext context, ICurrentUserAccessor currentUser)
+            public Handler(ICleanDbContext context) => _context = context;
+
+            public async Task<int> Handle(Command request, CancellationToken cancellationToken)
             {
-                _context = context;
-                _currentUser = currentUser;
-            }
+                var source = await _context.Set<QoProMaster>()
+                    .FirstOrDefaultAsync(x => x.ProId == request.SourceProId, cancellationToken)
+                    ?? throw new Exception("ไม่พบข้อมูลโปรโมชั่นต้นฉบับ");
 
-            public async Task<long> Handle(Command request, CancellationToken cancellationToken)
-            {
-                if (string.IsNullOrEmpty(request.ChangeReason))
-                    throw new Exception("กรุณาระบุเหตุผลการขอเปลี่ยนแปลง");
+                if (source.Status != "A")
+                    throw new Exception("ขอเปลี่ยนแปลงได้เฉพาะโปรโมชั่นที่อนุมัติแล้วเท่านั้น");
 
-                var promotion = await _context.Set<QoPromotion>()
-                    .Where(x => x.PromotionId == request.PromotionId)
-                    .FirstOrDefaultAsync(cancellationToken)
-                    ?? throw new Exception("ไม่พบข้อมูลโปรโมชัน");
+                if (source.EndDate < DateTime.Now)
+                    throw new Exception("โปรโมชั่นสิ้นสุดแล้ว ไม่สามารถขอเปลี่ยนแปลงได้");
 
-                // ขอเปลี่ยนแปลงได้เฉพาะที่ Approved แล้ว
-                if (promotion.PromotionStatus != "A")
-                    throw new Exception("สามารถขอเปลี่ยนแปลงได้เฉพาะโปรโมชันที่อนุมัติแล้วเท่านั้น");
+                // Concurrency check
+                if (!source.IsMaxRev)
+                    throw new Exception("มีผู้บันทึกการเปลี่ยนแปลงโปรโมชั่นนี้ไปก่อนแล้ว");
 
-                // เปลี่ยน Status กลับเป็น N เพื่อให้แก้ไขและส่งอนุมัติใหม่
-                promotion.PromotionStatus = "N";
+                // แก้ start/end ได้แต่ห้ามย้อนหลังจากวันที่ปัจจุบัน
+                if (request.EndDate.HasValue && request.EndDate.Value < DateTime.Now)
+                    throw new Exception("วันที่สิ้นสุดต้องไม่ย้อนหลังกว่าปัจจุบัน");
 
-                // Clear approval audit
-                promotion.ApprovedBy = null;
-                promotion.ApprovedDate = null;
+                var lastRev = await _context.Set<QoProMaster>()
+                    .Where(x => x.OuCode == source.OuCode && x.ProNo == source.ProNo)
+                    .MaxAsync(x => x.ProRev, cancellationToken);
 
-                // บันทึกเหตุผลการเปลี่ยนแปลงไว้ใน RejectRemark ชั่วคราว
-                promotion.RejectRemark = request.ChangeReason;
+                // ต้นฉบับไม่ใช่ rev ล่าสุดอีกต่อไป
+                source.IsMaxRev = false;
 
-                // Map fields ใหม่
-                promotion.PromotionName = request.PromotionName;
-                promotion.PromotionType = request.PromotionType;
-                promotion.StartDate = request.StartDate;
-                promotion.EndDate = request.EndDate;
-                promotion.ConditionType = request.ConditionType;
-                promotion.MinAmount = request.MinAmount;
-                promotion.MinQty = request.MinQty;
-                promotion.DiscountType = request.DiscountType;
-                promotion.DiscountRate = request.DiscountRate;
-                promotion.DiscountAmount = request.DiscountAmount;
-                promotion.Remark = request.Remark;
-                promotion.Active = request.Active ?? true;
-
-                await _context.SaveChangesAsync(cancellationToken);
-
-                // อัปเดต sub-table
-                await SaveDetailsAsync(promotion.PromotionId, request.Details, cancellationToken);
-
-                await _context.SaveChangesAsync(cancellationToken);
-
-                return promotion.PromotionId;
-            }
-
-            private async Task SaveDetailsAsync(long promotionId, List<QoPromotionDetailItemDTO> items, CancellationToken token)
-            {
-                foreach (var item in items)
+                var newMaster = new QoProMaster
                 {
-                    if (item.RowState == RowState.Add)
+                    OuCode = source.OuCode,
+                    ProNo = source.ProNo,
+                    ProRev = lastRev + 1,
+                    IsMaxRev = false,               // จะเป็น true เมื่ออนุมัติ (QORT10)
+                    ProTypeId = source.ProTypeId,   // ประเภทโปรโมชั่นแก้ไขไม่ได้
+                    ProDescTh = request.ProDescTh ?? source.ProDescTh,
+                    ProDescEn = request.ProDescEn ?? source.ProDescEn,
+                    StartDate = request.StartDate ?? source.StartDate,
+                    EndDate = request.EndDate ?? source.EndDate,
+                    CurrCode = source.CurrCode,
+                    BaseOn = request.BaseOn ?? source.BaseOn,
+                    AllFg = request.AllFg ?? source.AllFg,
+                    CollectStatus = request.CollectStatus ?? source.CollectStatus,
+                    ItemCond = request.ItemCond ?? source.ItemCond,
+                    CustomerCond = request.CustomerCond ?? source.CustomerCond,
+                    MinBuyAmt = request.MinBuyAmt ?? source.MinBuyAmt,
+                    MaxBuyAmt = request.MaxBuyAmt ?? source.MaxBuyAmt,
+                    MaxProAmt = request.MaxProAmt ?? source.MaxProAmt,
+                    ExcceptProitem = request.ExcceptProitem ?? source.ExcceptProitem,
+                    FreeLink = request.FreeLink ?? source.FreeLink,
+                    Remark = request.Remark ?? source.Remark,
+                    Status = "N",
+                    Active = true,
+                };
+
+                await _context.Set<QoProMaster>().AddAsync(newMaster, cancellationToken);
+                await _context.SaveChangesAsync(cancellationToken);
+
+                // คัดลอก sub-tables เป็นชุดใหม่ของ rev ใหม่ พร้อม revision_action
+                foreach (var d in request.Details)
+                {
+                    await _context.Set<QoProDetail>().AddAsync(new QoProDetail
                     {
-                        await _context.Set<QoPromotionDetail>().AddAsync(new QoPromotionDetail
-                        {
-                            PromotionId = promotionId,
-                            OuCode = "1001",
-                            ItemCode = item.ItemCode,
-                            ItemName = item.ItemName,
-                            UnitCode = item.UnitCode,
-                            MinQty = item.MinQty,
-                            MaxQty = item.MaxQty,
-                            DiscountRate = item.DiscountRate,
-                            DiscountAmount = item.DiscountAmount,
-                            FreeItemCode = item.FreeItemCode,
-                            FreeItemName = item.FreeItemName,
-                            FreeQty = item.FreeQty,
-                            SeqNo = item.SeqNo,
-                            Remark = item.Remark,
-                        }, token);
-                    }
-                    else if (item.RowState == RowState.Edit)
-                    {
-                        var entity = await _context.Set<QoPromotionDetail>()
-                            .FirstOrDefaultAsync(x => x.PromotionDetailId == item.PromotionDetailId, token);
-                        if (entity != null)
-                        {
-                            entity.ItemCode = item.ItemCode;
-                            entity.ItemName = item.ItemName;
-                            entity.UnitCode = item.UnitCode;
-                            entity.MinQty = item.MinQty;
-                            entity.MaxQty = item.MaxQty;
-                            entity.DiscountRate = item.DiscountRate;
-                            entity.DiscountAmount = item.DiscountAmount;
-                            entity.FreeItemCode = item.FreeItemCode;
-                            entity.FreeItemName = item.FreeItemName;
-                            entity.FreeQty = item.FreeQty;
-                            entity.SeqNo = item.SeqNo;
-                            entity.Remark = item.Remark;
-                        }
-                    }
-                    else if (item.RowState == RowState.Delete)
-                    {
-                        var entity = await _context.Set<QoPromotionDetail>()
-                            .FirstOrDefaultAsync(x => x.PromotionDetailId == item.PromotionDetailId, token);
-                        if (entity != null) _context.Set<QoPromotionDetail>().Remove(entity);
-                    }
+                        ProId = newMaster.ProId,
+                        ProItemType = d.ProItemType,
+                        ItemId = d.ItemId,
+                        UmsCode = d.UmsCode,
+                        Qty = d.Qty,
+                        // แถวที่ถูกยกเลิก (D) ปิด active
+                        Active = d.RevisionAction == "D" ? false : d.Active,
+                        FreeLinkSeq = d.FreeLinkSeq,
+                        MaxQty = d.MaxQty,
+                        RevisionAction = d.RevisionAction ?? "N",
+                    }, cancellationToken);
                 }
+
+                foreach (var c in request.Conds)
+                {
+                    await _context.Set<QoProCond>().AddAsync(new QoProCond
+                    {
+                        ProId = newMaster.ProId,
+                        FromQty = c.FromQty,
+                        ToQty = c.ToQty,
+                        BaseEvery = c.BaseEvery,
+                        DiscAmt = c.DiscAmt,
+                        DiscType = c.DiscType,
+                        BaseMulti = c.BaseMulti,
+                        CondDescription = c.CondDescription,
+                        FlagEvery = c.FlagEvery,
+                        FreeQty = c.FreeQty,
+                        RevisionAction = c.RevisionAction ?? "N",
+                    }, cancellationToken);
+                }
+
+                foreach (var a in request.Ars)
+                {
+                    await _context.Set<QoProAr>().AddAsync(new QoProAr
+                    {
+                        ProId = newMaster.ProId,
+                        ArCode = a.ArCode,
+                        RevisionFlag = a.RevisionFlag,
+                        RevisionAction = a.RevisionAction ?? "N",
+                    }, cancellationToken);
+                }
+
+                await _context.SaveChangesAsync(cancellationToken);
+
+                return newMaster.ProId;
             }
         }
     }

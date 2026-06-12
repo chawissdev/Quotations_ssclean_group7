@@ -71,7 +71,7 @@ export class Qort09DetailComponent implements OnInit {
     private sv: Qort09Service,
     private activatedRoute: ActivatedRoute,
     private router: Router,
-    private ms: NotifyService,
+    public ms: NotifyService,   // public — template เรียกใช้ตรง ๆ (ms.warning)
     private md: ModalService
   ) {}
 
@@ -181,6 +181,13 @@ export class Qort09DetailComponent implements OnInit {
   // ยกเว้นรายการ → disable แถมสินค้าที่ซื้อ
   get disableFreeLink(): boolean {
     return this.itemCond === 2;
+  }
+
+  // ติ๊ก/เอาออก ลิงค์ของแถม 1:1 — ถ้าไม่ติ๊ก Link# ต้องเป็นค่าว่าง (ตาม requirement QORT09)
+  onFreeLinkChange(): void {
+    if (!this.freeLinkFlag) {
+      this.data.details.forEach(d => d.freeLinkSeq = undefined);
+    }
   }
 
   save(): void {

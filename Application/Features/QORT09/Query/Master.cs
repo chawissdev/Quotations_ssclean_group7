@@ -1,5 +1,6 @@
 // Application/Features/QORT09/Query/Master.cs
-// ดึงข้อมูล Dropdown สำหรับหน้าโปรโมชัน
+// ดึงข้อมูล Dropdown สำหรับหน้าโปรโมชั่น
+// ประเภทโปรโมชั่นดึงจากตาราง qo_pro_type (ไม่ hardcode) — ค่า code อื่นตาม requirement QORT09
 
 using Application.Behaviors;
 using Application.Interfaces;
@@ -15,12 +16,24 @@ namespace Application.Features.QORT09.Query
 
         public class MasterDTO
         {
-            // ประเภทโปรโมชัน: D=ส่วนลด, G=แถม, S=ซื้อครบแถม
-            public List<KeyValueDTO> PromotionTypes { get; set; } = new();
-            // ประเภทส่วนลด: P=เปอร์เซ็นต์, A=จำนวนเงิน
-            public List<KeyValueDTO> DiscountTypes { get; set; } = new();
-            // เงื่อนไข: A=ทุกสินค้า, S=เฉพาะสินค้า
-            public List<KeyValueDTO> ConditionTypes { get; set; } = new();
+            // ประเภทโปรโมชั่น (จาก qo_pro_type: ส่วนลด / แถม / Promotion Price)
+            public List<ProTypeDTO> ProTypes { get; set; } = new();
+            // ฐานการคำนวณส่วนลด (base_on): Q=ปริมาณชิ้น, A=มูลค่าสินค้า
+            public List<KeyValueDTO> BaseOns { get; set; } = new();
+            // ประเภทส่วนลด (qo_pro_cond.disc_type): 1=จำนวนเงิน, 2=Percent
+            public List<KeyValueDTO> DiscTypes { get; set; } = new();
+            // สินค้าเข้าร่วมรายการ (item_cond): 0=ทุกรายการ, 1=เฉพาะรายการ, 2=ยกเว้นรายการ
+            public List<KeyValueDTO> ItemConds { get; set; } = new();
+            // เงื่อนไขลูกค้า (customer_cond): 0=ทุกลูกค้า, 1=เฉพาะบางลูกค้า, 2=ยกเว้นลูกค้า
+            public List<KeyValueDTO> CustomerConds { get; set; } = new();
+        }
+
+        public class ProTypeDTO
+        {
+            public long ProTypeId { get; set; }
+            public decimal? ProType { get; set; }
+            public string? Name { get; set; }
+            public string? Prefix { get; set; }
         }
 
         public class KeyValueDTO
@@ -31,27 +44,47 @@ namespace Application.Features.QORT09.Query
 
         public class Handler : IRequestHandler<Query, MasterDTO>
         {
-            public Handler() { }
+            private readonly ICleanDbContext _context;
+
+            public Handler(ICleanDbContext context) => _context = context;
 
             public async Task<MasterDTO> Handle(Query request, CancellationToken cancellationToken)
             {
+                var proTypes = await _context.Set<QoProType>()
+                    .Where(x => x.OuCode == "1001" && x.Active)
+                    .OrderBy(x => x.ProType)
+                    .Select(x => new ProTypeDTO
+                    {
+                        ProTypeId = x.ProTypeId,
+                        ProType = x.ProType,
+                        Name = x.ProNameTha,
+                        Prefix = x.Prefix,
+                    }).ToListAsync(cancellationToken);
+
                 return new MasterDTO
                 {
-                    PromotionTypes = new List<KeyValueDTO>
+                    ProTypes = proTypes,
+                    BaseOns = new List<KeyValueDTO>
                     {
-                        new() { Code = "D", Name = "ส่วนลด" },
-                        new() { Code = "G", Name = "แถมสินค้า" },
-                        new() { Code = "S", Name = "ซื้อครบแถม" },
+                        new() { Code = "Q", Name = "ปริมาณชิ้น" },
+                        new() { Code = "A", Name = "มูลค่าสินค้า" },
                     },
-                    DiscountTypes = new List<KeyValueDTO>
+                    DiscTypes = new List<KeyValueDTO>
                     {
-                        new() { Code = "P", Name = "เปอร์เซ็นต์" },
-                        new() { Code = "A", Name = "จำนวนเงิน" },
+                        new() { Code = "1", Name = "จำนวนเงิน" },
+                        new() { Code = "2", Name = "เปอร์เซ็นต์" },
                     },
-                    ConditionTypes = new List<KeyValueDTO>
+                    ItemConds = new List<KeyValueDTO>
                     {
-                        new() { Code = "A", Name = "ทุกสินค้า" },
-                        new() { Code = "S", Name = "เฉพาะสินค้า" },
+                        new() { Code = "0", Name = "ทุกรายการ" },
+                        new() { Code = "1", Name = "เฉพาะรายการ" },
+                        new() { Code = "2", Name = "ยกเว้นรายการ" },
+                    },
+                    CustomerConds = new List<KeyValueDTO>
+                    {
+                        new() { Code = "0", Name = "ทุกลูกค้า" },
+                        new() { Code = "1", Name = "เฉพาะบางลูกค้า" },
+                        new() { Code = "2", Name = "ยกเว้นลูกค้า" },
                     },
                 };
             }

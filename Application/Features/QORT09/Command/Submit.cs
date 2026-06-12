@@ -1,6 +1,7 @@
 // Application/Features/QORT09/Command/Submit.cs
-// ส่งโปรโมชันเพื่อขออนุมัติ
-// Status Flow: N -> S (Submit)
+// ยืนยันโปรโมชั่นเพื่อส่งขออนุมัติ
+// Status Flow ตาม requirement: N -> W (ยืนยัน/รออนุมัติ)
+// หมายเหตุ: qo_pro_master ไม่มี prepared_by/prepared_date — ผู้ทำรายการดูได้จาก audit upd_by/upd_date
 
 using Application.Behaviors;
 using Application.Interfaces;
@@ -14,33 +15,26 @@ namespace Application.Features.QORT09.Command
     {
         public class Command : ICommand<bool>
         {
-            public long PromotionId { get; set; }
+            public int ProId { get; set; }
         }
 
         public class Handler : IRequestHandler<Command, bool>
         {
             private readonly ICleanDbContext _context;
-            private readonly ICurrentUserAccessor _currentUser;
 
-            public Handler(ICleanDbContext context, ICurrentUserAccessor currentUser)
-            {
-                _context = context;
-                _currentUser = currentUser;
-            }
+            public Handler(ICleanDbContext context) => _context = context;
 
             public async Task<bool> Handle(Command request, CancellationToken cancellationToken)
             {
-                var promotion = await _context.Set<QoPromotion>()
-                    .Where(x => x.PromotionId == request.PromotionId)
+                var master = await _context.Set<QoProMaster>()
+                    .Where(x => x.ProId == request.ProId)
                     .FirstOrDefaultAsync(cancellationToken)
-                    ?? throw new Exception("ไม่พบข้อมูลโปรโมชัน");
+                    ?? throw new Exception("ไม่พบข้อมูลโปรโมชั่น");
 
-                if (promotion.PromotionStatus != "N")
-                    throw new Exception("สามารถส่งอนุมัติได้เฉพาะโปรโมชันที่มีสถานะ Normal เท่านั้น");
+                if (master.Status != "N")
+                    throw new Exception("ยืนยันได้เฉพาะโปรโมชั่นสถานะบันทึก (N) เท่านั้น");
 
-                promotion.PromotionStatus = "S";
-                promotion.PreparedBy = _currentUser.UserName; 
-                promotion.PreparedDate = DateTimeOffset.UtcNow;
+                master.Status = "W";
 
                 await _context.SaveChangesAsync(cancellationToken);
                 return true;

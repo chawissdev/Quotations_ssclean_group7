@@ -1,0 +1,26 @@
+// EF Core mapping: qo.qo_pro_ar
+// ⚠️ ตารางนี้ไม่มี audit columns ใน DB → ต้อง Ignore audit props ของ EntityBase
+using Domain.Entities.QO;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Persistense.Configurations.QO
+{
+    public class QoProArConfigurations : BaseConfiguration<QoProAr>
+    {
+        public override void Configure(EntityTypeBuilder<QoProAr> builder)
+        {
+            base.Configure(builder);
+            builder.ToTable("qo_pro_ar", "qo");
+            builder.HasKey(a => a.ProArId);
+            builder.Property(a => a.ProArId).HasColumnName("pro_ar_id").HasColumnType("integer").ValueGeneratedOnAdd();
+
+            builder.Ignore(a => a.CreatedBy);
+            builder.Ignore(a => a.CreatedDate);
+            builder.Ignore(a => a.CreatedProgram);
+            builder.Ignore(a => a.UpdatedBy);
+            builder.Ignore(a => a.UpdatedDate);
+            builder.Ignore(a => a.UpdatedProgram);
+        }
+    }
+}

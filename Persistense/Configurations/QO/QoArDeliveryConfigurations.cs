@@ -9,7 +9,15 @@ public class QoArDeliveryConfigurations : BaseConfiguration<QoArDelivery>
     public override void Configure(EntityTypeBuilder<QoArDelivery> builder)
     {
         base.Configure(builder);
-        builder.ToTable("qo_ar_delivery", "Back-End-Team"); // TODO: เปลี่ยน schema ตาม DB จริง
+        builder.ToTable("qo_ar_delivery", "qo");
+
+            // audit ของ qo_* ใช้ชื่อย่อตาม requirement (cr_by/cr_date/prog_id/upd_by/upd_date/upd_prog_id)
+            builder.Property(a => a.CreatedBy).HasColumnName("cr_by");
+            builder.Property(a => a.CreatedDate).HasColumnName("cr_date");
+            builder.Property(a => a.CreatedProgram).HasColumnName("prog_id");
+            builder.Property(a => a.UpdatedBy).HasColumnName("upd_by");
+            builder.Property(a => a.UpdatedDate).HasColumnName("upd_date");
+            builder.Property(a => a.UpdatedProgram).HasColumnName("upd_prog_id");
         builder.HasKey(e => e.ArDeliveryId);
 
         builder.Property(e => e.ArDeliveryId).HasColumnName("ar_delivery_id");
