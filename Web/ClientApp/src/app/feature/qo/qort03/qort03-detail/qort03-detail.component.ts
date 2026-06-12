@@ -65,7 +65,30 @@ export class Qort03DetailComponent implements OnInit {
   get isApproveMode() { return this.mode === 'approve'; }
   get canEdit() { return !this.isApproveMode && this.ar.arStatus !== 'A'; }
   get canSubmit() { return this.canEdit && (this.ar.arStatus === 'N' || this.ar.arStatus === 'R'); }
+  get canReview() { return this.canEdit && this.ar.arStatus === 'S'; }
   get canApprove() { return this.isApproveMode && this.ar.arStatus === 'W'; }
+
+  get statusLabel(): string {
+    switch (this.ar.arStatus) {
+      case 'N': return 'บันทึก';
+      case 'S': return 'รอตรวจสอบ';
+      case 'W': return 'รออนุมัติ';
+      case 'A': return 'อนุมัติ';
+      case 'R': return 'ส่งกลับ';
+      default:  return '-';
+    }
+  }
+
+  get statusSeverity(): 'success' | 'info' | 'warning' | 'danger' | 'secondary' | 'contrast' {
+    switch (this.ar.arStatus) {
+      case 'N': return 'secondary';
+      case 'S': return 'warning';
+      case 'W': return 'warning';
+      case 'A': return 'success';
+      case 'R': return 'danger';
+      default:  return 'secondary';
+    }
+  }
 
   save(): void {
     this.sv.save(this.ar).pipe(
@@ -74,6 +97,16 @@ export class Qort03DetailComponent implements OnInit {
       this.ar = detail;
       this.isDirty = false;
       this.ms.success('บันทึกสำเร็จ');
+    });
+  }
+
+  review(): void {
+    this.md.confirm('ต้องการส่งคำขออนุมัติหรือไม่?').pipe(
+      filter(c => c),
+      switchMap(() => this.sv.review(this.ar.arMasterId))
+    ).subscribe(status => {
+      this.ar.arStatus = status as any;
+      this.ms.success('ส่งคำขออนุมัติเรียบร้อย สถานะ: รออนุมัติ');
     });
   }
 

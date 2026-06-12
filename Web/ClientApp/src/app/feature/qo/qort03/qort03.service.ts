@@ -38,6 +38,9 @@ export class Qort03Service {
   submit = (arMasterId: number): Observable<string> =>
     this.http.post<string>('qort03/submit', { arMasterId });
 
+  review = (arMasterId: number): Observable<string> =>
+    this.http.post<string>('qort03/review', { arMasterId });
+
   delete = (arMasterId: number): Observable<boolean> =>
     this.http.post<boolean>('qort03/delete', { arMasterId });
 }

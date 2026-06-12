@@ -1,10 +1,18 @@
 <div class="grid">
     <!-- Action bar -->
     <div class="col-12 flex flex-wrap gap-3 justify-content-between flex-column lg:flex-row lg:p-fluid">
-        <button icon="pi pi-arrow-left" severity="secondary" [label]="'label.ALL.Back' | translate" (click)="goBack()"></button>
+        <div class="flex align-items-center gap-3">
+            <button icon="pi pi-arrow-left" severity="secondary" [label]="'label.ALL.Back' | translate" (click)="goBack()"></button>
+            @if(isExisting) {
+            <p-tag [value]="statusLabel" [severity]="statusSeverity"></p-tag>
+            }
+        </div>
         <div class="flex gap-2">
             @if(canSubmit) {
             <button icon="pi pi-send" severity="warning" [label]="'label.QORT03.Submit' | translate" (click)="submit()"></button>
+            }
+            @if(canReview) {
+            <button icon="pi pi-send" severity="warning" label="ส่งคำขออนุมัติ" (click)="review()"></button>
             }
             @if(canEdit) {
             <button icon="pi pi-save" [label]="'label.ALL.Save' | translate" (click)="save()"></button>
