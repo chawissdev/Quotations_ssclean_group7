@@ -1,5 +1,6 @@
-// Angular/feature/qo/qo-routing.module.ts
-
+import { Qort09Component } from './qort09/qort09.component';
+import { Qort09DetailComponent } from './qort09/qort09-detail/qort09-detail.component';
+import { proList, proDetail, proMaster } from './qort09/qort09.resolver';
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { CanDeactivate } from '@app/core/guard/core.guard';
@@ -7,9 +8,11 @@ import { Qort03Component } from './qort03/qort03.component';
 import { Qort03DetailComponent } from './qort03/qort03-detail/qort03-detail.component';
 import { Qort04Component } from './qort04/qort04.component';
 import { qoArList, qoArDetail, qoArMaster } from './qort03/qort03.resolver';
+import { Qort10Component } from './qort10/qort10.component';
+
 
 const routes: Routes = [
-  // QORT03 — บันทึกทะเบียนลูกค้า
+  // QORT03
   {
     path: 'qort03',
     component: Qort03Component,
@@ -26,21 +29,43 @@ const routes: Routes = [
     data: { code: 'qort03' }
   },
 
-  // QORT04 — อนุมัติทะเบียนลูกค้า
+  // QORT04
   {
     path: 'qort04',
     component: Qort04Component,
     title: 'อนุมัติทะเบียนลูกค้า',
     data: { code: 'qort04' }
   },
-  // QORT04 detail ใช้ component เดียวกับ QORT03 แต่ mode = approve
   {
     path: 'qort04/detail',
     component: Qort03DetailComponent,
     title: 'อนุมัติทะเบียนลูกค้า - รายละเอียด',
     resolve: { arDetail: qoArDetail, master: qoArMaster },
-    data: { code: 'qort04', mode: 'approve' }  // mode ควบคุม UI ว่าแสดงปุ่มไหน
+    data: { code: 'qort04', mode: 'approve' }
   },
+
+  // QORT09 — บันทึกโปรโมชัน
+  {
+    path: 'qort09',
+    component: Qort09Component,
+    title: 'บันทึกโปรโมชัน',
+    resolve: { proList: proList, master: proMaster },
+    data: { code: 'qort09' }
+  },
+  {
+    path: 'qort09/detail',
+    component: Qort09DetailComponent,
+    title: 'บันทึกโปรโมชัน - รายละเอียด',
+    resolve: { proDetail: proDetail, master: proMaster },
+    canDeactivate: [CanDeactivate],
+    data: { code: 'qort09' }
+  },
+  {
+  path: 'qort10',
+  component: Qort10Component,
+  title: 'อนุมัติโปรโมชัน',
+  data: { code: 'qort10' }
+},
 ];
 
 @NgModule({

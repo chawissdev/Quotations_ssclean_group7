@@ -1,0 +1,85 @@
+<!-- feature/qo/qort09/qort09.component.html -->
+<div class="grid">
+  <div class="col-12">
+    <div class="card">
+      <h5>QORT09 บันทึกโปรโมชัน (ส่งเสริมการขาย)</h5>
+
+      <!-- Filter -->
+      <div class="grid p-fluid mb-2">
+        <div class="col-12 lg:col-3">
+          <textbox [(ngModel)]="filter.proNo" [hasLabel]="false" placeholder="เลขที่โปรโมชัน"></textbox>
+        </div>
+        <div class="col-12 lg:col-3">
+          <textbox [(ngModel)]="filter.proDescTh" [hasLabel]="false" placeholder="ชื่อโปรโมชัน"></textbox>
+        </div>
+        <div class="col-12 lg:col-3">
+          <p-dropdown [(ngModel)]="filter.proTypeId" [options]="proTypes"
+            optionLabel="proTypeName" optionValue="proTypeId"
+            placeholder="ประเภทโปรโมชัน" [showClear]="true" styleClass="w-full">
+          </p-dropdown>
+        </div>
+        <div class="col-12 lg:col-3">
+          <p-dropdown [(ngModel)]="filter.status" [options]="statusOptions"
+            optionLabel="text" optionValue="value"
+            placeholder="สถานะโปรโมชัน" [showClear]="true" styleClass="w-full">
+          </p-dropdown>
+        </div>
+        <div class="col-12 lg:col-3">
+          <p-calendar [(ngModel)]="filter.startDateFrom" placeholder="วันที่เริ่ม (จาก)"
+            dateFormat="dd/mm/yy" styleClass="w-full"></p-calendar>
+        </div>
+        <div class="col-12 lg:col-3">
+          <p-calendar [(ngModel)]="filter.startDateTo" placeholder="วันที่เริ่ม (ถึง)"
+            dateFormat="dd/mm/yy" styleClass="w-full"></p-calendar>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex gap-2 mb-3">
+        <button icon="pi pi-search" label="ค้นหา" (click)="search()"></button>
+        <button icon="pi pi-times" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
+
+        <!-- ปุ่มเพิ่มแยกตามประเภทโปรโมชัน -->
+        <div class="ml-auto flex gap-2">
+          @for (type of proTypes; track type.proTypeId) {
+            <button icon="pi pi-plus" severity="success"
+              [label]="'+ เพิ่ม ' + type.proTypeName"
+              (click)="openDetailWithType(type.proTypeId)">
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Table -->
+      <datatable [rows]="proList">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>เลขที่โปรโมชัน</th>
+            <th class="text-center">Rev</th>
+            <th>วันที่มีผล</th>
+            <th>ชื่อโปรโมชัน</th>
+            <th>ผู้อนุมัติ</th>
+            <th>วันที่อนุมัติ</th>
+            <th>ประเภทโปรโมชัน</th>
+            <th class="text-center">สถานะ</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td>
+              <a href="javascript:void(0)" (click)="openDetail(row)">{{ row.proNo }}</a>
+            </td>
+            <td class="text-center">{{ row.proRev }}</td>
+            <td>{{ row.startDate | date:'dd/MM/yyyy' }} - {{ row.endDate | date:'dd/MM/yyyy' }}</td>
+            <td>{{ row.proDescTh }}</td>
+            <td>{{ row.approvedBy }}</td>
+            <td class="text-center">{{ row.approvedDate | date:'dd/MM/yyyy' }}</td>
+            <td>{{ row.proTypeName }}</td>
+            <td class="text-center">{{ row.status }}</td>
+          </tr>
+        </ng-template>
+      </datatable>
+
+    </div>
+  </div>
+</div>
