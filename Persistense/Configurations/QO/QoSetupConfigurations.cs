@@ -14,7 +14,7 @@ namespace Persistense.Configurations.QO
         public override void Configure(EntityTypeBuilder<QoSetup> builder)
         {
             base.Configure(builder);
-            builder.ToTable("qo_setup", "Back-End-Team");
+            builder.ToTable("qo_setup", "public");
             builder.HasKey(a => new { a.DataId });
             builder.HasAlternateKey(a => new { a.OuCode,a.PlType });
         }

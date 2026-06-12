@@ -1,0 +1,28 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { QoArListDTO } from '@app/models/qo/qo-ar.model';
+
+export interface Qort04ListQuery {
+  arCode?: string;
+  arNameTha?: string;
+  arStatus?: string;
+  countryFlag?: string;
+  typeCode?: string;
+  taxId?: string;
+  active?: boolean;
+}
+
+@Injectable({ providedIn: 'root' })
+export class Qort04Service {
+  constructor(private http: HttpClient) {}
+
+  list = (query: Qort04ListQuery = { arStatus: 'W' }): Observable<QoArListDTO[]> =>
+    this.http.post<QoArListDTO[]>('qort04/list', query);
+
+  approve = (arMasterIds: number[]): Observable<string> =>
+    this.http.post<string>('qort04/approve', { arMasterIds });
+
+  reject = (arMasterId: number, rejectRemark?: string): Observable<string> =>
+    this.http.post<string>('qort04/reject', { arMasterId, rejectRemark });
+}

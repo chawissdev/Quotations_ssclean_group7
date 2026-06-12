@@ -1,0 +1,46 @@
+// Angular/feature/qo/qort03/qort03.service.ts
+
+import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import {
+  QoArListDTO,
+  QoArDetailDTO,
+  QoArMasterData
+} from '@app/models/qo/qo-ar.model';
+
+export interface ListQuery {
+  countryFlag?: string;
+  typeCode?: string;
+  taxId?: string;
+  arCode?: string;
+  arNameTha?: string;
+  arStatus?: string;
+  active?: boolean;
+}
+
+@Injectable({ providedIn: 'root' })
+export class Qort03Service {
+  constructor(private http: HttpClient) {}
+
+  list = (query: ListQuery = {}): Observable<QoArListDTO[]> =>
+    this.http.post<QoArListDTO[]>('qort03/list', query);
+
+  detail = (arMasterId: number): Observable<QoArDetailDTO> =>
+    this.http.get<QoArDetailDTO>('qort03/detail', { params: { arMasterId } });
+
+  master = (): Observable<QoArMasterData> =>
+    this.http.get<QoArMasterData>('qort03/master');
+
+  save = (data: Partial<QoArDetailDTO>): Observable<number> =>
+    this.http.post<number>('qort03/save', data);
+
+  submit = (arMasterId: number): Observable<string> =>
+    this.http.post<string>('qort03/submit', { arMasterId });
+
+  review = (arMasterId: number): Observable<string> =>
+    this.http.post<string>('qort03/review', { arMasterId });
+
+  delete = (arMasterId: number): Observable<boolean> =>
+    this.http.post<boolean>('qort03/delete', { arMasterId });
+}

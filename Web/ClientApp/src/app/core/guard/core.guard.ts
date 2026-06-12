@@ -64,7 +64,9 @@ export class GuardService {
             "message",
             "charts",
             "icons",
-            "attachment"
+            "attachment",
+            "qort03",
+            "qort04"
           ].map(m => m.toUpperCase())
 
           if (!roles.some(s => DEMO.includes(s))) {
