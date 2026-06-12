@@ -40,6 +40,11 @@ export class Qort03DetailComponent implements OnInit {
       this.ar = arDetail ?? this.newArDetail();
       this.master = master;
       this.mode = mode ?? 'edit';
+
+      if (this.ar.deliveries.length === 0)
+        this.ar.deliveries.push({ arDeliveryId: 0, isDefault: true, rowState: RowState.Add });
+      if (this.ar.invoiceAddresses.length === 0)
+        this.ar.invoiceAddresses.push({ arInvoiceAddrId: 0, isDefault: true, rowState: RowState.Add });
     });
   }
 
@@ -50,8 +55,8 @@ export class Qort03DetailComponent implements OnInit {
       contacts: [],
       emergencyContacts: [],
       currencies: [],
-      deliveries: [],
-      invoiceAddresses: [],
+      deliveries: [{ arDeliveryId: 0, isDefault: true, rowState: RowState.Add }],
+      invoiceAddresses: [{ arInvoiceAddrId: 0, isDefault: true, rowState: RowState.Add }],
       active: true,
     };
   }
