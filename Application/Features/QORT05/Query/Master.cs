@@ -35,14 +35,15 @@ namespace Application.Features.QORT05.Query
                 var ouCode = request.OuCode ?? "1001";
 
                 var currencies = await _context.QueryAsync<dynamic>(
-                    @"SELECT cur_code AS value, CONCAT(cur_code,' - ',cur_name_tha) AS text
-                      FROM db_currency WHERE ou_code = @OuCode ORDER BY cur_code",
-                    new { OuCode = ouCode }, cancellationToken);
+                    @"SELECT curr_code AS value,
+                             CONCAT(curr_code,' - ',get_name(@LinId, cur_name_tha, cur_name_eng)) AS text
+                      FROM db.db_currency WHERE ou_code = @OuCode ORDER BY curr_code",
+                    new { LinId = linId, OuCode = ouCode }, cancellationToken);
 
                 var customers = await _context.QueryAsync<dynamic>(
                     @"SELECT DISTINCT m.ar_code AS value,
                              CONCAT(m.ar_code,' - ',ar_get_ar_name(m.ou_code, m.ar_code, @LinId)) AS text
-                      FROM qo_price_ar m ORDER BY m.ar_code",
+                      FROM qo.qo_price_ar m ORDER BY m.ar_code",
                     new { LinId = linId }, cancellationToken);
 
                 return new MasterData
@@ -87,16 +88,16 @@ namespace Application.Features.QORT05.Query
                     @"SELECT * FROM (
                         SELECT CONCAT('F', fg.item_id) AS value,
                                CONCAT(fg.item_code,' - ',get_name(@LinId, fg.item_name, fg.item_name_eng)) AS text,
-                               fg.item_code AS itemCode, 'F' AS productType, 'สินค้า' AS description,
-                               fg.item_id AS itemId
-                        FROM in_goods fg
+                               fg.item_code AS ""itemCode"", 'F' AS ""productType"", 'สินค้า' AS description,
+                               fg.item_id AS ""itemId""
+                        FROM ""in"".in_goods fg
                         WHERE fg.ou_code = @OuCode AND fg.item_status='A' AND fg.stop_sale=false AND fg.stop_order=false
                         UNION ALL
                         SELECT CONCAT('S', i.service_item_id) AS value,
                                CONCAT(i.item_code,' - ',get_name(@LinId, i.item_name_tha, i.item_name_eng)) AS text,
-                               i.item_code AS itemCode, i.product_type AS productType, 'บริการ' AS description,
-                               i.service_item_id AS itemId
-                        FROM iv_service_item i
+                               i.item_code AS ""itemCode"", i.product_type AS ""productType"", 'บริการ' AS description,
+                               i.service_item_id AS ""itemId""
+                        FROM iv.iv_service_item i
                         WHERE i.ou_code = @OuCode AND i.active=true
                     ) AS t ORDER BY text",
                     new { LinId = linId, OuCode = ouCode }, cancellationToken);
@@ -109,6 +110,7 @@ namespace Application.Features.QORT05.Query
         public class Query : IRequest<IEnumerable<object>>
         {
             public long ItemId { get; set; }
+            public string? ProductType { get; set; }   // 'F'=สินค้า, 'S'=บริการ (แยก id ที่ชนกัน)
             public string? OuCode { get; set; }
         }
 
@@ -123,11 +125,13 @@ namespace Application.Features.QORT05.Query
                 return (IEnumerable<object>)await _context.QueryAsync<dynamic>(
                     @"SELECT ratio_setup_id AS value,
                              CONCAT(pack_size,' (',to_char(ratio,'fm999990'),')') AS text,
-                             ratio
-                      FROM in_ratio_setup
-                      WHERE ou_code = @OuCode AND item_id = @ItemId AND inactive = false
+                             ratio,
+                             unit_id AS ""unitId""
+                      FROM ""in"".in_ratio_setup
+                      WHERE ou_code = @OuCode AND item_id = @ItemId
+                            AND product_type = @ProductType AND inactive = false
                       ORDER BY ratio",
-                    new { OuCode = request.OuCode ?? "1001", ItemId = request.ItemId }, cancellationToken);
+                    new { OuCode = request.OuCode ?? "1001", ItemId = request.ItemId, ProductType = request.ProductType ?? "F" }, cancellationToken);
             }
         }
     }

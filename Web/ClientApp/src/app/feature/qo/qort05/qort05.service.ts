@@ -54,8 +54,8 @@ export class Qort05Service {
   products = (): Observable<any[]> =>
     this.http.get<any[]>('qort05/products');
 
-  ratioSetup = (): Observable<any[]> =>
-    this.http.get<any[]>('qort05/ratio-setup');
+  ratioSetup = (itemId: number, productType: string): Observable<any[]> =>
+    this.http.get<any[]>('qort05/ratio-setup', { params: { itemId, productType } });
 
   save = (data: Qort05SaveCommand): Observable<number> =>
     this.http.post<number>('qort05/save', data);

@@ -172,6 +172,7 @@ namespace Application.Features.QORT05.Command
                             ItemId = item.ItemId,
                             ProductType = item.ProductType,
                             RatioSetupId = item.RatioSetupId,
+                            UnitId = item.UnitId,
                             ExfacPrice = item.ExfacPrice,
                             StartDate = startDate,
                             EndDate = endDate,
@@ -189,6 +190,7 @@ namespace Application.Features.QORT05.Command
                             entity.ItemId = item.ItemId;
                             entity.ProductType = item.ProductType;
                             entity.RatioSetupId = item.RatioSetupId;
+                            entity.UnitId = item.UnitId;
                             entity.ExfacPrice = item.ExfacPrice;
                         }
                     }

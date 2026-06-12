@@ -9,9 +9,18 @@ namespace Persistense.Configurations.QO
         public override void Configure(EntityTypeBuilder<QoSetup> builder)
         {
             base.Configure(builder);
-            builder.ToTable("qo_setup", "public");
+            builder.ToTable("qo_setup", "qo");
             builder.HasKey(a => a.DataId);
-            builder.HasAlternateKey(a => new { a.OuCode, a.PlType });
+            builder.Property(a => a.DataCode).HasColumnName("data_code");
+            builder.HasAlternateKey(a => new { a.OuCode, a.DataCode });
+
+            // audit ย่อ (ตาม requirement) — กันไว้เผื่ออนาคต read/write audit columns
+            builder.Property(a => a.CreatedBy).HasColumnName("cr_by");
+            builder.Property(a => a.CreatedDate).HasColumnName("cr_date");
+            builder.Property(a => a.CreatedProgram).HasColumnName("prog_id");
+            builder.Property(a => a.UpdatedBy).HasColumnName("upd_by");
+            builder.Property(a => a.UpdatedDate).HasColumnName("upd_date");
+            builder.Property(a => a.UpdatedProgram).HasColumnName("upd_prog_id");
         }
     }
 }

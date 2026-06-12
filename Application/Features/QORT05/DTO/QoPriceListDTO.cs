@@ -59,6 +59,7 @@ namespace Application.Features.QORT05.DTO
         public string? ProductType { get; set; }
         public long RatioSetupId { get; set; }
         public string? RatioSetupName { get; set; }
+        public long UnitId { get; set; }
         public decimal? ExfacPrice { get; set; }
         public string? LineStatus { get; set; }
         public string? RevisionFlag { get; set; }

@@ -55,22 +55,31 @@ namespace Application.Features.QORT05.Query
                     .FirstOrDefaultAsync(cancellationToken)
                     ?? throw new Exception("ไม่พบข้อมูลแฟ้มราคา");
 
-                master.Items = await _context.Set<QoPriceDetail>()
-                    .AsNoTracking()
-                    .Where(x => x.PlId == request.PlId)
-                    .Select(x => new QoPriceItemDTO
-                    {
-                        PlDetailId = x.PlDetailId,
-                        ItemId = x.ItemId,
-                        ProductType = x.ProductType,
-                        RatioSetupId = x.RatioSetupId,
-                        ExfacPrice = x.ExfacPrice,
-                        LineStatus = x.LineStatus,
-                        RevisionFlag = x.RevisionFlag,
-                        ApproveBy = x.ApproveBy,
-                        ApproveDate = x.ApproveDate,
-                    })
-                    .ToListAsync(cancellationToken);
+                // ดึงชื่อสินค้า/บริการ + ชื่ออัตราบรรจุ มาแสดงด้วย (join ข้าม schema -> raw SQL)
+                master.Items = (await _context.QueryAsync<QoPriceItemDTO>(
+                    @"SELECT d.pl_detail_id AS ""PlDetailId"",
+                             d.item_id      AS ""ItemId"",
+                             d.product_type AS ""ProductType"",
+                             d.ratio_setup_id AS ""RatioSetupId"",
+                             d.unit_id      AS ""UnitId"",
+                             CASE WHEN d.product_type = 'F'
+                                  THEN g.item_code || ' - ' || COALESCE(g.item_name, g.item_name_eng)
+                                  ELSE s.item_code || ' - ' || COALESCE(s.item_name_tha, s.item_name_eng)
+                             END AS ""ItemName"",
+                             CASE WHEN d.product_type = 'F' THEN g.item_code ELSE s.item_code END AS ""ItemCode"",
+                             CONCAT(rs.pack_size,' (',to_char(rs.ratio,'fm999990'),')') AS ""RatioSetupName"",
+                             d.exfac_price  AS ""ExfacPrice"",
+                             d.line_status  AS ""LineStatus"",
+                             d.revision_flag AS ""RevisionFlag"",
+                             d.approve_by   AS ""ApproveBy"",
+                             d.approve_date AS ""ApproveDate""
+                      FROM qo.qo_price_detail d
+                      LEFT JOIN ""in"".in_goods g        ON d.product_type = 'F' AND g.item_id = d.item_id
+                      LEFT JOIN iv.iv_service_item s     ON d.product_type = 'S' AND s.service_item_id = d.item_id
+                      LEFT JOIN ""in"".in_ratio_setup rs ON rs.ratio_setup_id = d.ratio_setup_id
+                      WHERE d.pl_id = @PlId
+                      ORDER BY d.pl_detail_id",
+                    new { PlId = request.PlId }, cancellationToken)).ToList();
 
                 master.Customers = await _context.Set<QoPriceAr>()
                     .AsNoTracking()

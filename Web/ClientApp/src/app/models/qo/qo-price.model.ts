@@ -55,6 +55,7 @@ export interface QoPriceItemDTO {
   productType?: string;
   ratioSetupId: number;
   ratioSetupName?: string;
+  unitId?: number;
   exfacPrice?: number;
   lineStatus?: string;
   revisionFlag?: string;

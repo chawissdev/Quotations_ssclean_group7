@@ -9,6 +9,7 @@ namespace Domain.Entities.QO
         public long ItemId { get; set; }
         public string? ProductType { get; set; }    // F=Goods (in_goods), S=Service (iv_service_item)
         public long RatioSetupId { get; set; }
+        public long UnitId { get; set; }             // หน่วยนับ (db_unit) — ดึงจาก ratio ที่เลือก
         public decimal? ExfacPrice { get; set; }
         public DateTimeOffset? StartDate { get; set; }
         public DateTimeOffset? EndDate { get; set; }

@@ -4,7 +4,7 @@ namespace Domain.Entities.QO
     {
         public int DataId { get; set; }
         public string OuCode { get; set; }
-        public string PlType { get; set; }
+        public string DataCode { get; set; }
         public bool Active { get; set; }
         public string? QoSetupNameTha { get; set; }
         public string? QoSetupNameEng { get; set; }

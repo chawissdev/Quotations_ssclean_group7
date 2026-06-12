@@ -2,6 +2,8 @@ using Application.Common.Extensions;
 using Application.Features.QORT01.DTO;
 using Application.Interfaces;
 using Domain.Entities.DB;
+using Domain.Entities.IN;
+using Domain.Entities.IV;
 using Domain.Entities.QO;
 using Domain.Enums;
 using MediatR;

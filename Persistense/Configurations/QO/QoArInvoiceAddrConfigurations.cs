@@ -9,7 +9,7 @@ public class QoArInvoiceAddrConfigurations : BaseConfiguration<QoArInvoiceAddr>
     public override void Configure(EntityTypeBuilder<QoArInvoiceAddr> builder)
     {
         base.Configure(builder);
-        builder.ToTable("qo_ar_invoice_addr", "public"); // TODO: เปลี่ยน schema ตาม DB จริง
+        builder.ToTable("qo_ar_invoice_addr", "qo");
         builder.HasKey(e => e.ArInvoiceAddrId);
 
         builder.Property(e => e.ArInvoiceAddrId).HasColumnName("ar_invoice_addr_id");

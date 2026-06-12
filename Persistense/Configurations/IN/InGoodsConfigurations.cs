@@ -1,4 +1,4 @@
-﻿using Domain.Entities.DB;
+﻿using Domain.Entities.IN;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using System;
@@ -14,9 +14,12 @@ namespace Persistense.Configurations.IN
         public override void Configure(EntityTypeBuilder<InGoods> builder)
         {
             base.Configure(builder);
-            builder.ToTable("in_goods", "public");
+            builder.ToTable("in_goods", "in");
 
             builder.HasKey(a => a.ItemId);
+
+            // DB rename: active -> item_status (ตาม requirement) ผูก property เดิมไว้
+            builder.Property(a => a.Active).HasColumnName("item_status");
         }
     }
 }

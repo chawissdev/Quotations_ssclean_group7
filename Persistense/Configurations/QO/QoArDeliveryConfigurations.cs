@@ -9,7 +9,7 @@ public class QoArDeliveryConfigurations : BaseConfiguration<QoArDelivery>
     public override void Configure(EntityTypeBuilder<QoArDelivery> builder)
     {
         base.Configure(builder);
-        builder.ToTable("qo_ar_delivery", "public"); // TODO: เปลี่ยน schema ตาม DB จริง
+        builder.ToTable("qo_ar_delivery", "qo");
         builder.HasKey(e => e.ArDeliveryId);
 
         builder.Property(e => e.ArDeliveryId).HasColumnName("ar_delivery_id");

@@ -21,7 +21,8 @@ export class Qort05DetailComponent implements OnInit {
   products: any[] = [];
   ratioSetups: any[] = [];
 
-  newItem: { itemId?: number; ratioSetupId?: number; exfacPrice?: number } = {};
+  // productValue = "F1"/"S1" (unique key ของ dropdown), itemId = เลขจริงสำหรับ query ratio
+  newItem: { productValue?: string; itemId?: number; ratioSetupId?: number; exfacPrice?: number } = {};
   newArCode: string = '';
 
   get isNew(): boolean { return !this.detail.plId; }
@@ -47,10 +48,25 @@ export class Qort05DetailComponent implements OnInit {
   ngOnInit(): void {
     this.activatedRoute.data.subscribe(({ priceDetail, master }) => {
       this.detail = priceDetail ?? { plId: 0, items: [], customers: [] };
+      // แปลง string จาก JSON เป็น Date object ให้ p-calendar แสดงค่าได้
+      if (this.detail.startDate) this.detail.startDate = new Date(this.detail.startDate) as any;
+      if (this.detail.endDate) this.detail.endDate = new Date(this.detail.endDate) as any;
       this.master = master;
     });
     this.sv.products().subscribe(p => this.products = p);
-    this.sv.ratioSetup().subscribe(r => this.ratioSetups = r);
+  }
+
+  // โหลดอัตราบรรจุ (in_ratio_setup) ตามสินค้าที่เลือก
+  onProductChange(): void {
+    this.newItem.ratioSetupId = undefined;
+    this.ratioSetups = [];
+    // value ("F1"/"S1") unique; alias ใน SQL ครอบ "" บังคับ camelCase ตาม convention
+    const product = this.products.find(p => p.value === this.newItem.productValue);
+    this.newItem.itemId = product?.itemId;
+    // โหลดอัตราบรรจุตาม itemId + productType (F/S) — แยกสินค้า/บริการที่ id ชนกัน
+    if (this.newItem.itemId && product?.productType) {
+      this.sv.ratioSetup(this.newItem.itemId, product.productType).subscribe(r => this.ratioSetups = r);
+    }
   }
 
   save(forceOverlap = false): void {
@@ -110,20 +126,21 @@ export class Qort05DetailComponent implements OnInit {
   }
 
   addItem(): void {
-    if (!this.newItem.itemId || !this.newItem.ratioSetupId) {
+    if (!this.newItem.productValue || !this.newItem.ratioSetupId) {
       this.ms.warning('กรุณาเลือกสินค้าและหน่วยนับ');
       return;
     }
-    const product = this.products.find(p => p.value2 === this.newItem.itemId);
-    const ratio = this.ratioSetups.find(r => r.value2 === this.newItem.ratioSetupId);
+    const product = this.products.find(p => p.value === this.newItem.productValue);
+    const ratio = this.ratioSetups.find(r => r.value === this.newItem.ratioSetupId);
     this.detail.items.push({
       plDetailId: 0,
-      itemId: this.newItem.itemId!,
-      itemCode: product?.value,
+      itemId: product?.itemId,
+      itemCode: product?.itemCode,
       itemName: product?.text,
-      productType: product?.text2,
+      productType: product?.productType,
       ratioSetupId: this.newItem.ratioSetupId!,
       ratioSetupName: ratio?.text,
+      unitId: ratio?.unitId,          // หน่วยนับ ดึงจาก ratio ที่เลือก
       exfacPrice: this.newItem.exfacPrice,
       lineStatus: 'N',
       revisionFlag: 'N',

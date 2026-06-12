@@ -13,7 +13,7 @@ namespace Persistense.Configurations.QO
         public override void Configure(EntityTypeBuilder<QoArMaster> builder)
         {
             base.Configure(builder);
-            builder.ToTable("qo_ar_master", "public"); // TODO: เปลี่ยน schema ตาม DB จริง
+            builder.ToTable("qo_ar_master", "qo");
             builder.HasKey(a => a.ArMasterId);
             builder.HasAlternateKey(a => new { a.OuCode, a.ArCode });
 

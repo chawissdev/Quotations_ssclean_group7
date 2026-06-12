@@ -9,7 +9,7 @@ public class QoArContactConfigurations : BaseConfiguration<QoArContact>
     public override void Configure(EntityTypeBuilder<QoArContact> builder)
     {
         base.Configure(builder);
-        builder.ToTable("qo_ar_contact", "public"); // TODO: เปลี่ยน schema ตาม DB จริง
+        builder.ToTable("qo_ar_contact", "qo");
         builder.HasKey(e => e.ArContactId);
 
         builder.Property(e => e.ArContactId).HasColumnName("ar_contact_id");
