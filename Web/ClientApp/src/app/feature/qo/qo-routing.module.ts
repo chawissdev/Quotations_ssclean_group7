@@ -9,6 +9,8 @@ import { Qort03DetailComponent } from './qort03/qort03-detail/qort03-detail.comp
 import { Qort04Component } from './qort04/qort04.component';
 import { qoArList, qoArDetail, qoArMaster } from './qort03/qort03.resolver';
 import { Qort10Component } from './qort10/qort10.component';
+import { Qort11DetailComponent } from './qort11/qort11-detail/qort11-detail.component';
+import { proMaster11 } from './qort11/qort11.resolver';
 
 
 const routes: Routes = [
@@ -66,6 +68,16 @@ const routes: Routes = [
   title: 'อนุมัติโปรโมชัน',
   data: { code: 'qort10' }
 },
+
+  // QORT11 — บันทึกขอเปลี่ยนแปลงโปรโมชัน
+  {
+    path: 'qort11/detail',
+    component: Qort11DetailComponent,
+    title: 'บันทึกขอเปลี่ยนแปลงโปรโมชัน - รายละเอียด',
+    resolve: { master: proMaster11 },
+    canDeactivate: [CanDeactivate],
+    data: { code: 'qort11' }
+  },
 ];
 
 @NgModule({

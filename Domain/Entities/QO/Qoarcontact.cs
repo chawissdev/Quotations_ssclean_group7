@@ -7,8 +7,8 @@ namespace Domain.Entities.QO
 {
     public class QoArContact : EntityBase
     {
-        public long ArContactId { get; set; }
-        public long ArMasterId { get; set; }
+        public Guid ArContactId { get; set; }
+        public Guid ArMasterId { get; set; }
         public string OuCode { get; set; }
         public string? ContactName { get; set; }
         public string? Position { get; set; }

@@ -1,3 +1,4 @@
+using System;
 // Application/Features/QORT04/Command/Approve.cs
 // QORT04: อนุมัติ/ส่งกลับทะเบียนลูกค้า
 
@@ -14,7 +15,7 @@ namespace Application.Features.QORT04.Command
     {
         public class Command : ICommand<string>
         {
-            public List<long> ArMasterIds { get; set; } = new(); // อนุมัติได้หลายรายการพร้อมกัน
+            public List<Guid> ArMasterIds { get; set; } = new(); // อนุมัติได้หลายรายการพร้อมกัน
         }
 
         public class Handler : IRequestHandler<Command, string>
@@ -50,7 +51,7 @@ namespace Application.Features.QORT04.Command
     {
         public class Command : ICommand<string>
         {
-            public long ArMasterId { get; set; }
+            public Guid ArMasterId { get; set; }
             public string? RejectReason { get; set; }
             public string? RejectRemark { get; set; }
         }

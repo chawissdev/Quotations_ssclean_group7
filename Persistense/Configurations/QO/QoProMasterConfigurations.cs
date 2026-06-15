@@ -1,5 +1,3 @@
-// Persistense/Configurations/QO/QoProMasterConfigurations.cs
-
 using Domain.Entities.QO;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -14,7 +12,17 @@ namespace Persistense.Configurations.QO
             builder.ToTable("qo_pro_master", "qo");
             builder.HasKey(a => a.ProId);
 
-            builder.Property(a => a.ProId).HasColumnName("pro_id");
+            // 1. ตั้งค่า PK และ UUID (จากฝั่ง Incoming)
+            builder.Property(a => a.ProId)
+                .HasColumnName("pro_id")
+                .HasColumnType("uuid")
+                .HasDefaultValueSql("gen_random_uuid()")
+                .ValueGeneratedOnAdd();
+            
+            // 2. ตั้งค่า Alternate Key (จากฝั่ง Incoming)
+            builder.HasAlternateKey(a => new { a.OuCode, a.ProNo, a.ProRev });
+
+            // 3. แมปชื่อคอลัมน์ทั่วไปทั้งหมด (จากฝั่ง HEAD)
             builder.Property(a => a.OuCode).HasColumnName("ou_code");
             builder.Property(a => a.ProNo).HasColumnName("pro_no");
             builder.Property(a => a.ProRev).HasColumnName("pro_rev");
@@ -43,6 +51,20 @@ namespace Persistense.Configurations.QO
             builder.Property(a => a.ExpiredBy).HasColumnName("expired_by");
             builder.Property(a => a.ExpiredDate).HasColumnName("expired_date");
             builder.Property(a => a.ExpiredRemark).HasColumnName("expired_remark");
+
+            // 4. แมปคอลัมน์ Audit ตาม requirement ชื่อย่อ (จากฝั่ง Incoming)
+            builder.Property(a => a.CreatedBy).HasColumnName("cr_by");
+            builder.Property(a => a.CreatedDate).HasColumnName("cr_date");
+            builder.Property(a => a.CreatedProgram).HasColumnName("prog_id");
+            builder.Property(a => a.UpdatedBy).HasColumnName("upd_by");
+            builder.Property(a => a.UpdatedDate).HasColumnName("upd_date");
+            builder.Property(a => a.UpdatedProgram).HasColumnName("upd_prog_id");
+
+            // 5. ตั้งค่าความสัมพันธ์ Relations (จากฝั่ง Incoming)
+            // คอมเมนต์ปิดไว้ก่อนชั่วคราว เพื่อแก้ Error แดง (ถ้าไปเพิ่ม Property ในคลาส QoProMaster แล้ว ค่อยกลับมาเปิด)
+            // builder.HasMany(a => a.Details).WithOne().HasForeignKey(d => d.ProId);
+            // builder.HasMany(a => a.Conds).WithOne().HasForeignKey(c => c.ProId);
+            // builder.HasMany(a => a.Ars).WithOne().HasForeignKey(r => r.ProId);
         }
     }
 }

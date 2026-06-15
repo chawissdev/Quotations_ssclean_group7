@@ -7,7 +7,7 @@ namespace Domain.Entities.QO
 {
     public class QoArMaster : EntityBase
     {
-        public long ArMasterId { get; set; }
+        public Guid ArMasterId { get; set; }
         public string OuCode { get; set; }
         public string ArCode { get; set; }
         public string? PrefixCode { get; set; }

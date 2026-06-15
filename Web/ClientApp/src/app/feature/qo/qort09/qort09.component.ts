@@ -54,15 +54,15 @@ export class Qort09Component implements OnInit {
   openDetail(pro?: QoProMasterListDTO): void {
     this.router.navigate(['qo/qort09/detail'], {
       state: {
-        proMasterId: pro?.proMasterId ?? 0,
+        proMasterId: pro?.proMasterId ?? '',
         proTypeId: pro?.proTypeId ?? null   // ส่ง proTypeId ไปด้วย
       }
     });
   }
 
-  openDetailWithType(proTypeId: number): void {
+  openDetailWithType(proTypeId: string): void {
     this.router.navigate(['qo/qort09/detail'], {
-      state: { proMasterId: 0, proTypeId }
+      state: { proMasterId: '', proTypeId }
     });
   }
 

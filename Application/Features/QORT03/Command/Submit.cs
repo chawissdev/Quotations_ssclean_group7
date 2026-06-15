@@ -17,7 +17,7 @@ namespace Application.Features.QORT03.Command
     {
         public class Command : ICommand<string>
         {
-            public long ArMasterId { get; set; }
+            public Guid ArMasterId { get; set; }
         }
 
         public class Handler : IRequestHandler<Command, string>

@@ -1,5 +1,3 @@
-// Persistense/Configurations/QO/QoProDetailConfigurations.cs
-
 using Domain.Entities.QO;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -14,7 +12,14 @@ namespace Persistense.Configurations.QO
             builder.ToTable("qo_pro_detail", "qo");
             builder.HasKey(a => a.ProDetId);
 
-            builder.Property(a => a.ProDetId).HasColumnName("pro_det_id");
+            // 1. ตั้งค่า PK และ UUID (จากฝั่ง Incoming)
+            builder.Property(a => a.ProDetId)
+                .HasColumnName("pro_det_id")
+                .HasColumnType("uuid")
+                .HasDefaultValueSql("gen_random_uuid()")
+                .ValueGeneratedOnAdd();
+
+            // 2. แมปชื่อคอลัมน์อื่นๆ ทั้งหมด (จากฝั่ง HEAD)
             builder.Property(a => a.ProId).HasColumnName("pro_id");
             builder.Property(a => a.ProItemType).HasColumnName("pro_item_type");
             builder.Property(a => a.ItemId).HasColumnName("item_id");
@@ -31,6 +36,14 @@ namespace Persistense.Configurations.QO
             builder.Property(a => a.InactiveBy).HasColumnName("inactive_by");
             builder.Property(a => a.InactiveDate).HasColumnName("inactive_date");
             builder.Property(a => a.RevisionAction).HasColumnName("revision_action");
+
+            // 3. ปิดการใช้งาน Audit fields (จากฝั่ง Incoming)
+            builder.Ignore(a => a.CreatedBy);
+            builder.Ignore(a => a.CreatedDate);
+            builder.Ignore(a => a.CreatedProgram);
+            builder.Ignore(a => a.UpdatedBy);
+            builder.Ignore(a => a.UpdatedDate);
+            builder.Ignore(a => a.UpdatedProgram);
         }
     }
 }

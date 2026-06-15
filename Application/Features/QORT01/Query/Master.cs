@@ -135,10 +135,10 @@ namespace Application.Features.QORT01.Query
                 var result = await (from qoMaster in _context.Set<QoPriceMaster>()
                                     where qoMaster.OuCode == "1001"
                                     orderby qoMaster.PlNameTha
-                                    select new DropDownDto
+                                    select new
                                     {
                                         Value = qoMaster.PlCode,
-                                        Value2 = qoMaster.PlId,
+                                        PlId = qoMaster.PlId,
                                         Text = qoMaster.PlCode + " - " + qoMaster.PlNameTha,
                                     }
                                     ).ToListAsync(cancellationToken);

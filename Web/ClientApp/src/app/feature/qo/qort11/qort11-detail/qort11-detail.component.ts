@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { NotifyService } from '@app/core/services/notify.service';
 import { ModalService } from '@app/shared/components/modal/modal.service';
 import { QoProMasterListDTO, QoProMasterData } from '@app/models/qo/qo-promotion.model';
+import { AutoCompleteSelectEvent } from 'primeng/autocomplete';
 import {
   QoProMasterRevisionDTO,
   QoProArRevisionDTO,
@@ -20,12 +21,12 @@ import { Qort11Service } from '../qort11.service';
 })
 export class Qort11DetailComponent implements OnInit {
   data: QoProMasterRevisionDTO = {
-    proMasterId: 0,
+    proMasterId: '',
     proNo: '',
     proRev: 0,
     isMaxRev: true,
     proDescTh: '',
-    proTypeId: 0,
+    proTypeId: '',
     status: 'N',
     customerCond: 0,
     remark: '',
@@ -84,7 +85,9 @@ export class Qort11DetailComponent implements OnInit {
   }
 
   // เลือกโปรโมชัน → default ข้อมูลทั้งหมด
-  onPromotionSelect(pro: QoProMasterListDTO): void {
+  onPromotionSelect(event: AutoCompleteSelectEvent): void {
+    const pro = event.value as QoProMasterListDTO;
+
     this.sv.detail(pro.proMasterId).subscribe(detail => {
       // map ข้อมูลเดิมใส่ revision model พร้อม default flag = N (คงเดิม)
       this.data = {
@@ -129,7 +132,7 @@ export class Qort11DetailComponent implements OnInit {
 
   addCustomer(): void {
     this.data.customers.push({
-      proArId: 0,
+      proArId: '',
       arCode: '',
       rowState: 1,
       revisionFlag: RevisionFlag.Add, // เพิ่มใหม่ → Add และแก้ไขไม่ได้
@@ -138,7 +141,7 @@ export class Qort11DetailComponent implements OnInit {
 
   removeCustomer(item: QoProArRevisionDTO): void {
     const i = this.data.customers.indexOf(item);
-    if (item.proArId > 0) {
+    if (item.proArId) {
       this.data.customers[i].revisionFlag = RevisionFlag.Delete;
     } else {
       this.data.customers.splice(i, 1);
@@ -156,7 +159,7 @@ export class Qort11DetailComponent implements OnInit {
 
   addCondition(): void {
     this.data.conditions.push({
-      proCondId: 0,
+      proCondId: '',
       fromQty: 0,
       toQty: 0,
       discAmt: 0,
@@ -168,7 +171,7 @@ export class Qort11DetailComponent implements OnInit {
 
   removeCondition(item: QoProCondRevisionDTO): void {
     const i = this.data.conditions.indexOf(item);
-    if (item.proCondId > 0) {
+    if (item.proCondId) {
       this.data.conditions[i].revisionFlag = RevisionFlag.Delete;
     } else {
       this.data.conditions.splice(i, 1);
@@ -192,21 +195,21 @@ export class Qort11DetailComponent implements OnInit {
 
   addBuyItem(): void {
     this.data.details.push({
-      proDetailId: 0, proItemType: 1, itemId: '',
+      proDetailId: '', proItemType: 1, itemId: '',
       rowState: 1, revisionFlag: RevisionFlag.Add
     });
   }
 
   addFreeItem(): void {
     this.data.details.push({
-      proDetailId: 0, proItemType: 2, itemId: '',
+      proDetailId: '', proItemType: 2, itemId: '',
       rowState: 1, revisionFlag: RevisionFlag.Add
     });
   }
 
   removeDetail(item: QoProDetailRevisionDTO): void {
     const i = this.data.details.indexOf(item);
-    if (item.proDetailId > 0) {
+    if (item.proDetailId) {
       this.data.details[i].revisionFlag = RevisionFlag.Delete;
     } else {
       this.data.details.splice(i, 1);

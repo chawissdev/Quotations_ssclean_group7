@@ -9,10 +9,18 @@ public class QoArInvoiceAddrConfigurations : BaseConfiguration<QoArInvoiceAddr>
     public override void Configure(EntityTypeBuilder<QoArInvoiceAddr> builder)
     {
         base.Configure(builder);
-        builder.ToTable("qo_ar_invoice_addr", "Back-End-Team"); // TODO: เปลี่ยน schema ตาม DB จริง
+        builder.ToTable("qo_ar_invoice_addr", "qo");
+
+            // audit ของ qo_* ใช้ชื่อย่อตาม requirement (cr_by/cr_date/prog_id/upd_by/upd_date/upd_prog_id)
+            builder.Property(a => a.CreatedBy).HasColumnName("cr_by");
+            builder.Property(a => a.CreatedDate).HasColumnName("cr_date");
+            builder.Property(a => a.CreatedProgram).HasColumnName("prog_id");
+            builder.Property(a => a.UpdatedBy).HasColumnName("upd_by");
+            builder.Property(a => a.UpdatedDate).HasColumnName("upd_date");
+            builder.Property(a => a.UpdatedProgram).HasColumnName("upd_prog_id");
         builder.HasKey(e => e.ArInvoiceAddrId);
 
-        builder.Property(e => e.ArInvoiceAddrId).HasColumnName("ar_invoice_addr_id");
+        builder.Property(e => e.ArInvoiceAddrId).HasColumnName("ar_invoice_addr_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
         builder.Property(e => e.ArMasterId).HasColumnName("ar_master_id");
         builder.Property(e => e.OuCode).HasColumnName("ou_code");
         builder.Property(e => e.ContactName).HasColumnName("contact_name");
