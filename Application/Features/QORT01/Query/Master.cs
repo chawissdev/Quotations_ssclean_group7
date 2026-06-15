@@ -105,7 +105,7 @@ namespace Application.Features.QORT01.Query
                               select new DropDownDto
                               {
                                   Value = qoMaster.PlCode,
-                                  Value2 = (int)qoMaster.PlId,
+                                  Value2 = qoMaster.PlId,
                                   Text = qoMaster.PlCode + " - " + qoMaster.PlNameTha,
                               }).ToListAsync(cancellationToken);
             }

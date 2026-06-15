@@ -4,8 +4,8 @@ namespace Domain.Entities.QO
 {
     public class QoPriceDetail : EntityBase
     {
-        public long PlDetailId { get; set; }
-        public long PlId { get; set; }
+        public Guid PlDetailId { get; set; }
+        public Guid PlId { get; set; }
         public long ItemId { get; set; }
         public string? ProductType { get; set; }    // F=Goods (in_goods), S=Service (iv_service_item)
         public long RatioSetupId { get; set; }

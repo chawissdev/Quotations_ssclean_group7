@@ -14,9 +14,9 @@ namespace Application.Features.QORT07.Command
 {
     public class CreateRevision
     {
-        public class Command : ICommand<long>
+        public class Command : ICommand<Guid>
         {
-            public long SourcePlId { get; set; }   // แฟ้มราคาต้นฉบับ (status=A, is_max_rev=true)
+            public Guid SourcePlId { get; set; }   // แฟ้มราคาต้นฉบับ (status=A, is_max_rev=true)
 
             // Fields that can be overridden
             public DateTimeOffset? EndDate { get; set; }   // แก้ได้แต่ห้ามย้อนหลัง
@@ -28,13 +28,13 @@ namespace Application.Features.QORT07.Command
             public List<QoPriceArDTO> Customers { get; set; } = new();
         }
 
-        public class Handler : IRequestHandler<Command, long>
+        public class Handler : IRequestHandler<Command, Guid>
         {
             private readonly ICleanDbContext _context;
 
             public Handler(ICleanDbContext context) => _context = context;
 
-            public async Task<long> Handle(Command request, CancellationToken cancellationToken)
+            public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
                 // Load source price list
                 var source = await _context.Set<QoPriceMaster>()

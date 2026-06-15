@@ -1,5 +1,6 @@
 ﻿using Domain.Enums;
 using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -9,7 +10,7 @@ namespace Application.Features.QORT01.DTO
 {
     public class DetailDTO
     {
-        public int PLId { get; set; } //key qo master
+        public Guid PLId { get; set; } //key qo master
         public PLType? PLTypeCode { get; set; } //รหัส ประเภทแฟ้มราคา ชุดราคา
         public string? PLTypeName { get; set; } //ประเภทแฟ้มราคา ชุดราคา
         public string? PLCode { get; set; } //รหัส แฟ้ม
@@ -25,7 +26,7 @@ namespace Application.Features.QORT01.DTO
 
     public class DetailGoodsServiceDTO
     {
-        public int PLDetId { get; set; }
+        public Guid PLDetId { get; set; }
         public EditType? EditTypeCode { get; set; }
         public string? EditTypeName { get; set; } //การแก้ไข
 

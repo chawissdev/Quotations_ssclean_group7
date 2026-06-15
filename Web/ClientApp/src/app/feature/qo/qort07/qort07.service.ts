@@ -18,12 +18,12 @@ export class Qort07Service {
   list = (query: Qort07ListQuery = {}): Observable<QoPriceListDTO[]> =>
     this.http.post<QoPriceListDTO[]>('qort07/list', query);
 
-  createRevision = (plId: number): Observable<number> =>
-    this.http.post<number>('qort07/save', { plId });
+  createRevision = (plId: string): Observable<string> =>
+    this.http.post<string>('qort07/save', { sourcePlId: plId });
 
-  confirmRevision = (plId: number): Observable<string> =>
+  confirmRevision = (plId: string): Observable<string> =>
     this.http.post<string>('qort07/confirm', { plId });
 
-  cancelRevision = (plId: number, note: string): Observable<string> =>
+  cancelRevision = (plId: string, note: string): Observable<string> =>
     this.http.post<string>('qort07/cancel', { plId, note });
 }

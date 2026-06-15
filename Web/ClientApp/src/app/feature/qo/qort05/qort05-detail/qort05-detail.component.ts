@@ -16,7 +16,7 @@ import { filter, switchMap } from 'rxjs';
   templateUrl: './qort05-detail.component.html'
 })
 export class Qort05DetailComponent implements OnInit {
-  detail: QoPriceDetailHeaderDTO = { plId: 0, items: [], customers: [] };
+  detail: QoPriceDetailHeaderDTO = { plId: '', items: [], customers: [] };
   master?: QoPriceMasterData;
   products: any[] = [];
   ratioSetups: any[] = [];
@@ -47,7 +47,7 @@ export class Qort05DetailComponent implements OnInit {
 
   ngOnInit(): void {
     this.activatedRoute.data.subscribe(({ priceDetail, master }) => {
-      this.detail = priceDetail ?? { plId: 0, items: [], customers: [] };
+      this.detail = priceDetail ?? { plId: '', items: [], customers: [] };
       // แปลง string จาก JSON เป็น Date object ให้ p-calendar แสดงค่าได้
       if (this.detail.startDate) this.detail.startDate = new Date(this.detail.startDate) as any;
       if (this.detail.endDate) this.detail.endDate = new Date(this.detail.endDate) as any;
@@ -133,7 +133,7 @@ export class Qort05DetailComponent implements OnInit {
     const product = this.products.find(p => p.value === this.newItem.productValue);
     const ratio = this.ratioSetups.find(r => r.value === this.newItem.ratioSetupId);
     this.detail.items.push({
-      plDetailId: 0,
+      plDetailId: '',
       itemId: product?.itemId,
       itemCode: product?.itemCode,
       itemName: product?.text,
@@ -150,7 +150,7 @@ export class Qort05DetailComponent implements OnInit {
   }
 
   removeItem(item: QoPriceItemDTO): void {
-    if (item.plDetailId === 0) {
+    if (!item.plDetailId) {
       this.detail.items = this.detail.items.filter(i => i !== item);
     } else {
       item.rowState = 3;
@@ -161,7 +161,7 @@ export class Qort05DetailComponent implements OnInit {
     if (!this.newArCode.trim()) { this.ms.warning('กรุณาเลือกลูกค้า'); return; }
     const found = this.master?.ddlCustomer?.find(c => c.value === this.newArCode);
     this.detail.customers.push({
-      plArId: 0,
+      plArId: '',
       arCode: this.newArCode,
       arName: found?.text,
       revisionFlag: 'N',
@@ -171,7 +171,7 @@ export class Qort05DetailComponent implements OnInit {
   }
 
   removeCustomer(ar: QoPriceArDTO): void {
-    if (ar.plArId === 0) {
+    if (!ar.plArId) {
       this.detail.customers = this.detail.customers.filter(c => c !== ar);
     } else {
       ar.rowState = 3;

@@ -14,7 +14,7 @@ namespace Application.Features.QORT05.Command
     {
         public class Command : ICommand<string>
         {
-            public long PlId { get; set; }
+            public Guid PlId { get; set; }
             public string Note { get; set; }   // required
         }
 

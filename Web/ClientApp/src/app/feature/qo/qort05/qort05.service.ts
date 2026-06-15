@@ -23,7 +23,7 @@ export interface Qort05ListQuery {
 }
 
 export interface Qort05SaveCommand {
-  plId: number;
+  plId: string;
   plType?: string;
   plNameTha?: string;
   plNameEng?: string;
@@ -45,7 +45,7 @@ export class Qort05Service {
   list = (query: Qort05ListQuery = {}): Observable<QoPriceListDTO[]> =>
     this.http.post<QoPriceListDTO[]>('qort05/list', query);
 
-  detail = (plId: number): Observable<QoPriceDetailHeaderDTO> =>
+  detail = (plId: string): Observable<QoPriceDetailHeaderDTO> =>
     this.http.get<QoPriceDetailHeaderDTO>('qort05/detail', { params: { plId } });
 
   master = (): Observable<QoPriceMasterData> =>
@@ -57,12 +57,12 @@ export class Qort05Service {
   ratioSetup = (itemId: number, productType: string): Observable<any[]> =>
     this.http.get<any[]>('qort05/ratio-setup', { params: { itemId, productType } });
 
-  save = (data: Qort05SaveCommand): Observable<number> =>
-    this.http.post<number>('qort05/save', data);
+  save = (data: Qort05SaveCommand): Observable<string> =>
+    this.http.post<string>('qort05/save', data);
 
-  confirm = (plId: number): Observable<string> =>
+  confirm = (plId: string): Observable<string> =>
     this.http.post<string>('qort05/confirm', { plId });
 
-  cancel = (plId: number, note: string): Observable<string> =>
+  cancel = (plId: string, note: string): Observable<string> =>
     this.http.post<string>('qort05/cancel', { plId, note });
 }

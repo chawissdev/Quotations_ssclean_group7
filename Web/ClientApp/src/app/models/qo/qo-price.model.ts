@@ -4,7 +4,7 @@ export type PriceStatus = 'N' | 'W' | 'A' | 'C' | 'R';
 export type PriceRowState = 0 | 1 | 2 | 3; // Normal, Add, Edit, Delete
 
 export interface QoPriceListDTO {
-  plId: number;
+  plId: string;
   plCode: string;
   revNo: number;
   plType?: string;
@@ -23,7 +23,7 @@ export interface QoPriceListDTO {
 }
 
 export interface QoPriceDetailHeaderDTO {
-  plId: number;
+  plId: string;
   plCode?: string;
   revNo?: number;
   plType?: string;
@@ -48,7 +48,7 @@ export interface QoPriceDetailHeaderDTO {
 }
 
 export interface QoPriceItemDTO {
-  plDetailId: number;
+  plDetailId: string;
   itemId: number;
   itemCode?: string;
   itemName?: string;
@@ -65,7 +65,7 @@ export interface QoPriceItemDTO {
 }
 
 export interface QoPriceArDTO {
-  plArId: number;
+  plArId: string;
   arCode?: string;
   arName?: string;
   revisionFlag?: string;

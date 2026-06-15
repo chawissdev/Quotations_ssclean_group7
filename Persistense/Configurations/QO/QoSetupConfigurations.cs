@@ -11,6 +11,7 @@ namespace Persistense.Configurations.QO
             base.Configure(builder);
             builder.ToTable("qo_setup", "qo");
             builder.HasKey(a => a.DataId);
+            builder.Property(a => a.DataId).HasColumnName("data_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()");
             builder.Property(a => a.DataCode).HasColumnName("data_code");
             builder.HasAlternateKey(a => new { a.OuCode, a.DataCode });
 

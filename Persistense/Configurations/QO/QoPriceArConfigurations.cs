@@ -11,7 +11,7 @@ namespace Persistense.Configurations.QO
             base.Configure(builder);
             builder.ToTable("qo_price_ar", "qo");
             builder.HasKey(a => a.PlArId);
-            builder.Property(a => a.PlArId).HasColumnName("pl_ar_id").HasColumnType("bigint").ValueGeneratedOnAdd();
+            builder.Property(a => a.PlArId).HasColumnName("pl_ar_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()");
 
             // audit ย่อ (ตาม requirement)
             builder.Property(a => a.CreatedBy).HasColumnName("cr_by");

@@ -10,24 +10,24 @@ namespace Application.Features.QORT01.Command
 {
     public class Delete
     {
-        public class Command : IRequest<long>
+        public class Command : IRequest<Guid>
         {
-            public int PLDetId { get; set; }
+            public Guid PLDetId { get; set; }
         }
 
-        public class Handler : IRequestHandler<Command, long>
+        public class Handler : IRequestHandler<Command, Guid>
         {
             private readonly ICleanDbContext _context;
             public Handler(ICleanDbContext context) { _context = context; }
 
-            public async Task<long> Handle(Command request, CancellationToken cancellationToken)
+            public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
                 var detail = await _context.Set<QoPriceDetail>()
                     .FirstOrDefaultAsync(x => x.PlDetailId == request.PLDetId, cancellationToken);
 
                 if (detail == null) throw new Exception("ไม่พบข้อมูลสินค้าและบริการ");
 
-                long plId = detail.PlId;
+                Guid plId = detail.PlId;
 
                 _context.Set<QoPriceDetail>().Remove(detail);
                 await _context.SaveChangesAsync(cancellationToken);
