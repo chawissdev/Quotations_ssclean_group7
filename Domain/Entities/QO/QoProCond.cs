@@ -8,8 +8,8 @@ namespace Domain.Entities.QO
 {
     public class QoProCond : EntityBase
     {
-        public int ProCondId { get; set; }              // pro_cond_id
-        public int ProId { get; set; }                  // pro_id (FK → qo_pro_master)
+        public Guid ProCondId { get; set; }              // pro_cond_id
+        public Guid ProId { get; set; }                  // pro_id (FK → qo_pro_master)
         public string? VolumeUnit { get; set; }         // volume_unit
         public decimal? FromQty { get; set; }           // from_qty — ตั้งแต่ยอดซื้อ
         public decimal? ToQty { get; set; }             // to_qty — ถึงยอดซื้อ

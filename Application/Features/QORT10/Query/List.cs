@@ -1,3 +1,4 @@
+using System;
 // Application/Features/QORT10/Query/List.cs
 // ดึงรายการโปรโมชั่นสำหรับหน้าอนุมัติ — default สถานะรออนุมัติ (W)
 // requirement: เลือกดูได้ 3 สถานะ — รออนุมัติ (W) / อนุมัติ (A) / ยกเลิกการใช้งาน (C)
@@ -15,7 +16,7 @@ namespace Application.Features.QORT10.Query
     {
         public class Query : IQuery<IList<QoProListDTO>>
         {
-            public long? ProTypeId { get; set; }
+            public Guid? ProTypeId { get; set; }
             public string? ProNo { get; set; }
             public string? ProDescTh { get; set; }
             public string? ArCode { get; set; }
@@ -61,7 +62,7 @@ namespace Application.Features.QORT10.Query
                     query = query.Where(x => x.IsMaxRev);
 
                 return await (from m in query
-                              join t in _context.Set<QoProType>() on m.ProTypeId equals (long?)t.ProTypeId into tg
+                              join t in _context.Set<QoProType>() on m.ProTypeId equals (Guid?)t.ProTypeId into tg
                               from t in tg.DefaultIfEmpty()
                               orderby m.ProNo descending, m.ProRev descending
                               select new QoProListDTO

@@ -15,9 +15,9 @@ namespace Application.Features.QORT11.Command
 {
     public class Save
     {
-        public class Command : ICommand<int>
+        public class Command : ICommand<Guid>
         {
-            public int SourceProId { get; set; }   // โปรโมชั่นต้นฉบับ (status=A, is_max_rev=true)
+            public Guid SourceProId { get; set; }   // โปรโมชั่นต้นฉบับ (status=A, is_max_rev=true)
 
             // Fields ที่แก้ไขได้ (แก้ start/end ได้แต่ห้ามย้อนหลังจากวันที่ปัจจุบัน)
             public string? ProDescTh { get; set; }
@@ -42,13 +42,13 @@ namespace Application.Features.QORT11.Command
             public List<QoProArItemDTO> Ars { get; set; } = new();
         }
 
-        public class Handler : IRequestHandler<Command, int>
+        public class Handler : IRequestHandler<Command, Guid>
         {
             private readonly ICleanDbContext _context;
 
             public Handler(ICleanDbContext context) => _context = context;
 
-            public async Task<int> Handle(Command request, CancellationToken cancellationToken)
+            public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
                 var source = await _context.Set<QoProMaster>()
                     .FirstOrDefaultAsync(x => x.ProId == request.SourceProId, cancellationToken)

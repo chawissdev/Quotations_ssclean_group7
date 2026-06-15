@@ -8,8 +8,8 @@ namespace Domain.Entities.QO
 {
     public class QoProDetail : EntityBase
     {
-        public int ProDetId { get; set; }               // pro_det_id
-        public int ProId { get; set; }                  // pro_id (FK → qo_pro_master)
+        public Guid ProDetId { get; set; }               // pro_det_id
+        public Guid ProId { get; set; }                  // pro_id (FK → qo_pro_master)
         public int ProItemType { get; set; }            // pro_item_type — 1=ซื้อ, 2=แถม
         public int? ItemId { get; set; }                // item_id
         public string? UmsCode { get; set; }            // ums_code — หน่วยนับ

@@ -1,3 +1,4 @@
+using System;
 // Application/Features/QORT09/Query/List.cs
 // ค้นหารายการโปรโมชั่น (qo_pro_master join qo_pro_type)
 // ตัวกรองตามหน้าจอ requirement: ประเภท, วันที่มีผล/สิ้นสุด, สกุลเงิน, สถานะ, โปรโมชั่น, Revision ล่าสุด, คำค้นหา
@@ -15,7 +16,7 @@ namespace Application.Features.QORT09.Query
     {
         public class Query : IQuery<IList<QoProListDTO>>
         {
-            public long? ProTypeId { get; set; }
+            public Guid? ProTypeId { get; set; }
             public string? ProNo { get; set; }
             public string? ProDescTh { get; set; }
             public string? Status { get; set; }
@@ -62,7 +63,7 @@ namespace Application.Features.QORT09.Query
                     query = query.Where(x => x.IsMaxRev);
 
                 return await (from m in query
-                              join t in _context.Set<QoProType>() on m.ProTypeId equals (long?)t.ProTypeId into tg
+                              join t in _context.Set<QoProType>() on m.ProTypeId equals (Guid?)t.ProTypeId into tg
                               from t in tg.DefaultIfEmpty()
                               orderby m.ProNo descending, m.ProRev descending
                               select new QoProListDTO

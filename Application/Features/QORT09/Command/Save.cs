@@ -1,3 +1,4 @@
+using System;
 // Application/Features/QORT09/Command/Save.cs
 // บันทึก/แก้ไขโปรโมชั่น (qo_pro_master + qo_pro_detail/cond/ar) — รวม Create+Update
 // Status Flow ตาม requirement: บันทึก -> N (Normal)
@@ -14,12 +15,12 @@ namespace Application.Features.QORT09.Command
 {
     public class Save
     {
-        public class Command : ICommand<int>
+        public class Command : ICommand<Guid>
         {
             // ถ้า ProId = 0 = สร้างใหม่, มีค่า = แก้ไข
-            public int ProId { get; set; }
+            public Guid ProId { get; set; }
 
-            public long? ProTypeId { get; set; }
+            public Guid? ProTypeId { get; set; }
             public string ProDescTh { get; set; }
             public string ProDescEn { get; set; }
             public DateTime? StartDate { get; set; }
@@ -44,13 +45,13 @@ namespace Application.Features.QORT09.Command
             public List<QoProArItemDTO> Ars { get; set; } = new();
         }
 
-        public class Handler : IRequestHandler<Command, int>
+        public class Handler : IRequestHandler<Command, Guid>
         {
             private readonly ICleanDbContext _context;
 
             public Handler(ICleanDbContext context) => _context = context;
 
-            public async Task<int> Handle(Command request, CancellationToken cancellationToken)
+            public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
                 if (string.IsNullOrEmpty(request.ProDescTh)) throw new Exception("กรุณาระบุชื่อโปรโมชั่น (ภาษาไทย)");
                 if (string.IsNullOrEmpty(request.ProDescEn)) throw new Exception("กรุณาระบุชื่อโปรโมชั่น (English)");
@@ -58,7 +59,7 @@ namespace Application.Features.QORT09.Command
 
                 QoProMaster master;
 
-                if (request.ProId == 0)
+                if (request.ProId == Guid.Empty)
                 {
                     // === CREATE ===
                     var dup = await _context.Set<QoProMaster>()
@@ -123,7 +124,7 @@ namespace Application.Features.QORT09.Command
             }
 
             // gen เลขที่เอกสารจาก prefix ของ qo_pro_type (default 'PRO') + running
-            private async Task<string> GenerateProNoAsync(long? proTypeId, CancellationToken token)
+            private async Task<string> GenerateProNoAsync(Guid? proTypeId, CancellationToken token)
             {
                 string prefix = "PRO";
                 if (proTypeId.HasValue)
@@ -148,7 +149,7 @@ namespace Application.Features.QORT09.Command
                 return $"{prefix}{running:D5}";
             }
 
-            private async Task SaveDetailsAsync(int proId, List<QoProDetailItemDTO> items, CancellationToken token)
+            private async Task SaveDetailsAsync(Guid proId, List<QoProDetailItemDTO> items, CancellationToken token)
             {
                 foreach (var item in items)
                 {
@@ -190,7 +191,7 @@ namespace Application.Features.QORT09.Command
                 }
             }
 
-            private async Task SaveCondsAsync(int proId, List<QoProCondItemDTO> items, CancellationToken token)
+            private async Task SaveCondsAsync(Guid proId, List<QoProCondItemDTO> items, CancellationToken token)
             {
                 foreach (var item in items)
                 {
@@ -236,7 +237,7 @@ namespace Application.Features.QORT09.Command
                 }
             }
 
-            private async Task SaveArsAsync(int proId, List<QoProArItemDTO> items, CancellationToken token)
+            private async Task SaveArsAsync(Guid proId, List<QoProArItemDTO> items, CancellationToken token)
             {
                 foreach (var item in items)
                 {

@@ -13,15 +13,15 @@ export class Qort11Service {
   searchPromotion = (keyword: string): Observable<QoProMasterListDTO[]> =>
     this.http.get<QoProMasterListDTO[]>('qort11/search-promotion', { params: { keyword } });
 
-  detail = (proMasterId: number): Observable<QoProMasterDetailDTO> =>
+  detail = (proMasterId: string): Observable<QoProMasterDetailDTO> =>
     this.http.get<QoProMasterDetailDTO>('qort11/detail', { params: { proMasterId } });
 
   master = (): Observable<QoProMasterData> =>
     this.http.get<QoProMasterData>('qort09/master');
 
-  save = (data: any): Observable<number> =>
-    this.http.post<number>('qort11/save', data);
+  save = (data: any): Observable<string> =>
+    this.http.post<string>('qort11/save', data);
 
-  submit = (proMasterId: number): Observable<boolean> =>
+  submit = (proMasterId: string): Observable<boolean> =>
     this.http.post<boolean>('qort11/submit', { proMasterId });
 }

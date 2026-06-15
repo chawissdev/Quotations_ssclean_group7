@@ -8,7 +8,7 @@ namespace Domain.Entities.DB
 {
     public class QoPriceMaster: EntityBase
     {
-        public int PlId { get; set; }  // serial4 => int
+        public Guid PlId { get; set; }
         public string OuCode { get; set; }
         public string PlCode { get; set; }
         public string? PlType { get; set; }

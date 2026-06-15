@@ -25,7 +25,7 @@ namespace Persistense.Configurations.QO
             builder.HasKey(a => a.ArMasterId);
             builder.HasAlternateKey(a => new { a.OuCode, a.ArCode });
 
-            builder.Property(a => a.ArMasterId).HasColumnName("ar_master_id");
+            builder.Property(a => a.ArMasterId).HasColumnName("ar_master_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
             builder.Property(a => a.OuCode).HasColumnName("ou_code");
             builder.Property(a => a.ArCode).HasColumnName("ar_code");
             builder.Property(a => a.PrefixCode).HasColumnName("prefix_code");

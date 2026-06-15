@@ -1,3 +1,4 @@
+using System;
 // Application/Features/QORT10/Command/Approve.cs
 // อนุมัติ / ส่งกลับ / ยกเลิก โปรโมชั่น — ตาม requirement QORT10:
 //   อนุมัติ:  W -> A (approve_by/approve_date = current user/time)
@@ -17,7 +18,7 @@ namespace Application.Features.QORT10.Command
     {
         public class Command : ICommand<bool>
         {
-            public int ProId { get; set; }
+            public Guid ProId { get; set; }
 
             // A=อนุมัติ, R=ส่งกลับ, C=ยกเลิก
             public string Action { get; set; }

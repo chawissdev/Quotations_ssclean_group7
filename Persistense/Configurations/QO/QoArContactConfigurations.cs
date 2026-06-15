@@ -20,7 +20,7 @@ public class QoArContactConfigurations : BaseConfiguration<QoArContact>
             builder.Property(a => a.UpdatedProgram).HasColumnName("upd_prog_id");
         builder.HasKey(e => e.ArContactId);
 
-        builder.Property(e => e.ArContactId).HasColumnName("ar_contact_id");
+        builder.Property(e => e.ArContactId).HasColumnName("ar_contact_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
         builder.Property(e => e.ArMasterId).HasColumnName("ar_master_id");
         builder.Property(e => e.OuCode).HasColumnName("ou_code");
         builder.Property(e => e.ContactName).HasColumnName("contact_name");

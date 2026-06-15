@@ -1,3 +1,4 @@
+using System;
 // Application/Features/QORT09/Command/Submit.cs
 // ยืนยันโปรโมชั่นเพื่อส่งขออนุมัติ
 // Status Flow ตาม requirement: N -> W (ยืนยัน/รออนุมัติ)
@@ -15,7 +16,7 @@ namespace Application.Features.QORT09.Command
     {
         public class Command : ICommand<bool>
         {
-            public int ProId { get; set; }
+            public Guid ProId { get; set; }
         }
 
         public class Handler : IRequestHandler<Command, bool>

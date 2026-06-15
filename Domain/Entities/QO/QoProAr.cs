@@ -7,8 +7,8 @@ namespace Domain.Entities.QO
 {
     public class QoProAr : EntityBase
     {
-        public int ProArId { get; set; }                // pro_ar_id
-        public int ProId { get; set; }                  // pro_id (FK → qo_pro_master)
+        public Guid ProArId { get; set; }                // pro_ar_id
+        public Guid ProId { get; set; }                  // pro_id (FK → qo_pro_master)
         public string ArCode { get; set; }              // ar_code
         public bool? RevisionFlag { get; set; }         // revision_flag
         public string? RevisionAction { get; set; }     // revision_action

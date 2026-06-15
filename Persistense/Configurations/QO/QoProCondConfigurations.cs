@@ -13,7 +13,7 @@ namespace Persistense.Configurations.QO
             base.Configure(builder);
             builder.ToTable("qo_pro_cond", "qo");
             builder.HasKey(a => a.ProCondId);
-            builder.Property(a => a.ProCondId).HasColumnName("pro_cond_id").HasColumnType("integer").ValueGeneratedOnAdd();
+            builder.Property(a => a.ProCondId).HasColumnName("pro_cond_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
 
             builder.Ignore(a => a.CreatedBy);
             builder.Ignore(a => a.CreatedDate);

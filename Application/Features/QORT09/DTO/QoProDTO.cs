@@ -9,12 +9,12 @@ namespace Application.Features.QORT09.DTO
     // DTO สำหรับ List หน้าค้นหา (คอลัมน์ตามหน้าจอ: เลขที่, Rev, วันที่มีผล, ชื่อ, ผู้อนุมัติ, วันที่อนุมัติ, ประเภท, สถานะ)
     public class QoProListDTO
     {
-        public int ProId { get; set; }
+        public Guid ProId { get; set; }
         public string ProNo { get; set; }
         public int ProRev { get; set; }
         public bool IsMaxRev { get; set; }
         public string? ProDescTh { get; set; }
-        public long? ProTypeId { get; set; }
+        public Guid? ProTypeId { get; set; }
         public string? ProTypeName { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
@@ -31,11 +31,11 @@ namespace Application.Features.QORT09.DTO
     // DTO สำหรับหน้ารายละเอียด (header qo_pro_master + sub-tables)
     public class QoProHeaderDTO
     {
-        public int ProId { get; set; }
+        public Guid ProId { get; set; }
         public string ProNo { get; set; }
         public int ProRev { get; set; }
         public bool IsMaxRev { get; set; }
-        public long? ProTypeId { get; set; }
+        public Guid? ProTypeId { get; set; }
         public string? ProDescTh { get; set; }
         public string? ProDescEn { get; set; }
         public DateTime? StartDate { get; set; }
@@ -72,7 +72,7 @@ namespace Application.Features.QORT09.DTO
     // qo_pro_detail — รายการสินค้า/ของแถม (pro_item_type: 1=ซื้อ, 2=แถม)
     public class QoProDetailItemDTO
     {
-        public int ProDetId { get; set; }
+        public Guid ProDetId { get; set; }
         public int ProItemType { get; set; } = 1;
         public int? ItemId { get; set; }
         public string? ItemName { get; set; }          // แสดงผลเท่านั้น (join in_goods/iv_service_item)
@@ -88,7 +88,7 @@ namespace Application.Features.QORT09.DTO
     // qo_pro_cond — เงื่อนไขการคำนวณ (disc_type: 1=จำนวนเงิน, 2=Percent)
     public class QoProCondItemDTO
     {
-        public int ProCondId { get; set; }
+        public Guid ProCondId { get; set; }
         public decimal? FromQty { get; set; }
         public decimal? ToQty { get; set; }
         public decimal? BaseEvery { get; set; }
@@ -105,7 +105,7 @@ namespace Application.Features.QORT09.DTO
     // qo_pro_ar — ลูกค้า
     public class QoProArItemDTO
     {
-        public int ProArId { get; set; }
+        public Guid ProArId { get; set; }
         public string ArCode { get; set; }
         public bool? RevisionFlag { get; set; }
         public string? RevisionAction { get; set; }    // QORT11

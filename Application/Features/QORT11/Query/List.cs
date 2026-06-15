@@ -1,3 +1,4 @@
+using System;
 // Application/Features/QORT11/Query/List.cs
 // หน้าค้นหา QORT11 — ดึงโปรโมชั่นที่อนุมัติแล้ว ยังไม่สิ้นสุด และ is_max_rev = true
 // (รายการที่เลือกได้สำหรับสร้างคำขอเปลี่ยนแปลง/revision ใหม่ ตาม requirement)
@@ -15,7 +16,7 @@ namespace Application.Features.QORT11.Query
     {
         public class Query : IQuery<IList<QoProListDTO>>
         {
-            public long? ProTypeId { get; set; }
+            public Guid? ProTypeId { get; set; }
             public string? ProNo { get; set; }
             public string? ProDescTh { get; set; }
             public string? ArCode { get; set; }
@@ -64,7 +65,7 @@ namespace Application.Features.QORT11.Query
                         .Any(a => a.ProId == x.ProId && a.ArCode == request.ArCode));
 
                 return await (from m in query
-                              join t in _context.Set<QoProType>() on m.ProTypeId equals (long?)t.ProTypeId into tg
+                              join t in _context.Set<QoProType>() on m.ProTypeId equals (Guid?)t.ProTypeId into tg
                               from t in tg.DefaultIfEmpty()
                               orderby m.ProNo descending, m.ProRev descending
                               select new QoProListDTO

@@ -20,12 +20,12 @@ import { Qort09Service } from '../qort09.service';
 })
 export class Qort09DetailComponent implements OnInit {
   data: QoProMasterDetailDTO = {
-    proMasterId: 0,
+    proMasterId: '',
     proNo: 'AUTO',
     proRev: 0,
     isMaxRev: true,
     proDescTh: '',
-    proTypeId: 0,
+    proTypeId: '',
     status: 'N',
     customerCond: 0,
     customers: [],
@@ -37,7 +37,7 @@ export class Qort09DetailComponent implements OnInit {
   isNew = true;
 
   // ประเภทโปรโมชันจาก state (แก้ไขไม่ได้ถ้าสร้างใหม่)
-  proTypeIdFromState: number | null = null;
+  proTypeIdFromState: string | null = null;
 
   // ชื่อประเภทโปรโมชันปัจจุบัน
   get proTypeName(): string {
@@ -116,7 +116,7 @@ export class Qort09DetailComponent implements OnInit {
   removeCustomer(index: number): void {
     const item = this.visibleCustomers[index];
     const realIndex = this.data.customers.indexOf(item);
-    if (item.proArId > 0) {
+    if (item.proArId) {
       this.data.customers[realIndex].rowState = RowState.Delete;
     } else {
       this.data.customers.splice(realIndex, 1);
@@ -130,7 +130,7 @@ export class Qort09DetailComponent implements OnInit {
 
   addCondition(): void {
     this.data.conditions.push({
-      proCondId: 0,
+      proCondId: '',
       fromQty: 0,
       toQty: 0,
       discAmt: 0,
@@ -141,7 +141,7 @@ export class Qort09DetailComponent implements OnInit {
 
   removeCondition(item: QoProCondDTO): void {
     const i = this.data.conditions.indexOf(item);
-    if (item.proCondId > 0) {
+    if (item.proCondId) {
       this.data.conditions[i].rowState = RowState.Delete;
     } else {
       this.data.conditions.splice(i, 1);
@@ -162,16 +162,16 @@ export class Qort09DetailComponent implements OnInit {
   }
 
   addBuyItem(): void {
-    this.data.details.push({ proDetailId: 0, proItemType: 1, itemId: '', rowState: RowState.Add });
+    this.data.details.push({ proDetailId: '', proItemType: 1, itemId: '', rowState: RowState.Add });
   }
 
   addFreeItem(): void {
-    this.data.details.push({ proDetailId: 0, proItemType: 2, itemId: '', rowState: RowState.Add });
+    this.data.details.push({ proDetailId: '', proItemType: 2, itemId: '', rowState: RowState.Add });
   }
 
   removeDetail(item: QoProDetailDTO): void {
     const i = this.data.details.indexOf(item);
-    if (item.proDetailId > 0) {
+    if (item.proDetailId) {
       this.data.details[i].rowState = RowState.Delete;
     } else {
       this.data.details.splice(i, 1);

@@ -1,3 +1,4 @@
+using System;
 // Application/Features/QORT09/Query/Detail.cs
 // ดึงข้อมูลโปรโมชั่นพร้อม sub-tables (qo_pro_detail / qo_pro_cond / qo_pro_ar)
 
@@ -16,7 +17,7 @@ namespace Application.Features.QORT09.Query
     {
         public class Query : IQuery<QoProHeaderDTO>
         {
-            public int ProId { get; set; }
+            public Guid ProId { get; set; }
         }
 
         public class Handler : IRequestHandler<Query, QoProHeaderDTO>

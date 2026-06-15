@@ -13,7 +13,7 @@ namespace Persistense.Configurations.QO
             base.Configure(builder);
             builder.ToTable("qo_pro_detail", "qo");
             builder.HasKey(a => a.ProDetId);
-            builder.Property(a => a.ProDetId).HasColumnName("pro_det_id").HasColumnType("integer").ValueGeneratedOnAdd();
+            builder.Property(a => a.ProDetId).HasColumnName("pro_det_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
 
             // DB ไม่มี audit columns ในตารางนี้
             builder.Ignore(a => a.CreatedBy);

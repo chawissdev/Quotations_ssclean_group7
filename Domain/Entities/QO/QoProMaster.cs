@@ -10,12 +10,12 @@ namespace Domain.Entities.QO
 {
     public class QoProMaster : EntityBase
     {
-        public int ProId { get; set; }                  // pro_id
+        public Guid ProId { get; set; }                  // pro_id
         public string OuCode { get; set; }              // ou_code (อยู่ใน alternate key — non-nullable)
         public string ProNo { get; set; }               // pro_no — เลขที่เอกสารโปรโมชั่น
         public int ProRev { get; set; } = 0;            // pro_rev — revision
         public bool IsMaxRev { get; set; } = true;      // is_max_rev — revision ล่าสุด
-        public long? ProTypeId { get; set; }            // pro_type_id (FK → qo_pro_type)
+        public Guid? ProTypeId { get; set; }            // pro_type_id (FK → qo_pro_type)
         public string ProDescTh { get; set; }           // pro_desc_th — ชื่อโปรโมชั่น (ไทย)
         public string ProDescEn { get; set; }           // pro_desc_en — ชื่อโปรโมชั่น (English)
         public DateTime StartDate { get; set; }         // start_date

@@ -2,19 +2,19 @@
 
 // ประเภทโปรโมชัน
 export interface QoProType {
-  proTypeId: number;
+  proTypeId: string;
   proTypeName: string;
 }
 
 // Master (qo_pro_master)
 export interface QoProMasterListDTO {
-  proMasterId: number;
+  proMasterId: string;
   proNo: string;
   proRev: number;
   isMaxRev: boolean;
   proDescTh: string;
   proDescEn?: string;
-  proTypeId: number;
+  proTypeId: string;
   proTypeName?: string;
   startDate?: string;
   endDate?: string;
@@ -27,13 +27,13 @@ export interface QoProMasterListDTO {
 }
 
 export interface QoProMasterDetailDTO {
-  proMasterId: number;
+  proMasterId: string;
   proNo: string;
   proRev: number;
   isMaxRev: boolean;
   proDescTh: string;
   proDescEn?: string;
-  proTypeId: number;
+  proTypeId: string;
   proTypeName?: string;
   startDate?: string;
   endDate?: string;
@@ -59,7 +59,7 @@ export interface QoProMasterDetailDTO {
 
 // ลูกค้า (qo_pro_ar)
 export interface QoProArDTO {
-  proArId: number;
+  proArId: string;
   arCode: string;
   arNameTha?: string;
   rowState: RowState;
@@ -67,7 +67,7 @@ export interface QoProArDTO {
 
 // เงื่อนไขโปรโมชัน (qo_pro_cond)
 export interface QoProCondDTO {
-  proCondId: number;
+  proCondId: string;
   fromQty: number;
   toQty: number;
   baseEvery?: number;
@@ -83,7 +83,7 @@ export interface QoProCondDTO {
 
 // รายการสินค้า (qo_pro_detail)
 export interface QoProDetailDTO {
-  proDetailId: number;
+  proDetailId: string;
   proItemType: number;    // 1=สินค้าที่ซื้อ, 2=สินค้าแถม
   itemId: string;
   itemName?: string;

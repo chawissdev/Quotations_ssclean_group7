@@ -6,7 +6,7 @@ import { Observable } from 'rxjs';
 import { QoProMasterListDTO } from '@app/models/qo/qo-promotion.model';
 
 export interface Qort10ListQuery {
-  proTypeId?: number;
+  proTypeId?: string;
   arCode?: string;
   startDateFrom?: string;
   startDateTo?: string;
@@ -20,7 +20,7 @@ export interface Qort10ListQuery {
 }
 
 export interface ExpiredCommand {
-  proMasterIds: number[];
+  proMasterIds: string[];
   expiredReason: string;
   expiredRemark?: string;
 }
@@ -32,15 +32,15 @@ export class Qort10Service {
   list = (query: Qort10ListQuery = {}): Observable<QoProMasterListDTO[]> =>
     this.http.post<QoProMasterListDTO[]>('qort10/list', query);
 
-  approve = (proMasterIds: number[]): Observable<boolean> =>
+  approve = (proMasterIds: string[]): Observable<boolean> =>
     this.http.post<boolean>('qort10/approve', { proMasterIds });
 
-  reject = (proMasterIds: number[]): Observable<boolean> =>
+  reject = (proMasterIds: string[]): Observable<boolean> =>
     this.http.post<boolean>('qort10/reject', { proMasterIds });
 
   cancel = (cmd: ExpiredCommand): Observable<boolean> =>
     this.http.post<boolean>('qort10/cancel', cmd);
 
-  cancelApproveAndReject = (proMasterIds: number[]): Observable<boolean> =>
+  cancelApproveAndReject = (proMasterIds: string[]): Observable<boolean> =>
     this.http.post<boolean>('qort10/cancel-approve-reject', { proMasterIds });
 }

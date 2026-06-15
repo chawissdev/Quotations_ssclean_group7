@@ -9,15 +9,17 @@ import { Qort04Component } from './qort04/qort04.component';
 import { Qort09Component } from './qort09/qort09.component';
 import { Qort09DetailComponent } from './qort09/qort09-detail/qort09-detail.component';
 import { Qort10Component } from './qort10/qort10.component';
+import { Qort11DetailComponent } from './qort11/qort11-detail/qort11-detail.component';
 
 @NgModule({
   declarations: [
     Qort03Component,
     Qort03DetailComponent,
     Qort04Component,
-    Qort09Component,   
+    Qort09Component,
     Qort09DetailComponent,
     Qort10Component,
+    Qort11DetailComponent,
   ],
   imports: [
     CommonModule,

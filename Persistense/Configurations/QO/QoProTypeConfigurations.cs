@@ -13,7 +13,7 @@ namespace Persistense.Configurations.QO
             base.Configure(builder);
             builder.ToTable("qo_pro_type", "qo");
             builder.HasKey(a => a.ProTypeId);
-            builder.Property(a => a.ProTypeId).HasColumnName("pro_type_id").HasColumnType("bigint").ValueGeneratedOnAdd(); // bigserial
+            builder.Property(a => a.ProTypeId).HasColumnName("pro_type_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
 
             // audit ของ qo_* ใช้ชื่อย่อ (ตาม requirement)
             builder.Property(a => a.CreatedBy).HasColumnName("cr_by");

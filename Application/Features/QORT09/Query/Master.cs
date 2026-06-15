@@ -1,3 +1,4 @@
+using System;
 // Application/Features/QORT09/Query/Master.cs
 // ดึงข้อมูล Dropdown สำหรับหน้าโปรโมชั่น
 // ประเภทโปรโมชั่นดึงจากตาราง qo_pro_type (ไม่ hardcode) — ค่า code อื่นตาม requirement QORT09
@@ -30,7 +31,7 @@ namespace Application.Features.QORT09.Query
 
         public class ProTypeDTO
         {
-            public long ProTypeId { get; set; }
+            public Guid ProTypeId { get; set; }
             public decimal? ProType { get; set; }
             public string? Name { get; set; }
             public string? Prefix { get; set; }

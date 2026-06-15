@@ -1,3 +1,4 @@
+using System;
 // Domain/Entities/QO/QoArInvoiceAddr.cs
 // table: qo_ar_invoice_addr — ที่อยู่ออกใบกำกับ
 
@@ -5,8 +6,8 @@ namespace Domain.Entities.QO
 {
     public class QoArInvoiceAddr : EntityBase
     {
-        public long ArInvoiceAddrId { get; set; }
-        public long ArMasterId { get; set; }
+        public Guid ArInvoiceAddrId { get; set; }
+        public Guid ArMasterId { get; set; }
         public string OuCode { get; set; }
         public string? ContactName { get; set; }
         public bool? IsDefault { get; set; }

@@ -14,7 +14,7 @@ namespace Persistense.Configurations.QO
             base.Configure(builder);
             builder.ToTable("qo_pro_master", "qo");
             builder.HasKey(a => a.ProId);
-            builder.Property(a => a.ProId).HasColumnName("pro_id").HasColumnType("integer").ValueGeneratedOnAdd();
+            builder.Property(a => a.ProId).HasColumnName("pro_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
             builder.HasAlternateKey(a => new { a.OuCode, a.ProNo, a.ProRev });
 
             // audit ของ qo_* ใช้ชื่อย่อ (ตาม requirement)

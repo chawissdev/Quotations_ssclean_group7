@@ -7,7 +7,7 @@ namespace Domain.Entities.QO
 {
     public class QoProType : EntityBase
     {
-        public long ProTypeId { get; set; }          // pro_type_id (bigserial)
+        public Guid ProTypeId { get; set; }          // pro_type_id (bigserial)
         public string? OuCode { get; set; }          // ou_code
         public decimal? ProType { get; set; }        // pro_type numeric(3) — รหัสประเภทโปรโมชั่น
         public string? ProNameTha { get; set; }      // pro_name_tha
