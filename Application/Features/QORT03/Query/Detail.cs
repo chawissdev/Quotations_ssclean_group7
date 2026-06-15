@@ -1,3 +1,4 @@
+using System;
 // Application/Features/QORT03/Query/Detail.cs
 
 using Application.Features.QORT03.DTO;
@@ -12,7 +13,7 @@ namespace Application.Features.QORT03.Query
     {
         public class Query : IRequest<QoArDetailDTO>
         {
-            public long ArMasterId { get; set; }
+            public Guid ArMasterId { get; set; }
         }
 
         public class Handler : IRequestHandler<Query, QoArDetailDTO>

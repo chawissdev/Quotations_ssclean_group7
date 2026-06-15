@@ -1,3 +1,4 @@
+using System;
 ﻿using Application.Features.QORT01.Command;
 using Application.Features.QORT01.DTO;
 using Application.Features.QORT01.Query;
@@ -28,21 +29,21 @@ namespace Web.Controllers.QORT01
 
         [AllowAnonymous]
         [HttpPost("save-detail")]
-        public async Task<ActionResult<int>> Post([FromBody] Create.Command query)
+        public async Task<ActionResult<Guid>> Post([FromBody] Create.Command query)
         {
             return Ok(await Mediator.Send(query));
         }
 
         [AllowAnonymous]
         [HttpPut("update")]
-        public async Task<ActionResult<int>> Put([FromBody] Update.Command query)
+        public async Task<ActionResult<Guid>> Put([FromBody] Update.Command query)
         {
             return Ok(await Mediator.Send(query));
         }
 
         [AllowAnonymous]
         [HttpDelete("delete")]
-        public async Task<ActionResult<int>> Delete([FromQuery] Delete.Command query)
+        public async Task<ActionResult<Guid>> Delete([FromQuery] Delete.Command query)
         {
             return Ok(await Mediator.Send(query));
         }

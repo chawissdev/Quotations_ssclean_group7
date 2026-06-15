@@ -61,8 +61,8 @@ export class Qort05Service {
     this.http.post<string>('qort05/save', data);
 
   confirm = (plId: string): Observable<string> =>
-    this.http.post<string>('qort05/confirm', { plId });
+    this.http.post('qort05/confirm', { plId }, { responseType: 'text' });
 
   cancel = (plId: string, note: string): Observable<string> =>
-    this.http.post<string>('qort05/cancel', { plId, note });
+    this.http.post('qort05/cancel', { plId, note }, { responseType: 'text' });
 }

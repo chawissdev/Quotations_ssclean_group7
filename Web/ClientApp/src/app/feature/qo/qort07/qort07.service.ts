@@ -22,8 +22,8 @@ export class Qort07Service {
     this.http.post<string>('qort07/save', { sourcePlId: plId });
 
   confirmRevision = (plId: string): Observable<string> =>
-    this.http.post<string>('qort07/confirm', { plId });
+    this.http.post('qort07/confirm', { plId }, { responseType: 'text' });
 
   cancelRevision = (plId: string, note: string): Observable<string> =>
-    this.http.post<string>('qort07/cancel', { plId, note });
+    this.http.post('qort07/cancel', { plId, note }, { responseType: 'text' });
 }

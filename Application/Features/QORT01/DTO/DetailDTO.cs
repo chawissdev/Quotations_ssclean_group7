@@ -1,6 +1,4 @@
 ﻿using Domain.Enums;
-using System;
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -40,9 +38,9 @@ namespace Application.Features.QORT01.DTO
     }
     public class QoPriceDetailDTO
     {
-        public int PlDetId { get; set; }
+        public Guid PlDetId { get; set; }
         public string OuCode { get; set; }
-        public decimal PlId { get; set; }
+        public Guid PlId { get; set; }
         public decimal ItemId { get; set; }
         public decimal UnitId { get; set; }
         public string? ProductType { get; set; }

@@ -1,5 +1,6 @@
 using System;
 
+
 namespace Domain.Entities.QO
 {
     public class QoSetup : EntityBase

@@ -12,7 +12,7 @@ public class QoArInvoiceAddrConfigurations : BaseConfiguration<QoArInvoiceAddr>
         builder.ToTable("qo_ar_invoice_addr", "qo");
         builder.HasKey(e => e.ArInvoiceAddrId);
 
-        builder.Property(e => e.ArInvoiceAddrId).HasColumnName("ar_invoice_addr_id");
+        builder.Property(e => e.ArInvoiceAddrId).HasColumnName("ar_invoice_addr_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
         builder.Property(e => e.ArMasterId).HasColumnName("ar_master_id");
         builder.Property(e => e.OuCode).HasColumnName("ou_code");
         builder.Property(e => e.ContactName).HasColumnName("contact_name");
