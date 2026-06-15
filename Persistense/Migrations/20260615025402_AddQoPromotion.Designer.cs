@@ -12,7 +12,7 @@ using Persistense;
 namespace Persistense.Migrations
 {
     [DbContext(typeof(CleanDbContext))]
-    [Migration("20260607085909_AddQoPromotion")]
+    [Migration("20260615025402_AddQoPromotion")]
     partial class AddQoPromotion
     {
         /// <inheritdoc />
@@ -1925,30 +1925,18 @@ namespace Persistense.Migrations
                     b.ToTable("qo_ar_master", "Back-End-Team");
                 });
 
-            modelBuilder.Entity("Domain.Entities.QO.QoPromotion", b =>
+            modelBuilder.Entity("Domain.Entities.QO.QoProAr", b =>
                 {
-                    b.Property<long>("PromotionId")
+                    b.Property<int>("ProArId")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasColumnName("promotion_id");
+                        .HasColumnType("integer")
+                        .HasColumnName("pro_ar_id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("PromotionId"));
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ProArId"));
 
-                    b.Property<bool?>("Active")
-                        .HasColumnType("boolean")
-                        .HasColumnName("active");
-
-                    b.Property<string>("ApprovedBy")
+                    b.Property<string>("ArCode")
                         .HasColumnType("text")
-                        .HasColumnName("approved_by");
-
-                    b.Property<DateTimeOffset?>("ApprovedDate")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("approved_date");
-
-                    b.Property<string>("ConditionType")
-                        .HasColumnType("text")
-                        .HasColumnName("condition_type");
+                        .HasColumnName("ar_code");
 
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text")
@@ -1962,89 +1950,23 @@ namespace Persistense.Migrations
                         .HasColumnType("text")
                         .HasColumnName("created_program");
 
-                    b.Property<decimal?>("DiscountAmount")
-                        .HasColumnType("numeric")
-                        .HasColumnName("discount_amount");
+                    b.Property<int>("ProId")
+                        .HasColumnType("integer")
+                        .HasColumnName("pro_id");
 
-                    b.Property<decimal?>("DiscountRate")
-                        .HasColumnType("numeric")
-                        .HasColumnName("discount_rate");
-
-                    b.Property<string>("DiscountType")
+                    b.Property<string>("RevisionAction")
                         .HasColumnType("text")
-                        .HasColumnName("discount_type");
+                        .HasColumnName("revision_action");
 
-                    b.Property<DateTimeOffset?>("EndDate")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("end_date");
-
-                    b.Property<decimal?>("MinAmount")
-                        .HasColumnType("numeric")
-                        .HasColumnName("min_amount");
-
-                    b.Property<decimal?>("MinQty")
-                        .HasColumnType("numeric")
-                        .HasColumnName("min_qty");
-
-                    b.Property<string>("OuCode")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("ou_code");
-
-                    b.Property<string>("PreparedBy")
-                        .HasColumnType("text")
-                        .HasColumnName("prepared_by");
-
-                    b.Property<DateTimeOffset?>("PreparedDate")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("prepared_date");
-
-                    b.Property<string>("PromotionCode")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("promotion_code");
-
-                    b.Property<string>("PromotionName")
-                        .HasColumnType("text")
-                        .HasColumnName("promotion_name");
-
-                    b.Property<string>("PromotionStatus")
-                        .HasColumnType("text")
-                        .HasColumnName("promotion_status");
-
-                    b.Property<string>("PromotionType")
-                        .HasColumnType("text")
-                        .HasColumnName("promotion_type");
-
-                    b.Property<string>("RejectBy")
-                        .HasColumnType("text")
-                        .HasColumnName("reject_by");
-
-                    b.Property<DateTimeOffset?>("RejectDate")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("reject_date");
-
-                    b.Property<string>("RejectReason")
-                        .HasColumnType("text")
-                        .HasColumnName("reject_reason");
-
-                    b.Property<string>("RejectRemark")
-                        .HasColumnType("text")
-                        .HasColumnName("reject_remark");
-
-                    b.Property<string>("Remark")
-                        .HasColumnType("text")
-                        .HasColumnName("remark");
+                    b.Property<bool?>("RevisionFlag")
+                        .HasColumnType("boolean")
+                        .HasColumnName("revision_flag");
 
                     b.Property<uint?>("RowVersion")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
-
-                    b.Property<DateTimeOffset?>("StartDate")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("start_date");
 
                     b.Property<string>("UpdatedBy")
                         .HasColumnType("text")
@@ -2058,21 +1980,31 @@ namespace Persistense.Migrations
                         .HasColumnType("text")
                         .HasColumnName("updated_program");
 
-                    b.HasKey("PromotionId");
+                    b.HasKey("ProArId");
 
-                    b.HasAlternateKey("OuCode", "PromotionCode");
-
-                    b.ToTable("qo_promotion", "Back-End-Team");
+                    b.ToTable("qo_pro_ar", "qo");
                 });
 
-            modelBuilder.Entity("Domain.Entities.QO.QoPromotionDetail", b =>
+            modelBuilder.Entity("Domain.Entities.QO.QoProCond", b =>
                 {
-                    b.Property<long>("PromotionDetailId")
+                    b.Property<int>("ProCondId")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasColumnName("promotion_detail_id");
+                        .HasColumnType("integer")
+                        .HasColumnName("pro_cond_id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("PromotionDetailId"));
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ProCondId"));
+
+                    b.Property<decimal?>("BaseEvery")
+                        .HasColumnType("numeric")
+                        .HasColumnName("base_every");
+
+                    b.Property<int?>("BaseMulti")
+                        .HasColumnType("integer")
+                        .HasColumnName("base_multi");
+
+                    b.Property<string>("CondDescription")
+                        .HasColumnType("text")
+                        .HasColumnName("cond_description");
 
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text")
@@ -2086,53 +2018,33 @@ namespace Persistense.Migrations
                         .HasColumnType("text")
                         .HasColumnName("created_program");
 
-                    b.Property<decimal?>("DiscountAmount")
+                    b.Property<decimal?>("DiscAmt")
                         .HasColumnType("numeric")
-                        .HasColumnName("discount_amount");
+                        .HasColumnName("disc_amt");
 
-                    b.Property<decimal?>("DiscountRate")
-                        .HasColumnType("numeric")
-                        .HasColumnName("discount_rate");
+                    b.Property<int?>("DiscType")
+                        .HasColumnType("integer")
+                        .HasColumnName("disc_type");
 
-                    b.Property<string>("FreeItemCode")
-                        .HasColumnType("text")
-                        .HasColumnName("free_item_code");
-
-                    b.Property<string>("FreeItemName")
-                        .HasColumnType("text")
-                        .HasColumnName("free_item_name");
+                    b.Property<bool?>("FlagEvery")
+                        .HasColumnType("boolean")
+                        .HasColumnName("flag_every");
 
                     b.Property<decimal?>("FreeQty")
                         .HasColumnType("numeric")
                         .HasColumnName("free_qty");
 
-                    b.Property<string>("ItemCode")
-                        .HasColumnType("text")
-                        .HasColumnName("item_code");
-
-                    b.Property<string>("ItemName")
-                        .HasColumnType("text")
-                        .HasColumnName("item_name");
-
-                    b.Property<decimal?>("MaxQty")
+                    b.Property<decimal?>("FromQty")
                         .HasColumnType("numeric")
-                        .HasColumnName("max_qty");
+                        .HasColumnName("from_qty");
 
-                    b.Property<decimal?>("MinQty")
-                        .HasColumnType("numeric")
-                        .HasColumnName("min_qty");
+                    b.Property<int>("ProId")
+                        .HasColumnType("integer")
+                        .HasColumnName("pro_id");
 
-                    b.Property<string>("OuCode")
+                    b.Property<string>("RevisionAction")
                         .HasColumnType("text")
-                        .HasColumnName("ou_code");
-
-                    b.Property<long>("PromotionId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("promotion_id");
-
-                    b.Property<string>("Remark")
-                        .HasColumnType("text")
-                        .HasColumnName("remark");
+                        .HasColumnName("revision_action");
 
                     b.Property<uint?>("RowVersion")
                         .IsConcurrencyToken()
@@ -2140,13 +2052,9 @@ namespace Persistense.Migrations
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
 
-                    b.Property<int?>("SeqNo")
-                        .HasColumnType("integer")
-                        .HasColumnName("seq_no");
-
-                    b.Property<string>("UnitCode")
-                        .HasColumnType("text")
-                        .HasColumnName("unit_code");
+                    b.Property<decimal?>("ToQty")
+                        .HasColumnType("numeric")
+                        .HasColumnName("to_qty");
 
                     b.Property<string>("UpdatedBy")
                         .HasColumnType("text")
@@ -2160,11 +2068,342 @@ namespace Persistense.Migrations
                         .HasColumnType("text")
                         .HasColumnName("updated_program");
 
-                    b.HasKey("PromotionDetailId");
+                    b.HasKey("ProCondId");
 
-                    b.HasIndex("PromotionId");
+                    b.ToTable("qo_pro_cond", "qo");
+                });
 
-                    b.ToTable("qo_promotion_detail", "Back-End-Team");
+            modelBuilder.Entity("Domain.Entities.QO.QoProDetail", b =>
+                {
+                    b.Property<int>("ProDetId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("pro_det_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ProDetId"));
+
+                    b.Property<bool?>("Active")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<decimal?>("CifPrice")
+                        .HasColumnType("numeric")
+                        .HasColumnName("cif_price");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("created_date");
+
+                    b.Property<string>("CreatedProgram")
+                        .HasColumnType("text")
+                        .HasColumnName("created_program");
+
+                    b.Property<decimal?>("ExwPrice")
+                        .HasColumnType("numeric")
+                        .HasColumnName("exw_price");
+
+                    b.Property<decimal?>("FobPrice")
+                        .HasColumnType("numeric")
+                        .HasColumnName("fob_price");
+
+                    b.Property<int?>("FreeLinkSeq")
+                        .HasColumnType("integer")
+                        .HasColumnName("free_link_seq");
+
+                    b.Property<string>("InactiveBy")
+                        .HasColumnType("text")
+                        .HasColumnName("inactive_by");
+
+                    b.Property<DateTime?>("InactiveDate")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("inactive_date");
+
+                    b.Property<int?>("ItemId")
+                        .HasColumnType("integer")
+                        .HasColumnName("item_id");
+
+                    b.Property<bool?>("MainPack")
+                        .HasColumnType("boolean")
+                        .HasColumnName("main_pack");
+
+                    b.Property<decimal?>("MaxQty")
+                        .HasColumnType("numeric")
+                        .HasColumnName("max_qty");
+
+                    b.Property<int?>("PackSizeId")
+                        .HasColumnType("integer")
+                        .HasColumnName("pack_size_id");
+
+                    b.Property<int>("ProId")
+                        .HasColumnType("integer")
+                        .HasColumnName("pro_id");
+
+                    b.Property<int?>("ProItemType")
+                        .HasColumnType("integer")
+                        .HasColumnName("pro_item_type");
+
+                    b.Property<decimal?>("Qty")
+                        .HasColumnType("numeric")
+                        .HasColumnName("qty");
+
+                    b.Property<string>("RevisionAction")
+                        .HasColumnType("text")
+                        .HasColumnName("revision_action");
+
+                    b.Property<uint?>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("UmsCode")
+                        .HasColumnType("text")
+                        .HasColumnName("ums_code");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("updated_by");
+
+                    b.Property<DateTime?>("UpdatedDate")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("updated_date");
+
+                    b.Property<string>("UpdatedProgram")
+                        .HasColumnType("text")
+                        .HasColumnName("updated_program");
+
+                    b.HasKey("ProDetId");
+
+                    b.ToTable("qo_pro_detail", "qo");
+                });
+
+            modelBuilder.Entity("Domain.Entities.QO.QoProMaster", b =>
+                {
+                    b.Property<int>("ProId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("pro_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ProId"));
+
+                    b.Property<bool?>("AllFg")
+                        .HasColumnType("boolean")
+                        .HasColumnName("all_fg");
+
+                    b.Property<string>("ApproveBy")
+                        .HasColumnType("text")
+                        .HasColumnName("approve_by");
+
+                    b.Property<DateTime?>("ApproveDate")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("approve_date");
+
+                    b.Property<string>("BaseOn")
+                        .HasColumnType("text")
+                        .HasColumnName("base_on");
+
+                    b.Property<bool?>("CollectStatus")
+                        .HasColumnType("boolean")
+                        .HasColumnName("collect_status");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("created_date");
+
+                    b.Property<string>("CreatedProgram")
+                        .HasColumnType("text")
+                        .HasColumnName("created_program");
+
+                    b.Property<string>("CurrCode")
+                        .HasColumnType("text")
+                        .HasColumnName("curr_code");
+
+                    b.Property<int?>("CustomerCond")
+                        .HasColumnType("integer")
+                        .HasColumnName("customer_cond");
+
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("end_date");
+
+                    b.Property<bool?>("ExcceptProitem")
+                        .HasColumnType("boolean")
+                        .HasColumnName("exccept_proitem");
+
+                    b.Property<string>("ExpiredBy")
+                        .HasColumnType("text")
+                        .HasColumnName("expired_by");
+
+                    b.Property<DateTime?>("ExpiredDate")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("expired_date");
+
+                    b.Property<string>("ExpiredReason")
+                        .HasColumnType("text")
+                        .HasColumnName("expired_reason");
+
+                    b.Property<string>("ExpiredRemark")
+                        .HasColumnType("text")
+                        .HasColumnName("expired_remark");
+
+                    b.Property<bool?>("FreeLink")
+                        .HasColumnType("boolean")
+                        .HasColumnName("free_link");
+
+                    b.Property<bool?>("IsMaxRev")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_max_rev");
+
+                    b.Property<int?>("ItemCond")
+                        .HasColumnType("integer")
+                        .HasColumnName("item_cond");
+
+                    b.Property<decimal?>("MaxBuyAmt")
+                        .HasColumnType("numeric")
+                        .HasColumnName("max_buy_amt");
+
+                    b.Property<decimal?>("MaxProAmt")
+                        .HasColumnType("numeric")
+                        .HasColumnName("max_pro_amt");
+
+                    b.Property<decimal?>("MinBuyAmt")
+                        .HasColumnType("numeric")
+                        .HasColumnName("min_buy_amt");
+
+                    b.Property<string>("OuCode")
+                        .HasColumnType("text")
+                        .HasColumnName("ou_code");
+
+                    b.Property<string>("ProDescEn")
+                        .HasColumnType("text")
+                        .HasColumnName("pro_desc_en");
+
+                    b.Property<string>("ProDescTh")
+                        .HasColumnType("text")
+                        .HasColumnName("pro_desc_th");
+
+                    b.Property<string>("ProNo")
+                        .HasColumnType("text")
+                        .HasColumnName("pro_no");
+
+                    b.Property<int?>("ProRev")
+                        .HasColumnType("integer")
+                        .HasColumnName("pro_rev");
+
+                    b.Property<string>("ProTypeId")
+                        .HasColumnType("text")
+                        .HasColumnName("pro_type_id");
+
+                    b.Property<string>("Remark")
+                        .HasColumnType("text")
+                        .HasColumnName("remark");
+
+                    b.Property<uint?>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<DateTime?>("StartDate")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("start_date");
+
+                    b.Property<string>("Status")
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("updated_by");
+
+                    b.Property<DateTime?>("UpdatedDate")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("updated_date");
+
+                    b.Property<string>("UpdatedProgram")
+                        .HasColumnType("text")
+                        .HasColumnName("updated_program");
+
+                    b.HasKey("ProId");
+
+                    b.ToTable("qo_pro_master", "qo");
+                });
+
+            modelBuilder.Entity("Domain.Entities.QO.QoProType", b =>
+                {
+                    b.Property<string>("ProTypeId")
+                        .HasColumnType("text")
+                        .HasColumnName("pro_type_id");
+
+                    b.Property<bool?>("Active")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("created_date");
+
+                    b.Property<string>("CreatedProgram")
+                        .HasColumnType("text")
+                        .HasColumnName("created_program");
+
+                    b.Property<bool?>("CtrlMonth")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ctrl_month");
+
+                    b.Property<bool?>("CtrlYear")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ctrl_year");
+
+                    b.Property<int?>("LastRunNo")
+                        .HasColumnType("integer")
+                        .HasColumnName("last_run_no");
+
+                    b.Property<string>("Prefix")
+                        .HasColumnType("text")
+                        .HasColumnName("prefix");
+
+                    b.Property<string>("ProTypeName")
+                        .HasColumnType("text")
+                        .HasColumnName("pro_type_name");
+
+                    b.Property<uint?>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int?>("RunDigit")
+                        .HasColumnType("integer")
+                        .HasColumnName("run_digit");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("updated_by");
+
+                    b.Property<DateTime?>("UpdatedDate")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("updated_date");
+
+                    b.Property<string>("UpdatedProgram")
+                        .HasColumnType("text")
+                        .HasColumnName("updated_program");
+
+                    b.HasKey("ProTypeId");
+
+                    b.ToTable("qo_pro_type", "qo");
                 });
 
             modelBuilder.Entity("Domain.Entities.SU.ActivityLog", b =>
@@ -3298,17 +3537,6 @@ namespace Persistense.Migrations
                         .OnDelete(DeleteBehavior.Cascade);
                 });
 
-            modelBuilder.Entity("Domain.Entities.QO.QoPromotionDetail", b =>
-                {
-                    b.HasOne("Domain.Entities.QO.QoPromotion", "Promotion")
-                        .WithMany("Details")
-                        .HasForeignKey("PromotionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Promotion");
-                });
-
             modelBuilder.Entity("Domain.Entities.SU.ActivityLog", b =>
                 {
                     b.HasOne("Domain.Entities.SU.ActivityType", null)
@@ -3405,11 +3633,6 @@ namespace Persistense.Migrations
             modelBuilder.Entity("Domain.Entities.ET.SkillMatrixMasterDetail", b =>
                 {
                     b.Navigation("SkillMatrixMasterDetails");
-                });
-
-            modelBuilder.Entity("Domain.Entities.QO.QoPromotion", b =>
-                {
-                    b.Navigation("Details");
                 });
 
             modelBuilder.Entity("Domain.Entities.SU.ActivityType", b =>

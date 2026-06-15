@@ -1,0 +1,48 @@
+// Persistense/Configurations/QO/QoProMasterConfigurations.cs
+
+using Domain.Entities.QO;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Persistense.Configurations.QO
+{
+    public class QoProMasterConfigurations : BaseConfiguration<QoProMaster>
+    {
+        public override void Configure(EntityTypeBuilder<QoProMaster> builder)
+        {
+            base.Configure(builder);
+            builder.ToTable("qo_pro_master", "qo");
+            builder.HasKey(a => a.ProId);
+
+            builder.Property(a => a.ProId).HasColumnName("pro_id");
+            builder.Property(a => a.OuCode).HasColumnName("ou_code");
+            builder.Property(a => a.ProNo).HasColumnName("pro_no");
+            builder.Property(a => a.ProRev).HasColumnName("pro_rev");
+            builder.Property(a => a.IsMaxRev).HasColumnName("is_max_rev");
+            builder.Property(a => a.ProTypeId).HasColumnName("pro_type_id");
+            builder.Property(a => a.ProDescTh).HasColumnName("pro_desc_th");
+            builder.Property(a => a.ProDescEn).HasColumnName("pro_desc_en");
+            builder.Property(a => a.StartDate).HasColumnName("start_date");
+            builder.Property(a => a.EndDate).HasColumnName("end_date");
+            builder.Property(a => a.CurrCode).HasColumnName("curr_code");
+            builder.Property(a => a.BaseOn).HasColumnName("base_on");
+            builder.Property(a => a.AllFg).HasColumnName("all_fg");
+            builder.Property(a => a.CollectStatus).HasColumnName("collect_status");
+            builder.Property(a => a.ItemCond).HasColumnName("item_cond");
+            builder.Property(a => a.CustomerCond).HasColumnName("customer_cond");
+            builder.Property(a => a.MinBuyAmt).HasColumnName("min_buy_amt");
+            builder.Property(a => a.MaxBuyAmt).HasColumnName("max_buy_amt");
+            builder.Property(a => a.MaxProAmt).HasColumnName("max_pro_amt");
+            builder.Property(a => a.ExcceptProitem).HasColumnName("exccept_proitem");
+            builder.Property(a => a.FreeLink).HasColumnName("free_link");
+            builder.Property(a => a.Remark).HasColumnName("remark");
+            builder.Property(a => a.Status).HasColumnName("status");
+            builder.Property(a => a.ApproveBy).HasColumnName("approve_by");
+            builder.Property(a => a.ApproveDate).HasColumnName("approve_date");
+            builder.Property(a => a.ExpiredReason).HasColumnName("expired_reason");
+            builder.Property(a => a.ExpiredBy).HasColumnName("expired_by");
+            builder.Property(a => a.ExpiredDate).HasColumnName("expired_date");
+            builder.Property(a => a.ExpiredRemark).HasColumnName("expired_remark");
+        }
+    }
+}

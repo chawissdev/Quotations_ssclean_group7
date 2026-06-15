@@ -217,4 +217,14 @@ export class Qort09DetailComponent implements OnInit {
   back(): void {
     this.router.navigate(['qo/qort09']);
   }
+
+  openCustomerPopup(): void {
+  this.ms.warning('เปิด popup เลือกลูกค้า');
+}
+
+onFreeLinkChange(): void {
+  if (this.disableFreeLink) {
+    this.freeLinkFlag = false;
+  }
+}
 }

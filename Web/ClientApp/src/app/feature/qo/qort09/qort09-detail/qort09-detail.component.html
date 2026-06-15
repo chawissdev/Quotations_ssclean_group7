@@ -137,7 +137,7 @@
                 <!-- ตารางลูกค้า (ซ่อนถ้า customerCond = 0) -->
                 <div *ngIf="showCustomerTable">
                   <div class="flex justify-content-end mb-2" *ngIf="!isReadonly">
-                    <button icon="pi pi-search" severity="secondary" label="+ เลือก" (click)="ms.warning('เปิด popup เลือกลูกค้า')"></button>
+                    <button icon="pi pi-search" severity="secondary" label="+ เลือก" (click)="openCustomerPopup()"></button>
                     <button icon="pi pi-plus" severity="success" label="+ เพิ่ม" class="ml-2"></button>
                   </div>
                   <p-table [value]="visibleCustomers">
