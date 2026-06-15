@@ -14,10 +14,10 @@ namespace Application.Features.QORT05.Command
 {
     public class Save
     {
-        public class Command : ICommand<long>
+        public class Command : ICommand<Guid>
         {
-            // ถ้า PlId = 0 = สร้างใหม่, มีค่า = แก้ไข
-            public long PlId { get; set; }
+            // ถ้า PlId = Guid.Empty = สร้างใหม่, มีค่า = แก้ไข
+            public Guid PlId { get; set; }
             public string? PlType { get; set; }
             public string? PlNameTha { get; set; }
             public string? PlNameEng { get; set; }
@@ -34,17 +34,17 @@ namespace Application.Features.QORT05.Command
             public List<QoPriceArDTO> Customers { get; set; } = new();
         }
 
-        public class Handler : IRequestHandler<Command, long>
+        public class Handler : IRequestHandler<Command, Guid>
         {
             private readonly ICleanDbContext _context;
 
             public Handler(ICleanDbContext context) => _context = context;
 
-            public async Task<long> Handle(Command request, CancellationToken cancellationToken)
+            public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
                 QoPriceMaster master;
 
-                if (request.PlId == 0)
+                if (request.PlId == Guid.Empty)
                 {
                     // === CREATE ===
                     master = new QoPriceMaster
@@ -158,7 +158,7 @@ namespace Application.Features.QORT05.Command
                 }
             }
 
-            private async Task SaveItemsAsync(long plId, DateTimeOffset? startDate, DateTimeOffset? endDate,
+            private async Task SaveItemsAsync(Guid plId, DateTimeOffset? startDate, DateTimeOffset? endDate,
                 string status, List<QoPriceItemDTO> items, CancellationToken token)
             {
                 foreach (var item in items)
@@ -203,7 +203,7 @@ namespace Application.Features.QORT05.Command
                 }
             }
 
-            private async Task SaveCustomersAsync(long plId, List<QoPriceArDTO> customers, CancellationToken token)
+            private async Task SaveCustomersAsync(Guid plId, List<QoPriceArDTO> customers, CancellationToken token)
             {
                 foreach (var c in customers)
                 {

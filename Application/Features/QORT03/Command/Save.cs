@@ -1,3 +1,4 @@
+using System;
 // Application/Features/QORT03/Command/Save.cs
 // บันทึก/แก้ไขทะเบียนลูกค้า — รวม Create+Update ใน command เดียว
 // ตาม Status Flow: บันทึก -> N (Normal)
@@ -13,10 +14,10 @@ namespace Application.Features.QORT03.Command
 {
     public class Save
     {
-        public class Command : ICommand<long>
+        public class Command : ICommand<Guid>
         {
-            // ถ้า ArMasterId = 0 = สร้างใหม่, มีค่า = แก้ไข
-            public long ArMasterId { get; set; }
+            // ถ้า ArMasterId = Guid.Empty = สร้างใหม่, มีค่า = แก้ไข
+            public Guid ArMasterId { get; set; }
 
             // TAB ข้อมูลลูกค้า (ข้อมูลทั่วไป)
             public string? PrefixCode { get; set; }
@@ -78,17 +79,17 @@ namespace Application.Features.QORT03.Command
             public List<QoArInvoiceAddrDTO> InvoiceAddresses { get; set; } = new();
         }
 
-        public class Handler : IRequestHandler<Command, long>
+        public class Handler : IRequestHandler<Command, Guid>
         {
             private readonly ICleanDbContext _context;
 
             public Handler(ICleanDbContext context) => _context = context;
 
-            public async Task<long> Handle(Command request, CancellationToken cancellationToken)
+            public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
                 QoArMaster ar;
 
-                if (request.ArMasterId == 0)
+                if (request.ArMasterId == Guid.Empty)
                 {
                     // === CREATE ===
                     // ตรวจซ้ำชื่อ
@@ -196,7 +197,7 @@ namespace Application.Features.QORT03.Command
                 return newCode;
             }
 
-            private async Task SaveContactsAsync(long arMasterId, List<QoArContactDTO> contacts, int flag, CancellationToken token)
+            private async Task SaveContactsAsync(Guid arMasterId, List<QoArContactDTO> contacts, int flag, CancellationToken token)
             {
                 foreach (var c in contacts)
                 {
@@ -242,7 +243,7 @@ namespace Application.Features.QORT03.Command
                 }
             }
 
-            private async Task SaveCurrenciesAsync(long arMasterId, List<QoArCurrencyDTO> items, CancellationToken token)
+            private async Task SaveCurrenciesAsync(Guid arMasterId, List<QoArCurrencyDTO> items, CancellationToken token)
             {
                 foreach (var c in items)
                 {
@@ -260,7 +261,7 @@ namespace Application.Features.QORT03.Command
                 }
             }
 
-            private async Task SaveDeliveriesAsync(long arMasterId, List<QoArDeliveryDTO> items, CancellationToken token)
+            private async Task SaveDeliveriesAsync(Guid arMasterId, List<QoArDeliveryDTO> items, CancellationToken token)
             {
                 foreach (var d in items)
                 {
@@ -289,7 +290,7 @@ namespace Application.Features.QORT03.Command
                 }
             }
 
-            private async Task SaveInvoiceAddrsAsync(long arMasterId, List<QoArInvoiceAddrDTO> items, CancellationToken token)
+            private async Task SaveInvoiceAddrsAsync(Guid arMasterId, List<QoArInvoiceAddrDTO> items, CancellationToken token)
             {
                 foreach (var i in items)
                 {

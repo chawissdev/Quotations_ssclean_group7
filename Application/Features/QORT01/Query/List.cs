@@ -42,7 +42,7 @@ namespace Application.Features.QORT01.Query
                             orderby qo.PlNameTha
                             select new QOMasterDTO
                             {
-                                PLId = (int)qo.PlId,
+                                PLId = qo.PlId,
                                 PLTypeCode = qo.PlType == "W" ? PLType.W : PLType.R,
                                 PLTypeName = qo.PlType == "W" ? PLType.W.GetDescription() : PLType.R.GetDescription(),
                                 PLCode = qo.PlCode,

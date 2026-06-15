@@ -3,6 +3,7 @@ using Application.Features.QORT07.Command;
 using Application.Features.QORT07.Query;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -23,7 +24,7 @@ namespace Web.Controllers.QO
 
         [AllowAnonymous]
         [HttpPost("save")]
-        public async Task<ActionResult<long>> Save([FromBody] CreateRevision.Command command)
+        public async Task<ActionResult<Guid>> Save([FromBody] CreateRevision.Command command)
             => Ok(await Mediator.Send(command));
 
         [AllowAnonymous]

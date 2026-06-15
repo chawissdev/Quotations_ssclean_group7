@@ -15,7 +15,7 @@ namespace Application.Features.QORT05.Query
     {
         public class Query : IRequest<QoPriceDetailHeaderDTO>
         {
-            public long PlId { get; set; }
+            public Guid PlId { get; set; }
         }
 
         public class Handler : IRequestHandler<Query, QoPriceDetailHeaderDTO>

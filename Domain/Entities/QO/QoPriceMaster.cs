@@ -4,7 +4,7 @@ namespace Domain.Entities.QO
 {
     public class QoPriceMaster : EntityBase
     {
-        public long PlId { get; set; }
+        public Guid PlId { get; set; }
         public string OuCode { get; set; }
         public string PlCode { get; set; }
         public string? PlNameTha { get; set; }

@@ -20,7 +20,7 @@ namespace Application.Features.QORT01.Query
     {
         public class Query : IRequest<DetailDTO>
         {
-            public int PLId { get; set; }
+            public Guid PLId { get; set; }
         }
 
         public class Handler : IRequestHandler<Query, DetailDTO>
@@ -39,7 +39,7 @@ namespace Application.Features.QORT01.Query
                                     where qo.OuCode == "1001" && qo.PlId == request.PLId
                                     select new DetailDTO
                                     {
-                                        PLId = (int)qo.PlId,
+                                        PLId = qo.PlId,
                                         PLTypeCode = qo.PlType == "S" ? PLType.W : PLType.R,
                                         PLTypeName = qo.PlType == "S" ? PLType.W.GetDescription() : PLType.R.GetDescription(),
                                         PLCode = qo.PlCode,
@@ -61,7 +61,7 @@ namespace Application.Features.QORT01.Query
                                          where item.OuCode == "1001" && item.PlId == request.PLId
                                          select new DetailGoodsServiceDTO
                                          {
-                                             PLDetId = (int)item.PlDetailId,
+                                             PLDetId = item.PlDetailId,
                                              EditTypeCode = item.RevisionFlag == "E" ? EditType.PriceChange : EditType.Unchange,
                                              EditTypeName = item.RevisionFlag == "E" ? EditType.PriceChange.GetDescription() : EditType.Unchange.GetDescription(),
                                              ItemId = item.ItemId,

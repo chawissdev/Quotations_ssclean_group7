@@ -5,7 +5,7 @@ namespace Application.Features.QORT05.DTO
 {
     public class QoPriceListDTO
     {
-        public long PlId { get; set; }
+        public Guid PlId { get; set; }
         public string PlCode { get; set; }
         public int RevNo { get; set; }
         public string? PlType { get; set; }
@@ -25,7 +25,7 @@ namespace Application.Features.QORT05.DTO
 
     public class QoPriceDetailHeaderDTO
     {
-        public long PlId { get; set; }
+        public Guid PlId { get; set; }
         public string? PlCode { get; set; }
         public int RevNo { get; set; }
         public string? PlType { get; set; }
@@ -52,7 +52,7 @@ namespace Application.Features.QORT05.DTO
 
     public class QoPriceItemDTO
     {
-        public long PlDetailId { get; set; }
+        public Guid PlDetailId { get; set; }
         public long ItemId { get; set; }
         public string? ItemCode { get; set; }
         public string? ItemName { get; set; }
@@ -70,7 +70,7 @@ namespace Application.Features.QORT05.DTO
 
     public class QoPriceArDTO
     {
-        public long PlArId { get; set; }
+        public Guid PlArId { get; set; }
         public string? ArCode { get; set; }
         public string? ArName { get; set; }
         public string? RevisionFlag { get; set; }

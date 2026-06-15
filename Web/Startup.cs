@@ -51,6 +51,8 @@ public class Startup
             options.UseDateOnlyTimeOnlyStringConverters();
             options.JsonSerializerOptions.Converters.Add(new DateTimeConverter());
             options.JsonSerializerOptions.Converters.Add(new TimeSpanConverter());
+            options.JsonSerializerOptions.Converters.Add(new FlexibleGuidConverter());
+            options.JsonSerializerOptions.Converters.Add(new FlexibleNullableGuidConverter());
             options.JsonSerializerOptions.DictionaryKeyPolicy = JsonNamingPolicy.CamelCase;
             options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
         });

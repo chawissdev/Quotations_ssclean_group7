@@ -19,14 +19,14 @@ export class Qort06Service {
     this.http.post<QoPriceListDTO[]>('qort06/list', query);
 
   approve = (plIds: number[], forceEarlyStart = false, forceOverlap = false): Observable<string> =>
-    this.http.post<string>('qort06/approve', { plIds, forceEarlyStart, forceOverlap });
+    this.http.post('qort06/approve', { plIds, forceEarlyStart, forceOverlap }, { responseType: 'text' });
 
   reject = (plIds: number[]): Observable<string> =>
-    this.http.post<string>('qort06/reject', { plIds });
+    this.http.post('qort06/reject', { plIds }, { responseType: 'text' });
 
   revokeApprove = (plIds: number[]): Observable<string> =>
-    this.http.post<string>('qort06/revoke-approve', { plIds });
+    this.http.post('qort06/revoke-approve', { plIds }, { responseType: 'text' });
 
   cancel = (plIds: number[], note: string): Observable<string> =>
-    this.http.post<string>('qort06/cancel', { plIds, note });
+    this.http.post('qort06/cancel', { plIds, note }, { responseType: 'text' });
 }
