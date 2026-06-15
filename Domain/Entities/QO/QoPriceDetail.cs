@@ -19,5 +19,7 @@ namespace Domain.Entities.QO
         public string? ApproveBy { get; set; }
         public DateTimeOffset? ApproveDate { get; set; }
         public string? OuCode { get; set; }
+        public string? ConfirmBy { get; set; }
+        public DateTimeOffset? ConfirmDate { get; set; }
     }
 }
