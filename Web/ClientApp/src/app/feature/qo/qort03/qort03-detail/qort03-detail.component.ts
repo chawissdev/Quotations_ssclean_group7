@@ -42,26 +42,26 @@ export class Qort03DetailComponent implements OnInit {
       this.mode = mode ?? 'edit';
 
       if (this.ar.deliveries.length === 0)
-        this.ar.deliveries.push({ arDeliveryId: 0, isDefault: true, rowState: RowState.Add });
+        this.ar.deliveries.push({ arDeliveryId: '', isDefault: true, rowState: RowState.Add });
       if (this.ar.invoiceAddresses.length === 0)
-        this.ar.invoiceAddresses.push({ arInvoiceAddrId: 0, isDefault: true, rowState: RowState.Add });
+        this.ar.invoiceAddresses.push({ arInvoiceAddrId: '', isDefault: true, rowState: RowState.Add });
     });
   }
 
   private newArDetail(): QoArDetailDTO {
     return {
-      arMasterId: 0,
+      arMasterId: '',
       arCode: '',
       contacts: [],
       emergencyContacts: [],
       currencies: [],
-      deliveries: [{ arDeliveryId: 0, isDefault: true, rowState: RowState.Add }],
-      invoiceAddresses: [{ arInvoiceAddrId: 0, isDefault: true, rowState: RowState.Add }],
+      deliveries: [{ arDeliveryId: '', isDefault: true, rowState: RowState.Add }],
+      invoiceAddresses: [{ arInvoiceAddrId: '', isDefault: true, rowState: RowState.Add }],
       active: true,
     };
   }
 
-  get isExisting() { return this.ar.arMasterId !== 0; }
+  get isExisting() { return !!this.ar.arMasterId; }
   get isApproveMode() { return this.mode === 'approve'; }
   get canEdit() { return !this.isApproveMode && this.ar.arStatus !== 'A'; }
   get canSubmit() { return this.canEdit && (this.ar.arStatus === 'N' || this.ar.arStatus === 'R'); }
@@ -148,13 +148,13 @@ export class Qort03DetailComponent implements OnInit {
 
   addContact(flag: number): void {
     const list = flag === 1 ? this.ar.contacts : this.ar.emergencyContacts;
-    list.push({ arContactId: 0, contactFlag: flag, isDefault: false, rowState: RowState.Add });
+    list.push({ arContactId: '', contactFlag: flag, isDefault: false, rowState: RowState.Add });
     this.isDirty = true;
   }
 
   removeContact(item: QoArContactDTO, flag: number): void {
     const list = flag === 1 ? this.ar.contacts : this.ar.emergencyContacts;
-    if (item.arContactId === 0) {
+    if (!item.arContactId) {
       const idx = list.indexOf(item);
       list.splice(idx, 1);
     } else {
@@ -164,34 +164,34 @@ export class Qort03DetailComponent implements OnInit {
   }
 
   addCurrency(): void {
-    this.ar.currencies.push({ arCurrencyId: 0, isDefault: false, rowState: RowState.Add });
+    this.ar.currencies.push({ arCurrencyId: '', isDefault: false, rowState: RowState.Add });
     this.isDirty = true;
   }
 
   removeCurrency(item: QoArCurrencyDTO): void {
-    if (item.arCurrencyId === 0) this.ar.currencies.splice(this.ar.currencies.indexOf(item), 1);
+    if (!item.arCurrencyId) this.ar.currencies.splice(this.ar.currencies.indexOf(item), 1);
     else item.rowState = RowState.Delete;
     this.isDirty = true;
   }
 
   addDelivery(): void {
-    this.ar.deliveries.push({ arDeliveryId: 0, isDefault: false, rowState: RowState.Add });
+    this.ar.deliveries.push({ arDeliveryId: '', isDefault: false, rowState: RowState.Add });
     this.isDirty = true;
   }
 
   removeDelivery(item: QoArDeliveryDTO): void {
-    if (item.arDeliveryId === 0) this.ar.deliveries.splice(this.ar.deliveries.indexOf(item), 1);
+    if (!item.arDeliveryId) this.ar.deliveries.splice(this.ar.deliveries.indexOf(item), 1);
     else item.rowState = RowState.Delete;
     this.isDirty = true;
   }
 
   addInvoiceAddress(): void {
-    this.ar.invoiceAddresses.push({ arInvoiceAddrId: 0, isDefault: false, rowState: RowState.Add });
+    this.ar.invoiceAddresses.push({ arInvoiceAddrId: '', isDefault: false, rowState: RowState.Add });
     this.isDirty = true;
   }
 
   removeInvoiceAddress(item: QoArInvoiceAddrDTO): void {
-    if (item.arInvoiceAddrId === 0) this.ar.invoiceAddresses.splice(this.ar.invoiceAddresses.indexOf(item), 1);
+    if (!item.arInvoiceAddrId) this.ar.invoiceAddresses.splice(this.ar.invoiceAddresses.indexOf(item), 1);
     else item.rowState = RowState.Delete;
     this.isDirty = true;
   }

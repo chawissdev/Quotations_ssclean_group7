@@ -6,7 +6,7 @@ import { RowState } from '@app/shared/types/data.types';
 export type ArStatus = 'N' | 'S' | 'W' | 'A' | 'R';
 
 export interface QoArListDTO {
-  arMasterId: number;
+  arMasterId: string;
   arCode: string;
   arNameTha?: string;
   arNameEng?: string;
@@ -29,7 +29,7 @@ export interface QoArListDTO {
 }
 
 export interface QoArDetailDTO {
-  arMasterId: number;
+  arMasterId: string;
   arCode: string;
   prefixCode?: string;
   arNameTha?: string;
@@ -96,7 +96,7 @@ export interface QoArDetailDTO {
 }
 
 export interface QoArContactDTO {
-  arContactId: number;
+  arContactId: string;
   contactName?: string;
   position?: string;
   phoneNo?: string;
@@ -110,7 +110,7 @@ export interface QoArContactDTO {
 }
 
 export interface QoArCurrencyDTO {
-  arCurrencyId: number;
+  arCurrencyId: string;
   currCode?: string;
   currencyName?: string;
   isDefault?: boolean;
@@ -118,7 +118,7 @@ export interface QoArCurrencyDTO {
 }
 
 export interface QoArDeliveryDTO {
-  arDeliveryId: number;
+  arDeliveryId: string;
   contactName?: string;
   isDefault?: boolean;
   addNumber?: string; addMoo?: string; addBuilding?: string;
@@ -130,7 +130,7 @@ export interface QoArDeliveryDTO {
 }
 
 export interface QoArInvoiceAddrDTO {
-  arInvoiceAddrId: number;
+  arInvoiceAddrId: string;
   contactName?: string;
   isDefault?: boolean;
   addNumber?: string; addMoo?: string; addBuilding?: string;

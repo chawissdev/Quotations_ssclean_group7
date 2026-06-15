@@ -8,7 +8,7 @@ namespace Domain.Entities.DB
 {
     public class QoSetup: EntityBase
     {
-        public int DataId { get; set; }
+        public Guid DataId { get; set; }
         public string OuCode { get; set; }
         public string PlType { get; set; }
         public bool Active { get; set; }

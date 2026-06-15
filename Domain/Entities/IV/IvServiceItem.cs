@@ -14,7 +14,7 @@ namespace Domain.Entities.DB
         public string? ItemName { get; set; }
         public string? ItemNameEng { get; set; }
         public string? ProductType { get; set; }
-        public string Active { get; set; }
+        public bool Active { get; set; }   // DB: boolean (ตาม requirement)
     }
 
 }

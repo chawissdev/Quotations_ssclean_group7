@@ -18,7 +18,7 @@ namespace Application.Features.QORT01.Query
     {
         public class Query : IRequest<DetailDTO>
         {
-            public int PLId { get; set; }
+            public Guid PLId { get; set; }
         }
 
         public class Handler : IRequestHandler<Query, DetailDTO>

@@ -12,9 +12,11 @@ public class QoArCurrencyConfigurations : BaseConfiguration<QoArCurrency>
         builder.ToTable("qo_ar_currency", "qo");
         builder.HasKey(e => e.ArCurrencyId);
 
-        builder.Property(e => e.ArCurrencyId).HasColumnName("ar_currency_id").HasColumnType("bigint").ValueGeneratedOnAdd();
+        builder.Property(e => e.ArCurrencyId).HasColumnName("ar_currency_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
         builder.Property(e => e.OuCode).HasColumnName("ou_code");
         builder.Property(e => e.Seq).HasColumnName("seq");
+        builder.Property(e => e.ArMasterId).HasColumnName("ar_master_id");
+        builder.HasOne<QoArMaster>().WithMany().HasForeignKey(e => e.ArMasterId);
         builder.Property(e => e.ArCode).HasColumnName("ar_code");
         builder.Property(e => e.CurrCode).HasColumnName("curr_code");
         builder.Property(e => e.IsDefault).HasColumnName("is_default");
