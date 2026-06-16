@@ -14,7 +14,7 @@ namespace Application.Features.QORT01.Command
 {
     public class Create
     {
-        public class Command : IRequest<int>
+        public class Command : IRequest<Guid>
         {
             public string PLTypeCode { get; set; }
             public string PLCode { get; set; }
@@ -30,7 +30,7 @@ namespace Application.Features.QORT01.Command
         }
 
 
-        public class Handler : IRequestHandler<Command, int>
+        public class Handler : IRequestHandler<Command, Guid>
         {
             private readonly ICleanDbContext _context;
             public Handler(ICleanDbContext context)
@@ -38,7 +38,7 @@ namespace Application.Features.QORT01.Command
                 _context = context;
             }
 
-            public async Task<int> Handle(Command request, CancellationToken cancellationToken)
+            public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
 
                 var duplicateName = _context.Set<QoPriceMaster>().Where(x => x.PlNameTha == request.PLNameTH).FirstOrDefault();

@@ -9,7 +9,7 @@ namespace Application.Features.QORT01.DTO
 {
     public class DetailDTO
     {
-        public int PLId { get; set; } //key qo master
+        public Guid PLId { get; set; } //key qo master
         public PLType? PLTypeCode { get; set; } //รหัส ประเภทแฟ้มราคา ชุดราคา
         public string? PLTypeName { get; set; } //ประเภทแฟ้มราคา ชุดราคา
         public string? PLCode { get; set; } //รหัส แฟ้ม
@@ -25,7 +25,7 @@ namespace Application.Features.QORT01.DTO
 
     public class DetailGoodsServiceDTO
     {
-        public int PLDetId { get; set; }
+        public Guid PLDetId { get; set; }
         public EditType? EditTypeCode { get; set; }
         public string? EditTypeName { get; set; } //การแก้ไข
 
@@ -39,9 +39,9 @@ namespace Application.Features.QORT01.DTO
     }
     public class QoPriceDetailDTO
     {
-        public int PlDetId { get; set; }
+        public Guid PlDetId { get; set; }
         public string OuCode { get; set; }
-        public decimal PlId { get; set; }
+        public Guid PlId { get; set; }
         public decimal ItemId { get; set; }
         public decimal UnitId { get; set; }
         public string? ProductType { get; set; }

@@ -14,9 +14,9 @@ namespace Application.Features.QORT01.Command
 {
     public class Update
     {
-        public class Command : IRequest<int>
+        public class Command : IRequest<Guid>
         {
-            public int PLId { get; set; }
+            public Guid PLId { get; set; }
             public string PLTypeCode { get; set; }
             public string PLCode { get; set; }
             public string PLNameTH { get; set; }
@@ -28,7 +28,7 @@ namespace Application.Features.QORT01.Command
             public List<QoPriceDetailDTO> DetailItems { get; set; } = new();
         }
 
-        public class Handler : IRequestHandler<Command, int>
+        public class Handler : IRequestHandler<Command, Guid>
         {
             private readonly ICleanDbContext _context;
             public Handler(ICleanDbContext context)
@@ -36,7 +36,7 @@ namespace Application.Features.QORT01.Command
                 _context = context;
             }
             
-            public async Task<int> Handle(Command request, CancellationToken cancellationToken)
+            public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             { 
               var master = _context.Set<QoPriceMaster>()
                     .FirstOrDefault(x => x.PlId == request.PLId);

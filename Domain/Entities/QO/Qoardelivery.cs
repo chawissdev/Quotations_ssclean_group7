@@ -4,7 +4,8 @@ namespace Domain.Entities.QO
 {
     public class QoArDelivery : EntityBase
     {
-        public long ArDeliveryId { get; set; }
+        public Guid ArDeliveryId { get; set; }
+        public Guid ArMasterId { get; set; }
         public string OuCode { get; set; }
         public string ArCode { get; set; }
         public decimal? DeliverySeq { get; set; }

@@ -1,5 +1,6 @@
 // Web/Controllers/QO/Qort03Controller.cs
 
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Application.Features.QORT03.Command;
@@ -29,7 +30,7 @@ namespace Web.Controllers.QO
 
         [AllowAnonymous]
         [HttpPost("save")]
-        public async Task<ActionResult<long>> Save([FromBody] Save.Command command)
+        public async Task<ActionResult<Guid>> Save([FromBody] Save.Command command)
             => Ok(await Mediator.Send(command));
 
         [AllowAnonymous]

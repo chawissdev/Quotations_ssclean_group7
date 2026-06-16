@@ -46,7 +46,7 @@ export class Qort03Component implements OnInit {
 
   openDetail(ar?: QoArListDTO): void {
     this.router.navigate(['qo/qort03/detail'], {
-      state: { arMasterId: ar?.arMasterId ?? 0 }
+      state: { arMasterId: ar?.arMasterId ?? '' }
     });
   }
 

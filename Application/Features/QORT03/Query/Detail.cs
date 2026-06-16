@@ -1,3 +1,4 @@
+using System;
 using Application.Features.QORT03.DTO;
 using Application.Interfaces;
 using Domain.Entities.QO;
@@ -10,7 +11,7 @@ namespace Application.Features.QORT03.Query
     {
         public class Query : IRequest<QoArDetailDTO>
         {
-            public long ArMasterId { get; set; }
+            public Guid ArMasterId { get; set; }
         }
 
         public class Handler : IRequestHandler<Query, QoArDetailDTO>
@@ -87,7 +88,7 @@ namespace Application.Features.QORT03.Query
 
                 ar.Contacts = await _context.Set<QoArContact>()
                     .AsNoTracking()
-                    .Where(x => x.ArCode == ar.ArCode && x.ContactFlag == 1)
+                    .Where(x => x.ArMasterId == ar.ArMasterId && x.ContactFlag == 1)
                     .Select(x => new QoArContactDTO
                     {
                         ArContactId = x.ArContactId,
@@ -104,7 +105,7 @@ namespace Application.Features.QORT03.Query
 
                 ar.EmergencyContacts = await _context.Set<QoArContact>()
                     .AsNoTracking()
-                    .Where(x => x.ArCode == ar.ArCode && x.ContactFlag == 2)
+                    .Where(x => x.ArMasterId == ar.ArMasterId && x.ContactFlag == 2)
                     .Select(x => new QoArContactDTO
                     {
                         ArContactId = x.ArContactId,
@@ -121,7 +122,7 @@ namespace Application.Features.QORT03.Query
 
                 ar.Currencies = await _context.Set<QoArCurrency>()
                     .AsNoTracking()
-                    .Where(x => x.ArCode == ar.ArCode)
+                    .Where(x => x.ArMasterId == ar.ArMasterId)
                     .Select(x => new QoArCurrencyDTO
                     {
                         ArCurrencyId = x.ArCurrencyId,
@@ -131,7 +132,7 @@ namespace Application.Features.QORT03.Query
 
                 ar.Deliveries = await _context.Set<QoArDelivery>()
                     .AsNoTracking()
-                    .Where(x => x.ArCode == ar.ArCode)
+                    .Where(x => x.ArMasterId == ar.ArMasterId)
                     .Select(x => new QoArDeliveryDTO
                     {
                         ArDeliveryId = x.ArDeliveryId,
@@ -156,7 +157,7 @@ namespace Application.Features.QORT03.Query
 
                 ar.InvoiceAddresses = await _context.Set<QoArInvoiceAddr>()
                     .AsNoTracking()
-                    .Where(x => x.ArCode == ar.ArCode)
+                    .Where(x => x.ArMasterId == ar.ArMasterId)
                     .Select(x => new QoArInvoiceAddrDTO
                     {
                         ArInvoiceAddrId = x.ArInvoiceAddrId,

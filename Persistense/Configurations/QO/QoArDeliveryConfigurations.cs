@@ -12,8 +12,10 @@ public class QoArDeliveryConfigurations : BaseConfiguration<QoArDelivery>
         builder.ToTable("qo_ar_delivery", "qo");
         builder.HasKey(e => e.ArDeliveryId);
 
-        builder.Property(e => e.ArDeliveryId).HasColumnName("ar_delivery_id").HasColumnType("bigint").ValueGeneratedOnAdd();
+        builder.Property(e => e.ArDeliveryId).HasColumnName("ar_delivery_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
         builder.Property(e => e.OuCode).HasColumnName("ou_code");
+        builder.Property(e => e.ArMasterId).HasColumnName("ar_master_id");
+        builder.HasOne<QoArMaster>().WithMany().HasForeignKey(e => e.ArMasterId);
         builder.Property(e => e.ArCode).HasColumnName("ar_code");
         builder.Property(e => e.DeliverySeq).HasColumnName("delivery_seq");
         builder.Property(e => e.ContactName).HasColumnName("contact_name");

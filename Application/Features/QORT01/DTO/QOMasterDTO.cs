@@ -9,7 +9,7 @@ namespace Application.Features.QORT01.DTO
 {
     public class QOMasterDTO
     {
-        public int PLId { get; set; } //key
+        public Guid PLId { get; set; } //key
         public PLType? PLTypeCode { get; set; } //รหัส ประเภทแฟ้มราคา ชุดราคา
         public string? PLTypeName { get; set; } //ประเภทแฟ้มราคา ชุดราคา
         public string? PLCode { get; set; } //รหัส แฟ้ม
