@@ -1,4 +1,4 @@
-﻿using Domain.Entities.DB;
+﻿using Domain.Entities.IN;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using System;
@@ -18,7 +18,7 @@ namespace Persistense.Configurations.IN
 
             builder.HasKey(a => a.ItemId);
 
-            // DB rename active -> item_status ตาม requirement (คอลัมน์อื่นตรง convention snake_case)
+            // DB rename: active -> item_status (ตาม requirement) ผูก property เดิมไว้
             builder.Property(a => a.Active).HasColumnName("item_status");
         }
     }

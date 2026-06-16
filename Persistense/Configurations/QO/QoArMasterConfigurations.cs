@@ -1,7 +1,3 @@
-// Persistense/Configurations/QO/QoArMasterConfigurations.cs
-// EF Core mapping สำหรับ qo_ar_master
-// schema "qo" ตาม DB จริง (CREATE_QO_DB.sql)
-
 using Domain.Entities.QO;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -14,14 +10,6 @@ namespace Persistense.Configurations.QO
         {
             base.Configure(builder);
             builder.ToTable("qo_ar_master", "qo");
-
-            // audit ของ qo_* ใช้ชื่อย่อตาม requirement (cr_by/cr_date/prog_id/upd_by/upd_date/upd_prog_id)
-            builder.Property(a => a.CreatedBy).HasColumnName("cr_by");
-            builder.Property(a => a.CreatedDate).HasColumnName("cr_date");
-            builder.Property(a => a.CreatedProgram).HasColumnName("prog_id");
-            builder.Property(a => a.UpdatedBy).HasColumnName("upd_by");
-            builder.Property(a => a.UpdatedDate).HasColumnName("upd_date");
-            builder.Property(a => a.UpdatedProgram).HasColumnName("upd_prog_id");
             builder.HasKey(a => a.ArMasterId);
             builder.HasAlternateKey(a => new { a.OuCode, a.ArCode });
 
@@ -91,6 +79,12 @@ namespace Persistense.Configurations.QO
             builder.Property(a => a.RejectRemark).HasColumnName("reject_remark");
             builder.Property(a => a.ArRemark).HasColumnName("ar_remark");
             builder.Property(a => a.Active).HasColumnName("active");
+            builder.Property(a => a.CreatedBy).HasColumnName("cr_by");
+            builder.Property(a => a.CreatedDate).HasColumnName("cr_date");
+            builder.Property(a => a.CreatedProgram).HasColumnName("prog_id");
+            builder.Property(a => a.UpdatedBy).HasColumnName("upd_by");
+            builder.Property(a => a.UpdatedDate).HasColumnName("upd_date");
+            builder.Property(a => a.UpdatedProgram).HasColumnName("upd_prog_id");
         }
     }
 }

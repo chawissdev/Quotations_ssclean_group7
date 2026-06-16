@@ -1,6 +1,4 @@
 using System;
-// Domain/Entities/QO/QoArInvoiceAddr.cs
-// table: qo_ar_invoice_addr — ที่อยู่ออกใบกำกับ
 
 namespace Domain.Entities.QO
 {
@@ -9,6 +7,8 @@ namespace Domain.Entities.QO
         public Guid ArInvoiceAddrId { get; set; }
         public Guid ArMasterId { get; set; }
         public string OuCode { get; set; }
+        public string ArCode { get; set; }
+        public decimal? AddrSeq { get; set; }
         public string? ContactName { get; set; }
         public bool? IsDefault { get; set; }
         public string? AddNumber { get; set; }

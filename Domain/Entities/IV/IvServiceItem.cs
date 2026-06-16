@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Domain.Entities.DB
+namespace Domain.Entities.IV
 {
     // table: iv.iv_service_item — DB ปรับตาม requirement แล้ว (ALTER_QO_DB_to_requirement.sql)
     public class IvServiceItem: EntityBase
@@ -15,6 +15,6 @@ namespace Domain.Entities.DB
         public string? ItemName { get; set; }        // DB: item_name_tha — map ใน config
         public string? ItemNameEng { get; set; }
         public string? ProductType { get; set; }
-        public string? Active { get; set; }          // DB: active varchar(1) DEFAULT 'Y' (ไม่ใช่ boolean)
+        public bool Active { get; set; }   // DB: boolean (ตาม requirement)
     }
 }

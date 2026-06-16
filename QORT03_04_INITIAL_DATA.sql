@@ -9,7 +9,7 @@
 -- 1. CREATE TABLES
 -- ------------------------------------------------------------
 
-CREATE TABLE IF NOT EXISTS "Back-End-Team".qo_ar_master (
+CREATE TABLE IF NOT EXISTS public.qo_ar_master (
     ar_master_id    bigserial           PRIMARY KEY,
     ou_code         varchar(20)         NOT NULL,
     ar_code         varchar(20)         NOT NULL,
@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS "Back-End-Team".qo_ar_master (
     billing_method  varchar(10),
     billing         varchar(20),
     billing_ou_code varchar(20),
+    emp_id          varchar(20),
     sales_prepared_by   varchar(100),
     sales_prepared_date timestamptz,
     sales_approved_by   varchar(100),
@@ -82,13 +83,12 @@ CREATE TABLE IF NOT EXISTS "Back-End-Team".qo_ar_master (
     updated_by      varchar(100),
     updated_date    timestamptz,
     updated_program varchar(100),
-    xmin            xid,
     UNIQUE (ou_code, ar_code)
 );
 
-CREATE TABLE IF NOT EXISTS "Back-End-Team".qo_ar_contact (
+CREATE TABLE IF NOT EXISTS public.qo_ar_contact (
     ar_contact_id   bigserial           PRIMARY KEY,
-    ar_master_id    bigint              NOT NULL REFERENCES "Back-End-Team".qo_ar_master(ar_master_id),
+    ar_master_id    bigint              NOT NULL REFERENCES public.qo_ar_master(ar_master_id),
     ou_code         varchar(20)         NOT NULL,
     contact_name    varchar(200),
     position        varchar(100),
@@ -104,13 +104,12 @@ CREATE TABLE IF NOT EXISTS "Back-End-Team".qo_ar_contact (
     created_program varchar(100),
     updated_by      varchar(100),
     updated_date    timestamptz,
-    updated_program varchar(100),
-    xmin            xid
+    updated_program varchar(100)
 );
 
-CREATE TABLE IF NOT EXISTS "Back-End-Team".qo_ar_currency (
+CREATE TABLE IF NOT EXISTS public.qo_ar_currency (
     ar_currency_id  bigserial           PRIMARY KEY,
-    ar_master_id    bigint              NOT NULL REFERENCES "Back-End-Team".qo_ar_master(ar_master_id),
+    ar_master_id    bigint              NOT NULL REFERENCES public.qo_ar_master(ar_master_id),
     ou_code         varchar(20)         NOT NULL,
     curr_code       varchar(10),
     is_default      boolean             DEFAULT false,
@@ -119,13 +118,12 @@ CREATE TABLE IF NOT EXISTS "Back-End-Team".qo_ar_currency (
     created_program varchar(100),
     updated_by      varchar(100),
     updated_date    timestamptz,
-    updated_program varchar(100),
-    xmin            xid
+    updated_program varchar(100)
 );
 
-CREATE TABLE IF NOT EXISTS "Back-End-Team".qo_ar_delivery (
+CREATE TABLE IF NOT EXISTS public.qo_ar_delivery (
     ar_delivery_id  bigserial           PRIMARY KEY,
-    ar_master_id    bigint              NOT NULL REFERENCES "Back-End-Team".qo_ar_master(ar_master_id),
+    ar_master_id    bigint              NOT NULL REFERENCES public.qo_ar_master(ar_master_id),
     ou_code         varchar(20)         NOT NULL,
     contact_name    varchar(200),
     is_default      boolean             DEFAULT false,
@@ -149,13 +147,12 @@ CREATE TABLE IF NOT EXISTS "Back-End-Team".qo_ar_delivery (
     created_program varchar(100),
     updated_by      varchar(100),
     updated_date    timestamptz,
-    updated_program varchar(100),
-    xmin            xid
+    updated_program varchar(100)
 );
 
-CREATE TABLE IF NOT EXISTS "Back-End-Team".qo_ar_invoice_addr (
+CREATE TABLE IF NOT EXISTS public.qo_ar_invoice_addr (
     ar_invoice_addr_id  bigserial       PRIMARY KEY,
-    ar_master_id        bigint          NOT NULL REFERENCES "Back-End-Team".qo_ar_master(ar_master_id),
+    ar_master_id        bigint          NOT NULL REFERENCES public.qo_ar_master(ar_master_id),
     ou_code             varchar(20)     NOT NULL,
     contact_name        varchar(200),
     is_default          boolean         DEFAULT false,
@@ -177,8 +174,7 @@ CREATE TABLE IF NOT EXISTS "Back-End-Team".qo_ar_invoice_addr (
     created_program     varchar(100),
     updated_by          varchar(100),
     updated_date        timestamptz,
-    updated_program     varchar(100),
-    xmin                xid
+    updated_program     varchar(100)
 );
 
 -- ------------------------------------------------------------
@@ -190,6 +186,16 @@ CREATE TABLE IF NOT EXISTS "Back-End-Team".qo_ar_invoice_addr (
 INSERT INTO su.parameter (parameter_group_code, parameter_code, parameter_value, remark, created_by, created_date, created_program, updated_by, updated_date, updated_program)
 VALUES ('QO', 'QO_AR_MASTER_REVIEW', 'N', 'Flag สำหรับเช็คเข้า Flow ตรวจสอบทะเบียนลูกค้า (Y = มี Flow ตรวจสอบ, N = ไม่มี)', 'script', current_timestamp, 'QORT03', 'script', current_timestamp, 'QORT03')
 ON CONFLICT (parameter_group_code, parameter_code) DO NOTHING;
+
+-- ------------------------------------------------------------
+-- 2.5 PROGRAM — QORT03 / QORT04
+-- ------------------------------------------------------------
+
+INSERT INTO su.program (program_code, program_name, program_path, system_code, module_code, created_by, created_date, created_program, updated_by, updated_date, updated_program)
+VALUES
+    ('QORT03', 'บันทึกทะเบียนลูกค้า',  '/qo/qort03', 'QO', 'qo', 'script', current_timestamp, 'script', 'script', current_timestamp, 'script'),
+    ('QORT04', 'อนุมัติทะเบียนลูกค้า', '/qo/qort04', 'QO', 'qo', 'script', current_timestamp, 'script', 'script', current_timestamp, 'script')
+ON CONFLICT (program_code) DO NOTHING;
 
 -- ------------------------------------------------------------
 -- 3. PROGRAM_LABEL — QORT03 (TH / EN)

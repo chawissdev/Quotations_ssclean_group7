@@ -69,6 +69,9 @@ export class GuardService {
             "qort04",
             "qort09",
             "qort10"
+            "qort05",
+            "qort06",
+            "qort07"
           ].map(m => m.toUpperCase())
 
           if (!roles.some(s => DEMO.includes(s))) {

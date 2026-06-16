@@ -1,6 +1,4 @@
 using System;
-// Domain/Entities/QO/QoArDelivery.cs
-// table: qo_ar_delivery — ที่อยู่จัดส่ง
 
 namespace Domain.Entities.QO
 {
@@ -9,6 +7,8 @@ namespace Domain.Entities.QO
         public Guid ArDeliveryId { get; set; }
         public Guid ArMasterId { get; set; }
         public string OuCode { get; set; }
+        public string ArCode { get; set; }
+        public decimal? DeliverySeq { get; set; }
         public string? ContactName { get; set; }
         public bool? IsDefault { get; set; }
         public string? AddNumber { get; set; }
@@ -24,7 +24,7 @@ namespace Domain.Entities.QO
         public string? Address { get; set; }
         public string? PhoneNo { get; set; }
         public string? FaxNo { get; set; }
-        public string? PortOfDischarge { get; set; }
-        public string? PortOfDestination { get; set; }
+        public string? DischargePort { get; set; }
+        public string? DestinationPort { get; set; }
     }
 }

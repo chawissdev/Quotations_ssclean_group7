@@ -10,27 +10,28 @@ public class QoArContactConfigurations : BaseConfiguration<QoArContact>
     {
         base.Configure(builder);
         builder.ToTable("qo_ar_contact", "qo");
-
-            // audit ของ qo_* ใช้ชื่อย่อตาม requirement (cr_by/cr_date/prog_id/upd_by/upd_date/upd_prog_id)
-            builder.Property(a => a.CreatedBy).HasColumnName("cr_by");
-            builder.Property(a => a.CreatedDate).HasColumnName("cr_date");
-            builder.Property(a => a.CreatedProgram).HasColumnName("prog_id");
-            builder.Property(a => a.UpdatedBy).HasColumnName("upd_by");
-            builder.Property(a => a.UpdatedDate).HasColumnName("upd_date");
-            builder.Property(a => a.UpdatedProgram).HasColumnName("upd_prog_id");
         builder.HasKey(e => e.ArContactId);
 
         builder.Property(e => e.ArContactId).HasColumnName("ar_contact_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
-        builder.Property(e => e.ArMasterId).HasColumnName("ar_master_id");
         builder.Property(e => e.OuCode).HasColumnName("ou_code");
+        builder.Property(e => e.ArMasterId).HasColumnName("ar_master_id");
+        builder.HasOne<QoArMaster>().WithMany().HasForeignKey(e => e.ArMasterId);
+        builder.Property(e => e.ArCode).HasColumnName("ar_code");
+        builder.Property(e => e.ContactSeq).HasColumnName("contact_seq");
         builder.Property(e => e.ContactName).HasColumnName("contact_name");
         builder.Property(e => e.Position).HasColumnName("position");
         builder.Property(e => e.PhoneNo).HasColumnName("phone_no");
         builder.Property(e => e.Email).HasColumnName("email");
-        builder.Property(e => e.BirthDate).HasColumnName("birth_date");
+        builder.Property(e => e.Birthday).HasColumnName("birthday");
         builder.Property(e => e.Gender).HasColumnName("gender");
-        builder.Property(e => e.Religion).HasColumnName("religion");
+        builder.Property(e => e.ReligionCode).HasColumnName("religion_code");
         builder.Property(e => e.IsDefault).HasColumnName("is_default");
         builder.Property(e => e.ContactFlag).HasColumnName("contact_flag");
+        builder.Property(e => e.CreatedBy).HasColumnName("cr_by");
+        builder.Property(e => e.CreatedDate).HasColumnName("cr_date");
+        builder.Property(e => e.CreatedProgram).HasColumnName("prog_id");
+        builder.Property(e => e.UpdatedBy).HasColumnName("upd_by");
+        builder.Property(e => e.UpdatedDate).HasColumnName("upd_date");
+        builder.Property(e => e.UpdatedProgram).HasColumnName("upd_prog_id");
     }
 }

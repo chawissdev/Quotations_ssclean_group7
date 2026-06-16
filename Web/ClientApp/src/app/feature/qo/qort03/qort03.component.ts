@@ -4,6 +4,7 @@ import { ModalService } from '@app/shared/components/modal/modal.service';
 import { NotifyService } from '@app/core/services/notify.service';
 import { QoArListDTO } from '@app/models/qo/qo-ar.model';
 import { Qort03Service, ListQuery } from './qort03.service';
+import { filter, switchMap } from 'rxjs';
 
 @Component({
   selector: 'x-qort03',
@@ -45,7 +46,7 @@ export class Qort03Component implements OnInit {
 
   openDetail(ar?: QoArListDTO): void {
     this.router.navigate(['qo/qort03/detail'], {
-      state: { arMasterId: ar?.arMasterId ?? 0 }
+      state: { arMasterId: ar?.arMasterId ?? '' }
     });
   }
 
@@ -54,8 +55,12 @@ export class Qort03Component implements OnInit {
   }
 
   delete(ar: QoArListDTO): void {
-    this.md.confirm(`ต้องการลบลูกค้า ${ar.arCode} หรือไม่?`).subscribe(confirmed => {
-      if (confirmed) this.ms.warning('ฟังก์ชันลบยังไม่ได้ implement');
+    this.md.confirm(`ต้องการลบลูกค้า ${ar.arCode} หรือไม่?`).pipe(
+      filter(c => c),
+      switchMap(() => this.sv.delete(ar.arMasterId))
+    ).subscribe(() => {
+      this.ms.success('ลบเรียบร้อย');
+      this.search();
     });
   }
 

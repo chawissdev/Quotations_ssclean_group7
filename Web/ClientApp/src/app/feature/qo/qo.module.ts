@@ -10,6 +10,10 @@ import { Qort09Component } from './qort09/qort09.component';
 import { Qort09DetailComponent } from './qort09/qort09-detail/qort09-detail.component';
 import { Qort10Component } from './qort10/qort10.component';
 import { Qort11DetailComponent } from './qort11/qort11-detail/qort11-detail.component';
+import { Qort05Component } from './qort05/qort05.component';
+import { Qort05DetailComponent } from './qort05/qort05-detail/qort05-detail.component';
+import { Qort06Component } from './qort06/qort06.component';
+import { Qort07Component } from './qort07/qort07.component';
 
 @NgModule({
   declarations: [
@@ -20,6 +24,10 @@ import { Qort11DetailComponent } from './qort11/qort11-detail/qort11-detail.comp
     Qort09DetailComponent,
     Qort10Component,
     Qort11DetailComponent,
+    Qort05Component,
+    Qort05DetailComponent,
+    Qort06Component,
+    Qort07Component,
   ],
   imports: [
     CommonModule,

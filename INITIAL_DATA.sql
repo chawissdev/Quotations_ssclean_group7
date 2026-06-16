@@ -18,16 +18,11 @@ SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
 
-DROP DATABASE "x-dev";
 --
 -- TOC entry 3536 (class 1262 OID 50161)
 -- Name: x-dev; Type: DATABASE; Schema: -; Owner: -
 --
 
-CREATE DATABASE "x-dev" WITH TEMPLATE = template0 ENCODING = 'UTF8' LOCALE_PROVIDER = libc LOCALE = 'en_US.utf8';
-
-
-\connect -reuse-previous=on "dbname='x-dev'"
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -53,7 +48,7 @@ CREATE SCHEMA db;
 -- Name: public; Type: SCHEMA; Schema: -; Owner: -
 --
 
-CREATE SCHEMA public;
+CREATE SCHEMA IF NOT EXISTS public;
 
 
 --
@@ -688,6 +683,11 @@ INSERT INTO su.activity_type VALUES ('1002', 'Login Failed', '1000', '[UserCode]
 INSERT INTO su.activity_type VALUES ('1003', 'Logout Success', '1000', '[UserCode] has successfully logged out', true, NULL, NULL, NULL, NULL, NULL, NULL);
 INSERT INTO su.activity_type VALUES ('1004', 'Logout Failed', '1000', '[UserCode] has logged in failed', true, NULL, NULL, NULL, NULL, NULL, NULL);
 INSERT INTO su.activity_type VALUES ('3010', 'Change Password', '3000', '[UserCode] has change password', true, NULL, NULL, NULL, NULL, NULL, NULL);
+INSERT INTO su.activity_type VALUES ('2001', 'GET Request', '2000', 'GET [Url]', true, NULL, NULL, NULL, NULL, NULL, NULL);
+INSERT INTO su.activity_type VALUES ('2002', 'POST Request', '2000', 'POST [Url]', true, NULL, NULL, NULL, NULL, NULL, NULL);
+INSERT INTO su.activity_type VALUES ('2003', 'PUT Request', '2000', 'PUT [Url]', true, NULL, NULL, NULL, NULL, NULL, NULL);
+INSERT INTO su.activity_type VALUES ('2004', 'PATCH Request', '2000', 'PATCH [Url]', true, NULL, NULL, NULL, NULL, NULL, NULL);
+INSERT INTO su.activity_type VALUES ('2005', 'DELETE Request', '2000', 'DELETE [Url]', true, NULL, NULL, NULL, NULL, NULL, NULL);
 
 
 --

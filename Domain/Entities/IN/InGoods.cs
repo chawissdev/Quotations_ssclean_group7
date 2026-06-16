@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Domain.Entities.DB
+namespace Domain.Entities.IN
 {
     // table: "in".in_goods — DB ปรับตาม requirement แล้ว (ALTER_QO_DB_to_requirement.sql)
     public class InGoods: EntityBase

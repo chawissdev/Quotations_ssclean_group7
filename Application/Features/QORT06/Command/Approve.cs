@@ -1,0 +1,100 @@
+using Application.Behaviors;
+using Application.Interfaces;
+using Domain.Entities.QO;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Application.Features.QORT06.Command
+{
+    public class Approve
+    {
+        public class Command : ICommand<string>
+        {
+            public List<Guid> PlIds { get; set; } = new();
+            public bool ForceEarlyStart { get; set; } = false;   // ยืนยันอนุมัติก่อนวันมีผล
+            public bool ForceOverlap { get; set; } = false;      // ยืนยันกรณี overlap
+        }
+
+        public class Handler : IRequestHandler<Command, string>
+        {
+            private readonly ICleanDbContext _context;
+
+            public Handler(ICleanDbContext context) => _context = context;
+
+            public async Task<string> Handle(Command request, CancellationToken cancellationToken)
+            {
+                var records = await _context.Set<QoPriceMaster>()
+                    .Where(x => request.PlIds.Contains(x.PlId))
+                    .ToListAsync(cancellationToken);
+
+                foreach (var master in records)
+                {
+                    if (master.Status != "W")
+                        throw new Exception($"แฟ้มราคา {master.PlCode} ไม่อยู่ในสถานะรออนุมัติ");
+
+                    // Check if start_date is in the past
+                    if (!request.ForceEarlyStart && master.StartDate.HasValue && master.StartDate.Value < DateTimeOffset.Now)
+                        throw new Exception(
+                            $"CONFIRM:แฟ้มราคา {master.PlCode} มีวันที่มีผลใช้งาน ({master.StartDate:dd/MM/yyyy HH:mm}) ผ่านไปแล้ว ต้องการอนุมัติต่อหรือไม่?");
+
+                    // Overlap check on approve
+                    if (!request.ForceOverlap)
+                        await CheckOverlapAsync(master, cancellationToken);
+
+                    master.Status = "A";
+                    master.IsMaxRev = true;
+                    master.ConfirmBy = "current_user"; // TODO: CurrentUser
+                    master.ConfirmDate = DateTimeOffset.Now;
+
+                    var items = await _context.Set<QoPriceDetail>()
+                        .Where(x => x.PlId == master.PlId)
+                        .ToListAsync(cancellationToken);
+
+                    foreach (var item in items)
+                    {
+                        item.LineStatus = "A";
+                        item.ApproveBy = "current_user"; // TODO: CurrentUser
+                        item.ApproveDate = DateTimeOffset.Now;
+                    }
+                }
+
+                await _context.SaveChangesAsync(cancellationToken);
+                return "A";
+            }
+
+            private async Task CheckOverlapAsync(QoPriceMaster master, CancellationToken token)
+            {
+                if (master.StartDate == null || master.EndDate == null) return;
+
+                var items = await _context.Set<QoPriceDetail>()
+                    .Where(x => x.PlId == master.PlId)
+                    .ToListAsync(token);
+
+                foreach (var item in items)
+                {
+                    var overlap = await (
+                        from d in _context.Set<QoPriceDetail>()
+                        join m in _context.Set<QoPriceMaster>() on d.PlId equals m.PlId
+                        where m.OuCode == "1001"
+                            && d.ItemId == item.ItemId
+                            && d.RatioSetupId == item.RatioSetupId
+                            && m.PlId != master.PlId
+                            && m.Status == "A"
+                            && m.StartDate < master.EndDate
+                            && m.EndDate > master.StartDate
+                        select new { m.PlCode, m.RevNo }
+                    ).FirstOrDefaultAsync(token);
+
+                    if (overlap != null)
+                        throw new Exception(
+                            $"CONFIRM:วันที่เริ่มต้น - สิ้นสุดซ้ำซ้อนกับแฟ้มราคา {overlap.PlCode}:{overlap.RevNo} ต้องการดำเนินการต่อหรือไม่?");
+                }
+            }
+        }
+    }
+}
