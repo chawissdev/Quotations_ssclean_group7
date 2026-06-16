@@ -89,7 +89,8 @@ export class MenuService {
                         items: [
                             { label: 'Standard Price / Price List', icon: 'pi pi-fw pi-pencil', routerLink: ['/qo/qort05'] },
                             { label: 'Approve Standard Price / Price List', icon: 'pi pi-fw pi-check-circle', routerLink: ['/qo/qort06'] },
-                            { label: 'Request Price Change', icon: 'pi pi-fw pi-sync', routerLink: ['/qo/qort07'] }
+                            { label: 'Request Price Change', icon: 'pi pi-fw pi-sync', routerLink: ['/qo/qort07'] },
+                            { label: 'Quote Domestic', icon: 'pi pi-fw pi-file', routerLink: ['/qo/qodt01'] }
                         ]
                     },
                     {

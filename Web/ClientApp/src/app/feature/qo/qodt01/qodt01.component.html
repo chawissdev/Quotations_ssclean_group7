@@ -1,0 +1,83 @@
+<div class="grid">
+  <div class="col-12">
+    <div class="card">
+      <h5>ค้นหา Quote Domestic</h5>
+
+      <div class="grid p-fluid mb-2">
+        <div class="col-12 lg:col-3">
+          <textbox [(ngModel)]="filter.soSubtypeId" [hasLabel]="false" placeholder="Qo Sub Type"></textbox>
+        </div>
+        <div class="col-12 lg:col-3">
+          <textbox [(ngModel)]="filter.paymentCode" [hasLabel]="false" placeholder="Payment Code"></textbox>
+        </div>
+        <div class="col-12 lg:col-3">
+          <textbox [(ngModel)]="filter.arCodeFrom" [hasLabel]="false" placeholder="From AR Code"></textbox>
+        </div>
+        <div class="col-12 lg:col-3">
+          <textbox [(ngModel)]="filter.arCodeTo" [hasLabel]="false" placeholder="To AR Code"></textbox>
+        </div>
+      </div>
+
+      <div class="grid p-fluid mb-2">
+        <div class="col-12 lg:col-3">
+          <textbox [(ngModel)]="filter.salesIdFrom" [hasLabel]="false" placeholder="From Sales ID"></textbox>
+        </div>
+        <div class="col-12 lg:col-3">
+          <textbox [(ngModel)]="filter.salesIdTo" [hasLabel]="false" placeholder="To Sales ID"></textbox>
+        </div>
+        <div class="col-12 lg:col-3">
+          <textbox [(ngModel)]="filter.statusFrom" [hasLabel]="false" placeholder="From Status"></textbox>
+        </div>
+        <div class="col-12 lg:col-3">
+          <textbox [(ngModel)]="filter.statusTo" [hasLabel]="false" placeholder="To Status"></textbox>
+        </div>
+      </div>
+
+      <div class="grid p-fluid mb-3">
+        <div class="col-12 lg:col-4">
+          <textbox [(ngModel)]="filter.quoteNumber" [hasLabel]="false" placeholder="Quote Number"></textbox>
+        </div>
+        <div class="col-12 lg:col-4 flex align-items-center gap-2">
+          <p-checkbox [(ngModel)]="filter.onlyRevision" [binary]="true" inputId="onlyRevision"></p-checkbox>
+          <label for="onlyRevision">Revision</label>
+        </div>
+      </div>
+
+      <div class="flex gap-2 mb-3">
+        <button icon="pi pi-search" label="ค้นหา" (click)="search()"></button>
+        <button icon="pi pi-times" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
+      </div>
+
+      <datatable [rows]="list">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Quote No</th>
+            <th>Customer</th>
+            <th>Qo Sub Type</th>
+            <th>Payment</th>
+            <th>Sales ID</th>
+            <th class="text-center">Status</th>
+            <th class="text-center">Country</th>
+            <th class="text-center">Revision</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td>
+              <a href="javascript:void(0)" (click)="openDetail(row)">{{ row.arCode }}</a>
+            </td>
+            <td>{{ row.arNameTha }}</td>
+            <td>{{ row.soSubtypeId }}</td>
+            <td>{{ row.paymentCode }}</td>
+            <td>{{ row.salesId }}</td>
+            <td class="text-center">{{ row.arStatusName }}</td>
+            <td class="text-center">{{ row.countryFlag }}</td>
+            <td class="text-center">
+              <i *ngIf="row.isRevision" class="pi pi-refresh text-blue-600"></i>
+            </td>
+          </tr>
+        </ng-template>
+      </datatable>
+    </div>
+  </div>
+</div>

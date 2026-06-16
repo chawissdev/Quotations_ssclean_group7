@@ -1,0 +1,45 @@
+<div class="grid">
+  <div class="col-12">
+    <div class="card">
+      <h5>Quote Detail</h5>
+
+      <div *ngIf="detail; else loading">
+        <div class="grid p-fluid mb-3">
+          <div class="col-12 lg:col-4">
+            <label class="block mb-1">Quote No</label>
+            <p>{{ detail.arCode }}</p>
+          </div>
+          <div class="col-12 lg:col-4">
+            <label class="block mb-1">Customer</label>
+            <p>{{ detail.arNameTha }}</p>
+          </div>
+          <div class="col-12 lg:col-4">
+            <label class="block mb-1">Sales ID</label>
+            <p>{{ detail.salesId }}</p>
+          </div>
+        </div>
+
+        <div class="grid p-fluid mb-3">
+          <div class="col-12 lg:col-4">
+            <label class="block mb-1">Qo Sub Type</label>
+            <p>{{ detail.soSubtypeId }}</p>
+          </div>
+          <div class="col-12 lg:col-4">
+            <label class="block mb-1">Payment Code</label>
+            <p>{{ detail.paymentCode }}</p>
+          </div>
+          <div class="col-12 lg:col-4">
+            <label class="block mb-1">Status</label>
+            <p>{{ detail.arStatusName }}</p>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #loading>
+        <p>กำลังโหลดข้อมูล...</p>
+      </ng-template>
+
+      <button icon="pi pi-arrow-left" label="กลับ" (click)="back()"></button>
+    </div>
+  </div>
+</div>

@@ -16,6 +16,8 @@ import { Qort05Component } from './qort05/qort05.component';
 import { Qort05DetailComponent } from './qort05/qort05-detail/qort05-detail.component';
 import { Qort06Component } from './qort06/qort06.component';
 import { Qort07Component } from './qort07/qort07.component';
+import { Qodt01Component } from './qodt01/qodt01.component';
+import { Qodt01DetailComponent } from './qodt01/qodt01-detail.component';
 import {
   qoPriceList,
   qoPriceDetail,
@@ -118,6 +120,18 @@ const routes: Routes = [
     component: Qort07Component,
     title: 'บันทึกขอเปลี่ยนแปลงราคาสินค้า',
     data: { code: 'qort07' },
+  },
+  {
+    path: 'qodt01',
+    component: Qodt01Component,
+    title: 'Quote Domestic',
+    data: { code: 'qodt01' },
+  },
+  {
+    path: 'qodt01/detail/:id',
+    component: Qodt01DetailComponent,
+    title: 'Quote Domestic - Detail',
+    data: { code: 'qodt01' },
   },
 ];
 
