@@ -17,7 +17,7 @@ public class Detail
 
     public class UserDTO : User
     {
-        public List<UserProfile> UserProfiles { get; set; }
+        public new List<UserProfile> UserProfiles { get; set; }
     }
 
     public class Handler : IRequestHandler<Query, UserDTO>

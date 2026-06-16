@@ -15,14 +15,14 @@ namespace Domain.Entities.TM
         public string EmployeeSurnameEn { get; set; }
         public Guid TeamCode { get; set; }
         public bool Gender { get; set; }
-        public DateTime BateOfBirth { get; set; }
+        public DateTime DateOfBirth { get; set; }
         public string Nationality { get; set;}
         public string Religion { get; set; }
-        public int PhoneNumber { get; set; }
+        public string PhoneNumber { get; set; }
         public string Email { get; set;}
         public string PositionCode { get; set;}
         public int UserId { get; set;}
-        public Guid SequeneId { get; set;}
+        public Guid SequenceId { get; set;}
         public string LanguageCode { get; set;}
         public bool Active { get; set;}
     }

@@ -27,7 +27,7 @@ export class Qort09Service {
     this.http.post<QoProMasterListDTO[]>('qort09/list', query);
 
   detail = (proMasterId: string): Observable<QoProMasterDetailDTO> =>
-    this.http.get<QoProMasterDetailDTO>('qort09/detail', { params: { proMasterId } });
+    this.http.get<QoProMasterDetailDTO>('qort09/detail', { params: { proId: proMasterId } });
 
   master = (): Observable<QoProMasterData> =>
     this.http.get<QoProMasterData>('qort09/master');

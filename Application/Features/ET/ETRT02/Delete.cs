@@ -11,7 +11,7 @@ namespace Application.Features.ET.ETRT02;
 
 public class Delete
 {
-    public class Command : ICommand
+    public class Command : ICommand<Unit>
     {
         public string Id { get; set; }
     }

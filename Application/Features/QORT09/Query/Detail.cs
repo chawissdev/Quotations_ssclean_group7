@@ -10,6 +10,8 @@ using Application.Features.QORT03.DTO;
 using Application.Features.QORT09.DTO;
 using Domain.Entities.QO;
 using Domain.Entities.DB;
+using Domain.Entities.IN;
+using Domain.Entities.IV;
 namespace Application.Features.QORT09.Query
 {
     public class Detail

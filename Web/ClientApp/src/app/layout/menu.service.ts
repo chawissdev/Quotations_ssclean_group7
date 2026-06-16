@@ -70,8 +70,43 @@ export class MenuService {
             }
         ]
 
+        const qo = [
+            {
+                label: 'Quotation',
+                icon: "pi pi-file-edit",
+                items: [
+                    {
+                        label: "Customer Registration",
+                        icon: "pi pi-users",
+                        items: [
+                            { label: 'Register Customer', icon: 'pi pi-fw pi-user-plus', routerLink: ['/qo/qort03'] },
+                            { label: 'Approve Customer', icon: 'pi pi-fw pi-check-circle', routerLink: ['/qo/qort04'] }
+                        ]
+                    },
+                    {
+                        label: "Product Price",
+                        icon: "pi pi-tags",
+                        items: [
+                            { label: 'Standard Price / Price List', icon: 'pi pi-fw pi-pencil', routerLink: ['/qo/qort05'] },
+                            { label: 'Approve Standard Price / Price List', icon: 'pi pi-fw pi-check-circle', routerLink: ['/qo/qort06'] },
+                            { label: 'Request Price Change', icon: 'pi pi-fw pi-sync', routerLink: ['/qo/qort07'] }
+                        ]
+                    },
+                    {
+                        label: "Promotion",
+                        icon: "pi pi-megaphone",
+                        items: [
+                            { label: 'Create Promotion', icon: 'pi pi-fw pi-pencil', routerLink: ['/qo/qort09'] },
+                            { label: 'Approve Promotion', icon: 'pi pi-fw pi-check-circle', routerLink: ['/qo/qort10'] },
+                            { label: 'Request Promotion Change', icon: 'pi pi-fw pi-sync', routerLink: ['/qo/qort11/detail'] }
+                        ]
+                    }
+                ]
+            }
+        ]
+
         return this.http.get("menu").pipe(map((res: any) => ([{
-            items: !environment.production ? [...demo, ...(res ?? [])] : res
+            items: !environment.production ? [...demo, ...qo, ...(res ?? [])] : res
         }])))
     }
 }

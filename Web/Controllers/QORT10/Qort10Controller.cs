@@ -2,6 +2,7 @@
 using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using MediatR;
 using Application.Features.QORT10.Command;
 
@@ -11,6 +12,7 @@ using Q10Query = Application.Features.QORT10.Query;
 namespace Web.Controllers
 {
     [ApiController]
+    [AllowAnonymous]
     [Route("api/[controller]")]
     public class QORT10Controller : ControllerBase
     {

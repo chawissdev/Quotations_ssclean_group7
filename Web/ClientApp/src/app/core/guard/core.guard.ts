@@ -67,16 +67,17 @@ export class GuardService {
             "attachment",
             "qort03",
             "qort04",
-            "qort09",
-            "qort10"
             "qort05",
             "qort06",
-            "qort07"
+            "qort07",
+            "qort09",
+            "qort10",
+            "qort11"
           ].map(m => m.toUpperCase())
 
-          if (!roles.some(s => DEMO.includes(s))) {
-            DEMO.forEach(f => roles.push(f))
-          }
+          DEMO.forEach(f => {
+            if (!roles.includes(f)) roles.push(f)
+          })
         }
 
         if ((roles.length && roles.includes(code)) || !childRoute.component) return true;

@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using MediatR;
 using Application.Features.QORT09.Command;
 
@@ -10,6 +11,7 @@ using Q9Query = Application.Features.QORT09.Query;
 namespace Web.Controllers
 {
     [ApiController]
+    [AllowAnonymous]
     [Route("api/[controller]")]
     public class QORT09Controller : ControllerBase
     {
@@ -26,16 +28,16 @@ namespace Web.Controllers
             return Ok(await _mediator.Send(new Q9Query.Master.Query()));
         }
 
-        [HttpGet("list")]
-        public async Task<IActionResult> GetPromotionList([FromQuery] Q9Query.List.Query query)
+        [HttpPost("list")]
+        public async Task<IActionResult> GetPromotionList([FromBody] Q9Query.List.Query query)
         {
             return Ok(await _mediator.Send(query));
         }
 
-        [HttpGet("detail/{proId}")]
-        public async Task<IActionResult> GetPromotionDetail(Guid proId)
+        [HttpGet("detail")]
+        public async Task<IActionResult> GetPromotionDetail([FromQuery] Q9Query.Detail.Query query)
         {
-            return Ok(await _mediator.Send(new Q9Query.Detail.Query { ProId = proId }));
+            return Ok(await _mediator.Send(query));
         }
 
         [HttpPost("save")]
