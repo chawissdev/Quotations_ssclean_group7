@@ -9,8 +9,8 @@ export const qoPriceList: ResolveFn<QoPriceListDTO[]> =
 export const qoPriceDetail: ResolveFn<QoPriceDetailHeaderDTO> =
   (route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => {
     const nav = inject(Router).getCurrentNavigation();
-    const { plId } = (nav?.extras.state as { plId: number }) ?? { plId: 0 };
-    if (!plId) return { plId: 0, items: [], customers: [] } as QoPriceDetailHeaderDTO;
+    const { plId } = (nav?.extras.state as { plId: string }) ?? { plId: '' };
+    if (!plId) return { plId: '', items: [], customers: [] } as QoPriceDetailHeaderDTO;
     return inject(Qort05Service).detail(plId);
   };
 
