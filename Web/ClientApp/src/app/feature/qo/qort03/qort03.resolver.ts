@@ -10,9 +10,9 @@ export const qoArList: ResolveFn<QoArListDTO[]> =
 
 export const qoArDetail: ResolveFn<QoArDetailDTO> =
   (route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => {
-    const { arMasterId } = inject(Router).getCurrentNavigation()?.extras.state as { arMasterId: number } || { arMasterId: 0 };
+    const { arMasterId } = inject(Router).getCurrentNavigation()?.extras.state as { arMasterId: string } || { arMasterId: '' };
     if (!arMasterId) return {
-      arMasterId: 0, arCode: '', active: true,
+      arMasterId: '', arCode: '', active: true,
       contacts: [], emergencyContacts: [], currencies: [], deliveries: [], invoiceAddresses: []
     } as QoArDetailDTO;
     return inject(Qort03Service).detail(arMasterId);

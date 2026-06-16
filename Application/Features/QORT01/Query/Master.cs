@@ -99,15 +99,20 @@ namespace Application.Features.QORT01.Query
 
             private async Task<IEnumerable<dynamic>> GetPLCode(CancellationToken cancellationToken)
             {
-                return await (from qoMaster in _context.Set<QoPriceMaster>()
-                              where qoMaster.OuCode == "1001"
-                              orderby qoMaster.PlNameTha
-                              select new
-                              {
-                                  Value = qoMaster.PlCode,
-                                  PlId = qoMaster.PlId,
-                                  Text = qoMaster.PlCode + " - " + qoMaster.PlNameTha,
-                              }).ToListAsync(cancellationToken);
+
+                var result = await (from qoMaster in _context.Set<QoPriceMaster>()
+                                    where qoMaster.OuCode == "1001"
+                                    orderby qoMaster.PlNameTha
+                                    select new
+                                    {
+                                        Value = qoMaster.PlCode,
+                                        PlId = qoMaster.PlId,
+                                        Text = qoMaster.PlCode + " - " + qoMaster.PlNameTha,
+                                    }
+                                    ).ToListAsync(cancellationToken);
+
+                return result;
+
             }
 
             private async Task<IEnumerable<dynamic>> GetGoodsService(CancellationToken cancellationToken)

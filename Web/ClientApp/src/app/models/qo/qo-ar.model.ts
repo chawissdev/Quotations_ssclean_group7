@@ -1,10 +1,12 @@
 // Angular/models/qo/qo-ar.model.ts
 // TypeScript models สำหรับ QORT03/04
 
+import { RowState } from '@app/shared/types/data.types';
+
 export type ArStatus = 'N' | 'S' | 'W' | 'A' | 'R';
 
 export interface QoArListDTO {
-  arMasterId: number;
+  arMasterId: string;
   arCode: string;
   arNameTha?: string;
   arNameEng?: string;
@@ -27,7 +29,7 @@ export interface QoArListDTO {
 }
 
 export interface QoArDetailDTO {
-  arMasterId: number;
+  arMasterId: string;
   arCode: string;
   prefixCode?: string;
   arNameTha?: string;
@@ -94,48 +96,48 @@ export interface QoArDetailDTO {
 }
 
 export interface QoArContactDTO {
-  arContactId: number;
+  arContactId: string;
   contactName?: string;
   position?: string;
   phoneNo?: string;
   email?: string;
-  birthDate?: string;
+  birthday?: string;
   gender?: string;
-  religion?: string;
+  religionCode?: string;
   isDefault?: boolean;
   contactFlag?: number;
-  rowState?: 'Normal' | 'Add' | 'Edit' | 'Delete';
+  rowState?: RowState;
 }
 
 export interface QoArCurrencyDTO {
-  arCurrencyId: number;
+  arCurrencyId: string;
   currCode?: string;
   currencyName?: string;
   isDefault?: boolean;
-  rowState?: 'Normal' | 'Add' | 'Edit' | 'Delete';
+  rowState?: RowState;
 }
 
 export interface QoArDeliveryDTO {
-  arDeliveryId: number;
+  arDeliveryId: string;
   contactName?: string;
   isDefault?: boolean;
   addNumber?: string; addMoo?: string; addBuilding?: string;
   addSoi?: string; addRoad?: string; addTumbon?: string;
   addAmphur?: string; provinceCode?: string; postalCode?: string;
   countryCode?: string; address?: string; phoneNo?: string; faxNo?: string;
-  portOfDischarge?: string; portOfDestination?: string;
-  rowState?: 'Normal' | 'Add' | 'Edit' | 'Delete';
+  dischargePort?: string; destinationPort?: string;
+  rowState?: RowState;
 }
 
 export interface QoArInvoiceAddrDTO {
-  arInvoiceAddrId: number;
+  arInvoiceAddrId: string;
   contactName?: string;
   isDefault?: boolean;
   addNumber?: string; addMoo?: string; addBuilding?: string;
   addSoi?: string; addRoad?: string; addTumbon?: string;
   addAmphur?: string; provinceCode?: string; postalCode?: string;
   countryCode?: string; address?: string; phoneNo?: string; faxNo?: string;
-  rowState?: 'Normal' | 'Add' | 'Edit' | 'Delete';
+  rowState?: RowState;
 }
 
 export interface QoArMasterData {

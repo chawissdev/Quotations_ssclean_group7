@@ -20,6 +20,11 @@ namespace Application.Features.QORT01.Command
             private readonly ICleanDbContext _context;
             public Handler(ICleanDbContext context) { _context = context; }
 
+            public Handler(ICleanDbContext context)
+            {
+                _context = context;
+            }
+
             public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
                 var detail = await _context.Set<QoPriceDetail>()

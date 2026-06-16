@@ -21,6 +21,10 @@ namespace Persistense.Configurations.QO
             builder.Property(a => a.UpdatedBy).HasColumnName("upd_by");
             builder.Property(a => a.UpdatedDate).HasColumnName("upd_date");
             builder.Property(a => a.UpdatedProgram).HasColumnName("upd_prog_id");
+            builder.HasKey(a => a.PlDetId);
+            builder.Property(a => a.PlDetId).HasColumnName("pl_detail_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
+            builder.Property(a => a.PlId).HasColumnName("pl_id");
+            builder.HasAlternateKey(a => new { a.OuCode, a.PlId, a.ItemId, a.UnitId });
         }
     }
 }

@@ -1,7 +1,4 @@
 using System;
-// Application/Features/QORT04/Command/Approve.cs
-// QORT04: อนุมัติ/ส่งกลับทะเบียนลูกค้า
-
 using Application.Behaviors;
 using Application.Interfaces;
 using Domain.Entities.QO;
@@ -10,12 +7,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.QORT04.Command
 {
-    // ===== APPROVE =====
     public class Approve
     {
         public class Command : ICommand<string>
         {
-            public List<Guid> ArMasterIds { get; set; } = new(); // อนุมัติได้หลายรายการพร้อมกัน
+            public List<Guid> ArMasterIds { get; set; } = new();
         }
 
         public class Handler : IRequestHandler<Command, string>
@@ -36,8 +32,8 @@ namespace Application.Features.QORT04.Command
                         throw new Exception($"ลูกค้า {ar.ArCode} ไม่อยู่ในสถานะรออนุมัติ");
 
                     ar.ArStatus = "A";
-                    ar.SalesApprovedBy = "current_user"; // TODO: CurrentUser
-                    ar.SalesApprovedDate = DateTimeOffset.Now;
+                    ar.SalesApprovedBy = "current_user";
+                    ar.SalesApprovedDate = DateTime.Now;
                 }
 
                 await _context.SaveChangesAsync(cancellationToken);
@@ -46,7 +42,6 @@ namespace Application.Features.QORT04.Command
         }
     }
 
-    // ===== REJECT (ส่งกลับ) =====
     public class Reject
     {
         public class Command : ICommand<string>
@@ -72,8 +67,8 @@ namespace Application.Features.QORT04.Command
                     throw new Exception("สถานะปัจจุบันไม่สามารถส่งกลับได้");
 
                 ar.ArStatus = "R";
-                ar.SalesRejectBy = "current_user"; // TODO: CurrentUser
-                ar.SalesRejectDate = DateTimeOffset.Now;
+                ar.SalesRejectBy = "current_user";
+                ar.SalesRejectDate = DateTime.Now;
                 ar.RejectReason = request.RejectReason;
                 ar.RejectRemark = request.RejectRemark;
 
