@@ -6,15 +6,15 @@ using System.Threading.Tasks;
 
 namespace Domain.Entities.IV
 {
+    // table: iv.iv_service_item — DB ปรับตาม requirement แล้ว (ALTER_QO_DB_to_requirement.sql)
     public class IvServiceItem: EntityBase
     {
-        public int ItemId { get; set; }  // serial4 => int
+        public int ItemId { get; set; }              // DB: service_item_id — map ใน config
         public string OuCode { get; set; }
         public string ItemCode { get; set; }
-        public string? ItemName { get; set; }
+        public string? ItemName { get; set; }        // DB: item_name_tha — map ใน config
         public string? ItemNameEng { get; set; }
         public string? ProductType { get; set; }
         public bool Active { get; set; }   // DB: boolean (ตาม requirement)
     }
-
 }

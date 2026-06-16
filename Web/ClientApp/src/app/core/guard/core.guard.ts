@@ -67,6 +67,8 @@ export class GuardService {
             "attachment",
             "qort03",
             "qort04",
+            "qort09",
+            "qort10"
             "qort05",
             "qort06",
             "qort07"

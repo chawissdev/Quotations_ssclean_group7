@@ -1,5 +1,6 @@
-// Angular/feature/qo/qo-routing.module.ts
-
+import { Qort09Component } from './qort09/qort09.component';
+import { Qort09DetailComponent } from './qort09/qort09-detail/qort09-detail.component';
+import { proList, proDetail, proMaster } from './qort09/qort09.resolver';
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { CanDeactivate } from '@app/core/guard/core.guard';
@@ -7,6 +8,10 @@ import { Qort03Component } from './qort03/qort03.component';
 import { Qort03DetailComponent } from './qort03/qort03-detail/qort03-detail.component';
 import { Qort04Component } from './qort04/qort04.component';
 import { qoArList, qoArDetail, qoArMaster } from './qort03/qort03.resolver';
+import { Qort10Component } from './qort10/qort10.component';
+import { Qort11DetailComponent } from './qort11/qort11-detail/qort11-detail.component';
+import { proMaster11 } from './qort11/qort11.resolver';
+
 import { Qort05Component } from './qort05/qort05.component';
 import { Qort05DetailComponent } from './qort05/qort05-detail/qort05-detail.component';
 import { Qort06Component } from './qort06/qort06.component';
@@ -14,7 +19,7 @@ import { Qort07Component } from './qort07/qort07.component';
 import { qoPriceList, qoPriceDetail, qoPriceMaster } from './qort05/qort05.resolver';
 
 const routes: Routes = [
-  // QORT03 — บันทึกทะเบียนลูกค้า
+  // QORT03
   {
     path: 'qort03',
     component: Qort03Component,
@@ -31,7 +36,7 @@ const routes: Routes = [
     data: { code: 'qort03' }
   },
 
-  // QORT04 — อนุมัติทะเบียนลูกค้า
+  // QORT04
   {
     path: 'qort04',
     component: Qort04Component,
@@ -46,6 +51,37 @@ const routes: Routes = [
     data: { code: 'qort04', mode: 'approve' }
   },
 
+  // QORT09 — บันทึกโปรโมชัน
+  {
+    path: 'qort09',
+    component: Qort09Component,
+    title: 'บันทึกโปรโมชัน',
+    resolve: { proList: proList, master: proMaster },
+    data: { code: 'qort09' }
+  },
+  {
+    path: 'qort09/detail',
+    component: Qort09DetailComponent,
+    title: 'บันทึกโปรโมชัน - รายละเอียด',
+    resolve: { proDetail: proDetail, master: proMaster },
+    canDeactivate: [CanDeactivate],
+    data: { code: 'qort09' }
+  },
+  {
+  path: 'qort10',
+  component: Qort10Component,
+  title: 'อนุมัติโปรโมชัน',
+  data: { code: 'qort10' }
+},
+
+  // QORT11 — บันทึกขอเปลี่ยนแปลงโปรโมชัน
+  {
+    path: 'qort11/detail',
+    component: Qort11DetailComponent,
+    title: 'บันทึกขอเปลี่ยนแปลงโปรโมชัน - รายละเอียด',
+    resolve: { master: proMaster11 },
+    canDeactivate: [CanDeactivate],
+    data: { code: 'qort11' }
   // QORT05 — บันทึก Standard Price และ Price List
   {
     path: 'qort05',
