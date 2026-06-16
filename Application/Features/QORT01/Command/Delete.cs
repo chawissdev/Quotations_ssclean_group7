@@ -1,11 +1,8 @@
-﻿using Application.Interfaces;
-using Domain.Entities.DB;
+using Application.Interfaces;
+using Domain.Entities.QO;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -21,6 +18,7 @@ namespace Application.Features.QORT01.Command
         public class Handler : IRequestHandler<Command, Guid>
         {
             private readonly ICleanDbContext _context;
+            public Handler(ICleanDbContext context) { _context = context; }
 
             public Handler(ICleanDbContext context)
             {
@@ -30,7 +28,7 @@ namespace Application.Features.QORT01.Command
             public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
                 var detail = await _context.Set<QoPriceDetail>()
-                    .FirstOrDefaultAsync(x=>x.PlDetId == request.PLDetId, cancellationToken);
+                    .FirstOrDefaultAsync(x => x.PlDetailId == request.PLDetId, cancellationToken);
 
                 if (detail == null) throw new Exception("ไม่พบข้อมูลสินค้าและบริการ");
 
@@ -40,7 +38,6 @@ namespace Application.Features.QORT01.Command
                 await _context.SaveChangesAsync(cancellationToken);
 
                 return plId;
-
             }
         }
     }

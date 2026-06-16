@@ -1,0 +1,230 @@
+using Application.Behaviors;
+using Application.Features.QORT05.DTO;
+using Application.Interfaces;
+using Domain.Entities.QO;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Application.Features.QORT05.Command
+{
+    public class Save
+    {
+        public class Command : ICommand<Guid>
+        {
+            // ถ้า PlId = Guid.Empty = สร้างใหม่, มีค่า = แก้ไข
+            public Guid PlId { get; set; }
+            public string? PlType { get; set; }
+            public string? PlNameTha { get; set; }
+            public string? PlNameEng { get; set; }
+            public string? CurrCode { get; set; }
+            public string? VatType { get; set; }
+            public DateTimeOffset? StartDate { get; set; }
+            public DateTimeOffset? EndDate { get; set; }
+            public string? CustomerCond { get; set; }
+            public string? Remark { get; set; }
+
+            public bool ForceOverlap { get; set; } = false;  // bypass overlap confirm for Specific price
+
+            public List<QoPriceItemDTO> Items { get; set; } = new();
+            public List<QoPriceArDTO> Customers { get; set; } = new();
+        }
+
+        public class Handler : IRequestHandler<Command, Guid>
+        {
+            private readonly ICleanDbContext _context;
+
+            public Handler(ICleanDbContext context) => _context = context;
+
+            public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
+            {
+                QoPriceMaster master;
+
+                if (request.PlId == Guid.Empty)
+                {
+                    // === CREATE ===
+                    master = new QoPriceMaster
+                    {
+                        OuCode = "1001",
+                        PlCode = await GeneratePlCodeAsync(cancellationToken),
+                        RevNo = 0,
+                        IsMaxRev = true,
+                        Status = "N",
+                        StdType = request.PlType == "S" ? "1" : "N",
+                    };
+                    await _context.Set<QoPriceMaster>().AddAsync(master, cancellationToken);
+                }
+                else
+                {
+                    // === UPDATE ===
+                    master = await _context.Set<QoPriceMaster>()
+                        .Where(x => x.PlId == request.PlId)
+                        .FirstOrDefaultAsync(cancellationToken)
+                        ?? throw new Exception("ไม่พบข้อมูลแฟ้มราคา");
+
+                    if (master.Status == "A")
+                        throw new Exception("ไม่สามารถแก้ไขแฟ้มราคาที่อนุมัติแล้ว");
+
+                    if (master.Status != "N" && master.Status != "R")
+                        throw new Exception("สถานะปัจจุบันไม่สามารถแก้ไขได้");
+                }
+
+                // Map fields
+                master.PlType = request.PlType;
+                master.StdType = request.PlType == "S" ? "1" : "N";
+                master.PlNameTha = request.PlNameTha;
+                master.PlNameEng = request.PlNameEng;
+                master.CurrCode = request.CurrCode;
+                master.VatType = request.VatType;
+                master.StartDate = request.StartDate;
+                master.EndDate = request.EndDate;
+                // Standard price → force all customers (0)
+                master.CustomerCond = request.PlType == "S" ? "0" : request.CustomerCond;
+                master.Remark = request.Remark;
+
+                // Overlap check before save
+                await CheckOverlapAsync(master, request.Items, request.ForceOverlap, cancellationToken);
+
+                await _context.SaveChangesAsync(cancellationToken);
+
+                await SaveItemsAsync(master.PlId, master.StartDate, master.EndDate, master.Status, request.Items, cancellationToken);
+
+                // Customers only if Specific/Exclude condition
+                if (master.CustomerCond != "0")
+                    await SaveCustomersAsync(master.PlId, request.Customers, cancellationToken);
+                else
+                {
+                    // Remove all customers when forcing all-customer condition
+                    var existing = _context.Set<QoPriceAr>().Where(x => x.PlId == master.PlId);
+                    _context.Set<QoPriceAr>().RemoveRange(existing);
+                }
+
+                await _context.SaveChangesAsync(cancellationToken);
+
+                return master.PlId;
+            }
+
+            private async Task<string> GeneratePlCodeAsync(CancellationToken token)
+            {
+                var maxCode = await _context.Set<QoPriceMaster>()
+                    .Where(x => x.OuCode == "1001" && x.RevNo == 0)
+                    .OrderByDescending(x => x.PlCode)
+                    .Select(x => x.PlCode)
+                    .FirstOrDefaultAsync(token);
+
+                int running = 1;
+                if (maxCode != null && maxCode.Length > 2 && int.TryParse(maxCode.Substring(2), out int max))
+                    running = max + 1;
+
+                return $"PL{running:D5}";
+            }
+
+            private async Task CheckOverlapAsync(QoPriceMaster master, List<QoPriceItemDTO> items,
+                bool forceOverlap, CancellationToken token)
+            {
+                if (master.StartDate == null || master.EndDate == null) return;
+
+                foreach (var item in items.Where(i => i.RowState != PriceRowState.Delete))
+                {
+                    // Find overlapping price lists for the same item
+                    var overlap = await (
+                        from d in _context.Set<QoPriceDetail>()
+                        join m in _context.Set<QoPriceMaster>() on d.PlId equals m.PlId
+                        where m.OuCode == "1001"
+                            && d.ItemId == item.ItemId
+                            && d.RatioSetupId == item.RatioSetupId
+                            && m.PlId != master.PlId
+                            && m.Status != "C"
+                            && m.StartDate < master.EndDate
+                            && m.EndDate > master.StartDate
+                        select new { m.PlCode, m.RevNo }
+                    ).FirstOrDefaultAsync(token);
+
+                    if (overlap != null)
+                    {
+                        if (master.PlType == "S")
+                            throw new Exception(
+                                $"วันที่เริ่มต้น - สิ้นสุดซ้ำซ้อนกับแฟ้มราคา {overlap.PlCode}:{overlap.RevNo} ต้องการดำเนินการต่อหรือไม่?");
+
+                        // Specific price — only warn if not forced
+                        if (!forceOverlap)
+                            throw new Exception(
+                                $"CONFIRM:วันที่เริ่มต้น - สิ้นสุดซ้ำซ้อนกับแฟ้มราคา {overlap.PlCode}:{overlap.RevNo} ต้องการดำเนินการต่อหรือไม่?");
+                    }
+                }
+            }
+
+            private async Task SaveItemsAsync(Guid plId, DateTimeOffset? startDate, DateTimeOffset? endDate,
+                string status, List<QoPriceItemDTO> items, CancellationToken token)
+            {
+                foreach (var item in items)
+                {
+                    if (item.RowState == PriceRowState.Add)
+                    {
+                        await _context.Set<QoPriceDetail>().AddAsync(new QoPriceDetail
+                        {
+                            PlId = plId,
+                            OuCode = "1001",
+                            ItemId = item.ItemId,
+                            ProductType = item.ProductType,
+                            RatioSetupId = item.RatioSetupId,
+                            UnitId = item.UnitId,
+                            ExfacPrice = item.ExfacPrice,
+                            StartDate = startDate,
+                            EndDate = endDate,
+                            MainPack = "Y",
+                            LineStatus = status,
+                            RevisionFlag = "N",
+                        }, token);
+                    }
+                    else if (item.RowState == PriceRowState.Edit)
+                    {
+                        var entity = await _context.Set<QoPriceDetail>()
+                            .FirstOrDefaultAsync(x => x.PlDetailId == item.PlDetailId, token);
+                        if (entity != null)
+                        {
+                            entity.ItemId = item.ItemId;
+                            entity.ProductType = item.ProductType;
+                            entity.RatioSetupId = item.RatioSetupId;
+                            entity.UnitId = item.UnitId;
+                            entity.ExfacPrice = item.ExfacPrice;
+                        }
+                    }
+                    else if (item.RowState == PriceRowState.Delete)
+                    {
+                        var entity = await _context.Set<QoPriceDetail>()
+                            .FirstOrDefaultAsync(x => x.PlDetailId == item.PlDetailId, token);
+                        if (entity != null) _context.Set<QoPriceDetail>().Remove(entity);
+                    }
+                }
+            }
+
+            private async Task SaveCustomersAsync(Guid plId, List<QoPriceArDTO> customers, CancellationToken token)
+            {
+                foreach (var c in customers)
+                {
+                    if (c.RowState == PriceRowState.Add)
+                    {
+                        await _context.Set<QoPriceAr>().AddAsync(new QoPriceAr
+                        {
+                            PlId = plId,
+                            OuCode = "1001",
+                            ArCode = c.ArCode,
+                            RevisionFlag = "N",
+                        }, token);
+                    }
+                    else if (c.RowState == PriceRowState.Delete)
+                    {
+                        var entity = await _context.Set<QoPriceAr>()
+                            .FirstOrDefaultAsync(x => x.PlArId == c.PlArId, token);
+                        if (entity != null) _context.Set<QoPriceAr>().Remove(entity);
+                    }
+                }
+            }
+        }
+    }
+}

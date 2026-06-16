@@ -1,11 +1,6 @@
-﻿using Domain.Entities.DB;
+using Domain.Entities.QO;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Persistense.Configurations.QO
 {
@@ -15,6 +10,17 @@ namespace Persistense.Configurations.QO
         {
             base.Configure(builder);
             builder.ToTable("qo_price_detail", "qo");
+            builder.HasKey(a => a.PlDetailId);
+
+            builder.Property(a => a.PlDetailId).HasColumnName("pl_detail_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
+
+            // audit ย่อ (ตาม requirement)
+            builder.Property(a => a.CreatedBy).HasColumnName("cr_by");
+            builder.Property(a => a.CreatedDate).HasColumnName("cr_date");
+            builder.Property(a => a.CreatedProgram).HasColumnName("prog_id");
+            builder.Property(a => a.UpdatedBy).HasColumnName("upd_by");
+            builder.Property(a => a.UpdatedDate).HasColumnName("upd_date");
+            builder.Property(a => a.UpdatedProgram).HasColumnName("upd_prog_id");
             builder.HasKey(a => a.PlDetId);
             builder.Property(a => a.PlDetId).HasColumnName("pl_detail_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
             builder.Property(a => a.PlId).HasColumnName("pl_id");

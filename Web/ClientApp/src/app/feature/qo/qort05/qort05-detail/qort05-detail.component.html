@@ -1,0 +1,218 @@
+<div class="grid">
+    <div class="col-12">
+        <div class="card">
+            <div class="flex justify-content-between align-items-center mb-3">
+                <h5 class="m-0">{{ isNew ? 'สร้างแฟ้มราคาใหม่' : 'แก้ไขแฟ้มราคา' }}</h5>
+                <div class="flex gap-2">
+                    @if(isEditable) {
+                        <button icon="pi pi-save" severity="success" label="บันทึก" (click)="save()"></button>
+                    }
+                    @if(!isNew && isEditable) {
+                        <button icon="pi pi-send" label="ยืนยันส่งอนุมัติ" (click)="confirm()"></button>
+                        <button icon="pi pi-ban" severity="danger" label="ยกเลิก" (click)="cancel()"></button>
+                    }
+                    <button icon="pi pi-arrow-left" severity="secondary" label="กลับ" (click)="back()"></button>
+                </div>
+            </div>
+
+            <!-- สถานะ -->
+            @if(!isNew) {
+                <div class="mb-3">
+                    <span class="font-medium">สถานะ: </span>
+                    <span class="font-bold">{{ detail.status }}</span>
+                    @if(detail.confirmBy) {
+                        <span class="ml-3 text-color-secondary">ยืนยันโดย: {{ detail.confirmBy }} วันที่: {{ detail.confirmDate | date:'dd/MM/yyyy HH:mm' }}</span>
+                    }
+                </div>
+            }
+
+            <!-- ข้อมูลหลัก -->
+            <div class="grid p-fluid mb-3">
+                <div class="col-12 lg:col-3">
+                    <label class="block mb-1 font-medium">รหัสแฟ้มราคา</label>
+                    <textbox [(ngModel)]="detail.plCode" [hasLabel]="false" [disabled]="true"
+                        placeholder="(Auto Generate)">
+                    </textbox>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <label class="block mb-1 font-medium">ประเภทแฟ้มราคา <span class="text-red-500">*</span></label>
+                    <p-dropdown [(ngModel)]="detail.plType" [options]="master?.ddlPlType ?? []"
+                        optionLabel="text" optionValue="value" placeholder="เลือกประเภท"
+                        styleClass="w-full" [disabled]="!isEditable || !isNew">
+                    </p-dropdown>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <label class="block mb-1 font-medium">สกุลเงิน</label>
+                    <p-dropdown [(ngModel)]="detail.currCode" [options]="master?.ddlCurrency ?? []"
+                        optionLabel="text" optionValue="value" placeholder="เลือกสกุลเงิน"
+                        [showClear]="true" styleClass="w-full" [disabled]="!isEditable">
+                    </p-dropdown>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <label class="block mb-1 font-medium">ภาษีมูลค่าเพิ่ม</label>
+                    <p-dropdown [(ngModel)]="detail.vatType" [options]="master?.ddlVatType ?? []"
+                        optionLabel="text" optionValue="value" placeholder="เลือก VAT"
+                        styleClass="w-full" [disabled]="!isEditable">
+                    </p-dropdown>
+                </div>
+                <div class="col-12 lg:col-6">
+                    <label class="block mb-1 font-medium">ชื่อแฟ้มราคา (ไทย) <span class="text-red-500">*</span></label>
+                    <textbox [(ngModel)]="detail.plNameTha" [hasLabel]="false"
+                        placeholder="ชื่อแฟ้มราคาภาษาไทย" [disabled]="!isEditable">
+                    </textbox>
+                </div>
+                <div class="col-12 lg:col-6">
+                    <label class="block mb-1 font-medium">ชื่อแฟ้มราคา (อังกฤษ)</label>
+                    <textbox [(ngModel)]="detail.plNameEng" [hasLabel]="false"
+                        placeholder="ชื่อแฟ้มราคาภาษาอังกฤษ" [disabled]="!isEditable">
+                    </textbox>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <label class="block mb-1 font-medium">วันที่เริ่มใช้งาน <span class="text-red-500">*</span></label>
+                    <p-calendar [(ngModel)]="detail.startDate" dateFormat="dd/mm/yy"
+                        [showIcon]="true" styleClass="w-full" [disabled]="!isEditable">
+                    </p-calendar>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <label class="block mb-1 font-medium">วันที่สิ้นสุด</label>
+                    <p-calendar [(ngModel)]="detail.endDate" dateFormat="dd/mm/yy"
+                        [showIcon]="true" styleClass="w-full" [disabled]="!isEditable">
+                    </p-calendar>
+                </div>
+                @if(isSpecific) {
+                    <div class="col-12 lg:col-3">
+                        <label class="block mb-1 font-medium">เงื่อนไขลูกค้า</label>
+                        <p-dropdown [(ngModel)]="detail.customerCond"
+                            [options]="[{value:'0',text:'ลูกค้าทุกราย'},{value:'1',text:'เฉพาะลูกค้าที่ระบุ'},{value:'2',text:'ยกเว้นลูกค้าที่ระบุ'}]"
+                            optionLabel="text" optionValue="value"
+                            styleClass="w-full" [disabled]="!isEditable">
+                        </p-dropdown>
+                    </div>
+                }
+                <div class="col-12">
+                    <label class="block mb-1 font-medium">หมายเหตุ</label>
+                    <textbox [(ngModel)]="detail.remark" [hasLabel]="false"
+                        placeholder="หมายเหตุ" [disabled]="!isEditable">
+                    </textbox>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <p-tabView>
+                <!-- Tab: รายการสินค้า -->
+                <p-tabPanel header="รายการสินค้า">
+                    @if(isEditable) {
+                        <div class="grid p-fluid mb-2 align-items-end">
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">สินค้า</label>
+                                <p-dropdown [(ngModel)]="newItem.productValue"
+                                    (onChange)="onProductChange()"
+                                    [options]="products" optionLabel="text" optionValue="value"
+                                    placeholder="เลือกสินค้า" [filter]="true" [showClear]="true"
+                                    styleClass="w-full">
+                                </p-dropdown>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">หน่วยนับ</label>
+                                <p-dropdown [(ngModel)]="newItem.ratioSetupId"
+                                    [options]="ratioSetups" optionLabel="text" optionValue="value"
+                                    placeholder="เลือกหน่วยนับ" [showClear]="true"
+                                    styleClass="w-full">
+                                </p-dropdown>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">ราคา (Exfac)</label>
+                                <p-inputNumber [(ngModel)]="newItem.exfacPrice"
+                                    [minFractionDigits]="2" [maxFractionDigits]="4"
+                                    styleClass="w-full">
+                                </p-inputNumber>
+                            </div>
+                            <div class="col-12 lg:col-2">
+                                <button icon="pi pi-plus" severity="success" label="เพิ่ม" (click)="addItem()"></button>
+                            </div>
+                        </div>
+                    }
+
+                    <datatable [rows]="visibleItems">
+                        <ng-template pTemplate="header">
+                            <tr>
+                                <th>รหัสสินค้า / ชื่อสินค้า</th>
+                                <th>ประเภท</th>
+                                <th>หน่วยนับ</th>
+                                <th class="text-right">ราคา (Exfac)</th>
+                                <th class="text-center">สถานะ</th>
+                                @if(isEditable) { <th class="text-center w-1">ลบ</th> }
+                            </tr>
+                        </ng-template>
+                        <ng-template pTemplate="body" let-row>
+                            <tr>
+                                <td>{{ row.itemName }}</td>
+                                <td>{{ row.productType }}</td>
+                                <td>{{ row.ratioSetupName }}</td>
+                                <td class="text-right">
+                                    @if(isEditable) {
+                                        <p-inputNumber [(ngModel)]="row.exfacPrice"
+                                            [minFractionDigits]="2" [maxFractionDigits]="4"
+                                            styleClass="w-full" (ngModelChange)="row.rowState = row.plDetailId ? 2 : 1">
+                                        </p-inputNumber>
+                                    } @else {
+                                        {{ row.exfacPrice | number:'1.2-4' }}
+                                    }
+                                </td>
+                                <td class="text-center">{{ row.lineStatus }}</td>
+                                @if(isEditable) {
+                                    <td class="text-center w-1">
+                                        <button icon="pi pi-trash" severity="danger" (click)="removeItem(row)"></button>
+                                    </td>
+                                }
+                            </tr>
+                        </ng-template>
+                    </datatable>
+                </p-tabPanel>
+
+                <!-- Tab: ลูกค้า (เฉพาะ Specific Price) -->
+                @if(isSpecific) {
+                    <p-tabPanel header="รายการลูกค้า">
+                        @if(isEditable) {
+                            <div class="grid p-fluid mb-2 align-items-end">
+                                <div class="col-12 lg:col-6">
+                                    <label class="block mb-1 font-medium">ลูกค้า</label>
+                                    <p-dropdown [(ngModel)]="newArCode"
+                                        [options]="master?.ddlCustomer ?? []" optionLabel="text" optionValue="value"
+                                        placeholder="เลือกลูกค้า" [filter]="true" [showClear]="true"
+                                        styleClass="w-full">
+                                    </p-dropdown>
+                                </div>
+                                <div class="col-12 lg:col-2">
+                                    <button icon="pi pi-plus" severity="success" label="เพิ่ม" (click)="addCustomer()"></button>
+                                </div>
+                            </div>
+                        }
+
+                        <datatable [rows]="visibleCustomers">
+                            <ng-template pTemplate="header">
+                                <tr>
+                                    <th>รหัสลูกค้า</th>
+                                    <th>ชื่อลูกค้า</th>
+                                    @if(isEditable) { <th class="text-center w-1">ลบ</th> }
+                                </tr>
+                            </ng-template>
+                            <ng-template pTemplate="body" let-row>
+                                <tr>
+                                    <td>{{ row.arCode }}</td>
+                                    <td>{{ row.arName }}</td>
+                                    @if(isEditable) {
+                                        <td class="text-center w-1">
+                                            <button icon="pi pi-trash" severity="danger" (click)="removeCustomer(row)"></button>
+                                        </td>
+                                    }
+                                </tr>
+                            </ng-template>
+                        </datatable>
+                    </p-tabPanel>
+                }
+            </p-tabView>
+
+        </div>
+    </div>
+</div>

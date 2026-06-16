@@ -1,5 +1,5 @@
 ﻿using Application.Interfaces;
-using Domain.Entities.DB;
+using Domain.Entities.IV;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
