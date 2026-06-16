@@ -1,3 +1,4 @@
+//===Web/Controllers/QORT11/Qort11Controller.cs===
 using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
@@ -20,12 +21,29 @@ namespace Web.Controllers
             _mediator = mediator;
         }
 
+        /// <summary>
+        /// ดึงรายการโปรโมชันที่อนุมัติแล้ว (Status = 'A') เพื่อนำมาเลือกทำ Revision
+        /// </summary>
         [HttpPost("list")]
         public async Task<IActionResult> ListApprovedPromotions([FromBody] Q11Query.List.Query query)
         {
             return Ok(await _mediator.Send(query));
         }
 
+        /// <summary>
+        /// กดแตกเวอร์ชันใหม่ (โคลน Master และตารางลูกแยก Memory พร้อมรันเลข Rev)
+        /// Request Body: { "proId": "guid-ของใบเดิมที่อนุมัติแล้ว" }
+        /// </summary>
+        [HttpPost("revise")]
+        public async Task<IActionResult> RevisePromotion([FromBody] Revise.Command command)
+        {
+            var result = await _mediator.Send(command);
+            return Ok(new { ProId = result, Message = "สร้างเอกสาร Revision ใหม่เรียบร้อยแล้ว" });
+        }
+
+        /// <summary>
+        /// บันทึกข้อมูลการแก้ไขบนใบ Revision ที่เพิ่งสร้างใหม่
+        /// </summary>
         [HttpPost("save")]
         public async Task<IActionResult> SavePromotionRevision([FromBody] Save.Command command)
         {

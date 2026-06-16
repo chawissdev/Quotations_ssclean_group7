@@ -229,9 +229,4 @@ export class Qort09DetailComponent implements OnInit {
   this.ms.warning('เปิด popup เลือกลูกค้า');
 }
 
-onFreeLinkChange(): void {
-  if (this.disableFreeLink) {
-    this.freeLinkFlag = false;
-  }
-}
 }

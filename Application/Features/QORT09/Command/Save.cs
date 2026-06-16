@@ -130,6 +130,9 @@ namespace Application.Features.QORT09.Command
                 master.Remark = request.Remark;
                 master.Active = request.Active ?? true;
 
+                // ===== SECTION 5: VALIDATE BUSINESS RULES =====
+                PromotionValidationRules.ValidateBusinessRules(request, master);
+
                 await _context.SaveChangesAsync(cancellationToken);
 
                 await SaveDetailsAsync(master.ProId, request.Details, cancellationToken);

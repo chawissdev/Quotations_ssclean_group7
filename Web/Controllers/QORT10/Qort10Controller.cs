@@ -1,3 +1,4 @@
+//===Web/Controllers/QORT10/Qort10Controller.cs===
 using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
@@ -20,17 +21,34 @@ namespace Web.Controllers
             _mediator = mediator;
         }
 
+        /// <summary>
+        /// ดึงรายการโปรโมชันที่รออนุมัติ (Status = 'W')
+        /// </summary>
         [HttpPost("list")]
         public async Task<IActionResult> ListApprovalPromotions([FromBody] Q10Query.List.Query query)
         {
             return Ok(await _mediator.Send(query));
         }
 
+        /// <summary>
+        /// กดอนุมัติโปรโมชันที่เลือก (เปลี่ยนสถานะเป็น 'A')
+        /// </summary>
         [HttpPost("approve")]
         public async Task<IActionResult> ApprovePromotions([FromBody] Approve.Command command)
         {
             var result = await _mediator.Send(command);
             return Ok(new { Success = result, Message = "อนุมัติโปรโมชั่นเรียบร้อยแล้ว" });
+        }
+
+        /// <summary>
+        /// กดยกเลิกโปรโมชันแบบกลุ่ม (เปลี่ยนสถานะเป็น 'C')
+        /// Request Body: { "proIds": ["guid-1", "guid-2"], "remark": "เหตุผล" }
+        /// </summary>
+        [HttpPost("cancel")]
+        public async Task<IActionResult> CancelPromotions([FromBody] Cancel.Command command)
+        {
+            var result = await _mediator.Send(command);
+            return Ok(new { Success = result, Message = "ยกเลิกโปรโมชันที่เลือกเรียบร้อยแล้ว" });
         }
     }
 }
