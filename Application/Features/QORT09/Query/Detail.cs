@@ -68,7 +68,7 @@ namespace Application.Features.QORT09.Query
                     FreeLink = master.FreeLink,
                     Remark = master.Remark,
                     Status = master.Status,
-                    Active = master.Active,
+                    Active = master.Status != "C",
                     ApproveBy = master.ApproveBy,
                     ApproveDate = master.ApproveDate,
                     ExpiredReason = master.ExpiredReason,

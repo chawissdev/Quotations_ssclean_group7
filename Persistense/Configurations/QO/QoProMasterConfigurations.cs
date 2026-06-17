@@ -25,7 +25,7 @@ namespace Persistense.Configurations.QO
             // 3. แมปชื่อคอลัมน์ทั่วไปทั้งหมด (จากฝั่ง HEAD)
             builder.Property(a => a.OuCode).HasColumnName("ou_code");
             builder.Property(a => a.ProNo).HasColumnName("pro_no");
-            builder.Property(a => a.ProRev).HasColumnName("pro_rev");
+            builder.Property(a => a.ProRev).HasColumnName("rev_no");
             builder.Property(a => a.IsMaxRev).HasColumnName("is_max_rev");
             builder.Property(a => a.ProTypeId).HasColumnName("pro_type_id");
             builder.Property(a => a.ProDescTh).HasColumnName("pro_desc_th");
@@ -41,10 +41,11 @@ namespace Persistense.Configurations.QO
             builder.Property(a => a.MinBuyAmt).HasColumnName("min_buy_amt");
             builder.Property(a => a.MaxBuyAmt).HasColumnName("max_buy_amt");
             builder.Property(a => a.MaxProAmt).HasColumnName("max_pro_amt");
-            builder.Property(a => a.ExcceptProitem).HasColumnName("exccept_proitem");
+            builder.Property(a => a.ExcceptProitem).HasColumnName("except_proitem");
             builder.Property(a => a.FreeLink).HasColumnName("free_link");
             builder.Property(a => a.Remark).HasColumnName("remark");
             builder.Property(a => a.Status).HasColumnName("status");
+            builder.Ignore(a => a.Active);
             builder.Property(a => a.ApproveBy).HasColumnName("approve_by");
             builder.Property(a => a.ApproveDate).HasColumnName("approve_date");
             builder.Property(a => a.ExpiredReason).HasColumnName("expired_reason");
@@ -52,13 +53,13 @@ namespace Persistense.Configurations.QO
             builder.Property(a => a.ExpiredDate).HasColumnName("expired_date");
             builder.Property(a => a.ExpiredRemark).HasColumnName("expired_remark");
 
-            // 4. แมปคอลัมน์ Audit ตาม requirement ชื่อย่อ (จากฝั่ง Incoming)
-            builder.Property(a => a.CreatedBy).HasColumnName("cr_by");
-            builder.Property(a => a.CreatedDate).HasColumnName("cr_date");
-            builder.Property(a => a.CreatedProgram).HasColumnName("prog_id");
-            builder.Property(a => a.UpdatedBy).HasColumnName("upd_by");
-            builder.Property(a => a.UpdatedDate).HasColumnName("upd_date");
-            builder.Property(a => a.UpdatedProgram).HasColumnName("upd_prog_id");
+            // 4. แมปคอลัมน์ Audit ตามแพทเทินมาตรฐาน
+            builder.Property(a => a.CreatedBy).HasColumnName("created_by");
+            builder.Property(a => a.CreatedDate).HasColumnName("created_date");
+            builder.Property(a => a.CreatedProgram).HasColumnName("created_program");
+            builder.Property(a => a.UpdatedBy).HasColumnName("updated_by");
+            builder.Property(a => a.UpdatedDate).HasColumnName("updated_date");
+            builder.Property(a => a.UpdatedProgram).HasColumnName("updated_program");
 
             // 5. ตั้งค่าความสัมพันธ์ Relations (จากฝั่ง Incoming)
             // คอมเมนต์ปิดไว้ก่อนชั่วคราว เพื่อแก้ Error แดง (ถ้าไปเพิ่ม Property ในคลาส QoProMaster แล้ว ค่อยกลับมาเปิด)

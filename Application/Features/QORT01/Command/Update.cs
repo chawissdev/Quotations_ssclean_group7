@@ -54,12 +54,12 @@ namespace Application.Features.QORT01.Command
                 foreach (var item in request.DetailItems)
                 {
                     var existing = existingDetails.FirstOrDefault(
-                        x => x.ItemId == (long)item.ItemId && x.RatioSetupId == (long)item.UnitId);
+                        x => x.ItemId == (int)item.ItemId && x.RatioSetupId == (long)item.UnitId);
 
                     if (existing != null)
                     {
                         existing.ExfacPrice = item.StandardPrice ?? item.Price;
-                        existing.RevisionFlag = item.EditType == 2 ? "E" : "N";
+                        existing.RevisionFlag = item.EditType == 2;
                     }
                     else
                     {
@@ -67,12 +67,12 @@ namespace Application.Features.QORT01.Command
                         {
                             PlId = master.PlId,
                             OuCode = "1001",
-                            ItemId = (long)item.ItemId,
+                            ItemId = (int)item.ItemId,
                             RatioSetupId = (long)item.UnitId,
                             ProductType = "F",
                             ExfacPrice = item.StandardPrice,
                             LineStatus = "N",
-                            RevisionFlag = "N",
+                            RevisionFlag = false,
                             MainPack = "Y",
                         }, cancellationToken);
                     }

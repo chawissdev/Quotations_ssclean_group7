@@ -68,8 +68,8 @@ export interface QoArDetailDTO {
   vatRate?: number;
   zoneCode?: string;
   salesGroup?: string;
-  soMaintypeId?: number;
-  soSubtypeId?: number;
+  soMaintypeId?: string;
+  soSubtypeId?: string;
   headSalesId?: string;
   salesId?: string;
   incoterms?: string;
@@ -101,9 +101,6 @@ export interface QoArContactDTO {
   position?: string;
   phoneNo?: string;
   email?: string;
-  birthday?: string;
-  gender?: string;
-  religionCode?: string;
   isDefault?: boolean;
   contactFlag?: number;
   rowState?: RowState;
@@ -143,8 +140,17 @@ export interface QoArInvoiceAddrDTO {
 export interface QoArMasterData {
   ddlBillingMethod: { value: string; text: string }[];
   ddlSaleType: { value: string; text: string }[];
+  ddlSubType: { value: string; text: string }[];
   ddlSalesGroup: { value: string; text: string }[];
   ddlZone: { value: string; text: string }[];
   ddlVatType: { value: string; text: string }[];
   ddlCountryFlag: { value: string; text: string }[];
+  ddlCurrency: { value: string; label: string }[];
+  ddlIncoterms: { value: string; text: string }[];
+  ddlLogisticType: { value: string; text: string }[];
+  ddlCreditTerm: { value: string; text: string }[];
+  ddlReceiveType: { value: string; text: string }[];
+  ddlArGroup: { value: string; text: string }[];
+  ddlArType: { value: string; text: string }[];
+  ddlPrefix: { value: string; text: string }[];
 }

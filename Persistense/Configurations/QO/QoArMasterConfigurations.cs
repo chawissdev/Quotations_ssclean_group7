@@ -20,7 +20,7 @@ namespace Persistense.Configurations.QO
             builder.Property(a => a.ArNameTha).HasColumnName("ar_name_tha");
             builder.Property(a => a.ArNameEng).HasColumnName("ar_name_eng");
             builder.Property(a => a.ShortName).HasColumnName("short_name");
-            builder.Property(a => a.ArStatus).HasColumnName("arstatus");
+            builder.Property(a => a.ArStatus).HasColumnName("ar_status");
             builder.Property(a => a.ArType).HasColumnName("ar_type");
             builder.Property(a => a.MainArCode).HasColumnName("main_ar_code");
             builder.Property(a => a.GroupCode).HasColumnName("group_code");
@@ -79,12 +79,12 @@ namespace Persistense.Configurations.QO
             builder.Property(a => a.RejectRemark).HasColumnName("reject_remark");
             builder.Property(a => a.ArRemark).HasColumnName("ar_remark");
             builder.Property(a => a.Active).HasColumnName("active");
-            builder.Property(a => a.CreatedBy).HasColumnName("cr_by");
-            builder.Property(a => a.CreatedDate).HasColumnName("cr_date");
-            builder.Property(a => a.CreatedProgram).HasColumnName("prog_id");
-            builder.Property(a => a.UpdatedBy).HasColumnName("upd_by");
-            builder.Property(a => a.UpdatedDate).HasColumnName("upd_date");
-            builder.Property(a => a.UpdatedProgram).HasColumnName("upd_prog_id");
+            builder.Property(a => a.CreatedBy).HasColumnName("created_by");
+            builder.Property(a => a.CreatedDate).HasColumnName("created_date");
+            builder.Property(a => a.CreatedProgram).HasColumnName("created_program");
+            builder.Property(a => a.UpdatedBy).HasColumnName("updated_by");
+            builder.Property(a => a.UpdatedDate).HasColumnName("updated_date");
+            builder.Property(a => a.UpdatedProgram).HasColumnName("updated_program");
         }
     }
 }

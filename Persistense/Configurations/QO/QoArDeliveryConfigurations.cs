@@ -35,11 +35,11 @@ public class QoArDeliveryConfigurations : BaseConfiguration<QoArDelivery>
         builder.Property(e => e.FaxNo).HasColumnName("fax_no");
         builder.Property(e => e.DischargePort).HasColumnName("discharge_port");
         builder.Property(e => e.DestinationPort).HasColumnName("destination_port");
-        builder.Property(e => e.CreatedBy).HasColumnName("cr_by");
-        builder.Property(e => e.CreatedDate).HasColumnName("cr_date");
-        builder.Property(e => e.CreatedProgram).HasColumnName("prog_id");
-        builder.Property(e => e.UpdatedBy).HasColumnName("upd_by");
-        builder.Property(e => e.UpdatedDate).HasColumnName("upd_date");
-        builder.Property(e => e.UpdatedProgram).HasColumnName("upd_prog_id");
+        builder.Property(e => e.CreatedBy).HasColumnName("created_by");
+        builder.Property(e => e.CreatedDate).HasColumnName("created_date");
+        builder.Property(e => e.CreatedProgram).HasColumnName("created_program");
+        builder.Property(e => e.UpdatedBy).HasColumnName("updated_by");
+        builder.Property(e => e.UpdatedDate).HasColumnName("updated_date");
+        builder.Property(e => e.UpdatedProgram).HasColumnName("updated_program");
     }
 }

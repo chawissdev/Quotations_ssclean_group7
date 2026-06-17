@@ -14,13 +14,13 @@ namespace Persistense.Configurations.QO
 
             builder.Property(a => a.PlArId).HasColumnName("pl_ar_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
 
-            // audit ย่อ (ตาม requirement)
-            builder.Property(a => a.CreatedBy).HasColumnName("cr_by");
-            builder.Property(a => a.CreatedDate).HasColumnName("cr_date");
-            builder.Property(a => a.CreatedProgram).HasColumnName("prog_id");
-            builder.Property(a => a.UpdatedBy).HasColumnName("upd_by");
-            builder.Property(a => a.UpdatedDate).HasColumnName("upd_date");
-            builder.Property(a => a.UpdatedProgram).HasColumnName("upd_prog_id");
+            // audit ตามคอลัมน์มาตรฐาน
+            builder.Property(a => a.CreatedBy).HasColumnName("created_by");
+            builder.Property(a => a.CreatedDate).HasColumnName("created_date");
+            builder.Property(a => a.CreatedProgram).HasColumnName("created_program");
+            builder.Property(a => a.UpdatedBy).HasColumnName("updated_by");
+            builder.Property(a => a.UpdatedDate).HasColumnName("updated_date");
+            builder.Property(a => a.UpdatedProgram).HasColumnName("updated_program");
         }
     }
 }

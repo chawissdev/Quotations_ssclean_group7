@@ -26,8 +26,15 @@ namespace Application.Features.QORT03.Query
 
             public async Task<List<QoArListDTO>> Handle(Query request, CancellationToken cancellationToken)
             {
-                var query = from ar in _context.Set<QoArMaster>()
-                            where ar.OuCode == "1001"
+                var source = _context.Set<QoArMaster>().Where(ar => ar.OuCode == "1001");
+
+                if (!string.IsNullOrWhiteSpace(request.CountryFlag))
+                    source = source.Where(ar => ar.CountryFlag == request.CountryFlag);
+
+                if (!string.IsNullOrWhiteSpace(request.TypeCode))
+                    source = source.Where(ar => ar.TypeCode == request.TypeCode);
+
+                var query = from ar in source
                             select new QoArListDTO
                             {
                                 ArMasterId = ar.ArMasterId,

@@ -16,11 +16,11 @@ export class Qort03Component implements OnInit {
   filter: ListQuery = {};
 
   statusOptions = [
-    { value: 'N', text: 'บันทึก' },
-    { value: 'S', text: 'รอตรวจสอบ' },
-    { value: 'W', text: 'รออนุมัติ' },
-    { value: 'A', text: 'อนุมัติ' },
-    { value: 'R', text: 'ส่งกลับ' },
+    { value: 'N', text: 'label.QORT03.StatusNew' },
+    { value: 'S', text: 'label.QORT03.StatusSubmitted' },
+    { value: 'W', text: 'label.QORT03.StatusWaitingApprove' },
+    { value: 'A', text: 'label.QORT03.StatusApproved' },
+    { value: 'R', text: 'label.QORT03.StatusRejected' },
   ];
 
   constructor(
@@ -55,16 +55,16 @@ export class Qort03Component implements OnInit {
   }
 
   delete(ar: QoArListDTO): void {
-    this.md.confirm(`ต้องการลบลูกค้า ${ar.arCode} หรือไม่?`).pipe(
+    this.md.confirm('label.QORT03.ConfirmDelete').pipe(
       filter(c => c),
       switchMap(() => this.sv.delete(ar.arMasterId))
     ).subscribe(() => {
-      this.ms.success('ลบเรียบร้อย');
+      this.ms.success('message.STD00016');
       this.search();
     });
   }
 
   print(ar: QoArListDTO): void {
-    this.ms.warning('ฟังก์ชันพิมพ์รายงานยังไม่ได้ implement');
+    this.ms.warning('label.QORT03.PrintNotImplemented');
   }
 }

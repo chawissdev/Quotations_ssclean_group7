@@ -169,7 +169,7 @@ namespace Application.Features.QORT05.Command
                         {
                             PlId = plId,
                             OuCode = "1001",
-                            ItemId = item.ItemId,
+                            ItemId = (int)item.ItemId,
                             ProductType = item.ProductType,
                             RatioSetupId = item.RatioSetupId,
                             UnitId = item.UnitId,
@@ -178,7 +178,7 @@ namespace Application.Features.QORT05.Command
                             EndDate = endDate,
                             MainPack = "Y",
                             LineStatus = status,
-                            RevisionFlag = "N",
+                            RevisionFlag = false,
                         }, token);
                     }
                     else if (item.RowState == PriceRowState.Edit)
@@ -187,7 +187,7 @@ namespace Application.Features.QORT05.Command
                             .FirstOrDefaultAsync(x => x.PlDetailId == item.PlDetailId, token);
                         if (entity != null)
                         {
-                            entity.ItemId = item.ItemId;
+                            entity.ItemId = (int)item.ItemId;
                             entity.ProductType = item.ProductType;
                             entity.RatioSetupId = item.RatioSetupId;
                             entity.UnitId = item.UnitId;

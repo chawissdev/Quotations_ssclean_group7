@@ -1,602 +1,671 @@
 <div class="grid">
-    <!-- Action bar -->
-    <div class="col-12 flex flex-wrap gap-3 justify-content-between flex-column lg:flex-row lg:p-fluid">
-        <div class="flex align-items-center gap-3">
-            <button icon="pi pi-arrow-left" severity="secondary" [label]="'label.ALL.Back' | translate" (click)="goBack()"></button>
-            @if(isExisting) {
-            <p-tag [value]="statusLabel" [severity]="statusSeverity"></p-tag>
-            }
-        </div>
-        <div class="flex gap-2">
-            @if(canSubmit) {
-            <button icon="pi pi-send" severity="warning" [label]="'label.QORT03.Submit' | translate" (click)="submit()"></button>
-            }
-            @if(canReview) {
-            <button icon="pi pi-send" severity="warning" label="ส่งคำขออนุมัติ" (click)="review()"></button>
-            }
-            @if(canEdit) {
-            <button icon="pi pi-save" [label]="'label.ALL.Save' | translate" (click)="save()"></button>
-            }
-            @if(canApprove) {
-            <button icon="pi pi-check" severity="success" [label]="'label.QORT04.Approve' | translate" (click)="approve()"></button>
-            <button icon="pi pi-reply" severity="danger" [label]="'label.QORT04.Reject' | translate" (click)="reject('')"></button>
-            }
-        </div>
-    </div>
-
-    <!-- Header: always visible -->
     <div class="col-12">
+        <div class="card">
+            <!-- Header: ชื่อหน้า + ปุ่ม action -->
+            <div class="flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <div class="flex align-items-center gap-3">
+                    <h5 class="m-0">{{ isExisting ? 'แก้ไขทะเบียนลูกค้า' : 'สร้างทะเบียนลูกค้าใหม่' }}</h5>
+                    @if(isExisting) {
+                    <p-tag [value]="statusLabel" [severity]="statusSeverity"></p-tag>
+                    }
+                </div>
+                <div class="flex gap-2">
+                    @if(canSubmit) {
+                    <button icon="pi pi-send" severity="warning" label="ยืนยัน" (click)="submit()"></button>
+                    }
+                    @if(canReview) {
+                    <button icon="pi pi-send" severity="warning" label="ส่งคำขออนุมัติ" (click)="review()"></button>
+                    }
+                    @if(canEdit) {
+                    <button icon="pi pi-save" severity="success" label="บันทึก" (click)="save()"></button>
+                    }
+                    @if(canApprove) {
+                    <button icon="pi pi-check" severity="success" label="อนุมัติ" (click)="approve()"></button>
+                    <button icon="pi pi-reply" severity="danger" label="ส่งกลับ" (click)="reject('')"></button>
+                    }
+                    <button icon="pi pi-arrow-left" severity="secondary" label="กลับ" (click)="goBack()"></button>
+                </div>
+            </div>
 
-        <!-- Row 1: รหัสลูกค้า | ชื่อลูกค้า (display) | ขาจร | ใช้งาน -->
-        <div class="grid p-fluid">
-            <div class="col-12 lg:col-3">
-                <label class="block mb-1 font-medium">รหัสลูกค้า</label>
-                <div class="flex align-items-center gap-2">
-                    <textbox [(ngModel)]="ar.arCode" [disabled]="true" [hasLabel]="false" class="flex-1"></textbox>
-                    <div class="flex align-items-center gap-1 white-space-nowrap">
-                        <p-checkbox [(ngModel)]="autoCode" [binary]="true" inputId="autoCode" [disabled]="isExisting"></p-checkbox>
-                        <label for="autoCode">Auto</label>
-                    </div>
-                </div>
-            </div>
-            <div class="col-12 lg:col-5">
-                <textbox [ngModel]="ar.arNameTha" [disabled]="true">ชื่อลูกค้า</textbox>
-            </div>
-            <div class="col-12 lg:col-4 flex align-items-end pb-2 gap-4">
-                <div class="flex align-items-center gap-2">
-                    <p-checkbox [binary]="true" inputId="saleType" [disabled]="!canEdit"></p-checkbox>
-                    <label for="saleType">ขาจร/แก้ไขชื่อได้</label>
-                </div>
-                <div class="flex align-items-center gap-2">
-                    <p-checkbox [(ngModel)]="ar.active" [binary]="true" [disabled]="!canEdit" inputId="hdrActive"></p-checkbox>
-                    <label for="hdrActive">ใช้งาน</label>
-                </div>
-            </div>
-        </div>
-
-        <!-- Row 2: สถานที่ตั้ง | กลุ่มข้อมูล -->
-        <div class="grid p-fluid mt-2">
-            <div class="col-12 lg:col-4">
-                <label class="block mb-1 font-medium">สถานที่ตั้ง</label>
-                <div class="flex gap-4">
+            <!-- ข้อมูลหลัก (header) -->
+            <div class="grid p-fluid mb-3">
+                <div class="col-12 lg:col-3">
+                    <label class="block mb-1 font-medium">รหัสลูกค้า</label>
                     <div class="flex align-items-center gap-2">
-                        <p-radioButton name="cfDetail" value="D" [(ngModel)]="ar.countryFlag" [disabled]="!canEdit" inputId="cfdD"></p-radioButton>
-                        <label for="cfdD">ในประเทศ</label>
+                        <textbox [(ngModel)]="ar.arCode" [disabled]="true" [hasLabel]="false" class="flex-1"
+                            placeholder="(Auto Generate)"></textbox>
+                        <div class="flex align-items-center gap-1 white-space-nowrap">
+                            <p-checkbox [(ngModel)]="autoCode" [binary]="true" inputId="autoCode" [disabled]="isExisting"></p-checkbox>
+                            <label for="autoCode">Auto</label>
+                        </div>
                     </div>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <label class="block mb-1 font-medium">คำนำหน้าชื่อ</label>
+                    <p-dropdown appendTo="body" [(ngModel)]="ar.prefixCode" [options]="master?.ddlPrefix ?? []"
+                        optionLabel="text" optionValue="value" placeholder="เลือกคำนำหน้า"
+                        [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
+                    </p-dropdown>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <label class="block mb-1 font-medium">ชื่อย่อลูกค้า</label>
+                    <textbox [(ngModel)]="ar.shortName" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                </div>
+                <div class="col-12 lg:col-3 flex align-items-end pb-2 gap-4">
                     <div class="flex align-items-center gap-2">
-                        <p-radioButton name="cfDetail" value="F" [(ngModel)]="ar.countryFlag" [disabled]="!canEdit" inputId="cfdF"></p-radioButton>
-                        <label for="cfdF">ต่างประเทศ</label>
+                        <p-checkbox [(ngModel)]="ar.active" [binary]="true" [disabled]="!canEdit" inputId="hdrActive"></p-checkbox>
+                        <label for="hdrActive">ใช้งาน</label>
+                    </div>
+                </div>
+
+                <div class="col-12 lg:col-8">
+                    <label class="block mb-1 font-medium">ชื่อลูกค้า (ไทย) <span class="text-red-500">*</span></label>
+                    <textbox [(ngModel)]="ar.arNameTha" [hasLabel]="false" placeholder="ชื่อลูกค้าภาษาไทย" [disabled]="!canEdit"></textbox>
+                </div>
+                <div class="col-12 lg:col-4">
+                    <label class="block mb-1 font-medium">วันที่เริ่มติดต่อ</label>
+                    <p-calendar [(ngModel)]="ar.effective" dateFormat="dd/mm/yy" [showIcon]="true" styleClass="w-full" [disabled]="!canEdit"></p-calendar>
+                </div>
+                <div class="col-12 lg:col-8">
+                    <label class="block mb-1 font-medium">ชื่อลูกค้า (อังกฤษ)</label>
+                    <textbox [(ngModel)]="ar.arNameEng" [hasLabel]="false" placeholder="ชื่อลูกค้าภาษาอังกฤษ" [disabled]="!canEdit"></textbox>
+                </div>
+                <div class="col-12 lg:col-4">
+                    <label class="block mb-1 font-medium">กลุ่มข้อมูล</label>
+                    <p-dropdown appendTo="body" [(ngModel)]="ar.groupCode" [options]="master?.ddlArGroup ?? []"
+                        optionLabel="text" optionValue="value" placeholder="เลือกกลุ่มข้อมูล"
+                        [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
+                    </p-dropdown>
+                </div>
+
+                <div class="col-12 lg:col-6">
+                    <label class="block mb-1 font-medium">สถานที่ตั้ง</label>
+                    <div class="flex gap-4 pt-1">
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="cfDetail" value="D" [(ngModel)]="ar.countryFlag" [disabled]="!canEdit" inputId="cfdD"></p-radioButton>
+                            <label for="cfdD">ในประเทศ</label>
+                        </div>
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="cfDetail" value="F" [(ngModel)]="ar.countryFlag" [disabled]="!canEdit" inputId="cfdF"></p-radioButton>
+                            <label for="cfdF">ต่างประเทศ</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 lg:col-6">
+                    <label class="block mb-1 font-medium">ประเภทบุคคล</label>
+                    <div class="flex gap-4 pt-1">
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="refDoc" value="J" [(ngModel)]="ar.refDoctype" [disabled]="!canEdit" inputId="refJ"></p-radioButton>
+                            <label for="refJ">นิติบุคคล</label>
+                        </div>
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="refDoc" value="P" [(ngModel)]="ar.refDoctype" [disabled]="!canEdit" inputId="refP"></p-radioButton>
+                            <label for="refP">บุคคลธรรมดา</label>
+                        </div>
                     </div>
                 </div>
             </div>
-            <div class="col-12 lg:col-4">
-                <textbox [(ngModel)]="ar.groupCode" [disabled]="!canEdit">กลุ่มข้อมูล</textbox>
-            </div>
-        </div>
 
-        <!-- Row 3: ประเภทบุคคล | วันที่เริ่มติดต่อ -->
-        <div class="grid p-fluid mt-2">
-            <div class="col-12 lg:col-4">
-                <label class="block mb-1 font-medium">ประเภทบุคคล</label>
-                <div class="flex gap-4">
-                    <div class="flex align-items-center gap-2">
-                        <p-radioButton name="refDoc" value="J" [(ngModel)]="ar.refDoctype" [disabled]="!canEdit" inputId="refJ"></p-radioButton>
-                        <label for="refJ">นิติบุคคล</label>
-                    </div>
-                    <div class="flex align-items-center gap-2">
-                        <p-radioButton name="refDoc" value="P" [(ngModel)]="ar.refDoctype" [disabled]="!canEdit" inputId="refP"></p-radioButton>
-                        <label for="refP">บุคคลธรรมดา</label>
-                    </div>
-                </div>
-            </div>
-            <div class="col-12 lg:col-4">
-                <textbox [(ngModel)]="ar.effective" [disabled]="!canEdit">วันที่เริ่มติดต่อ</textbox>
-            </div>
-        </div>
+            <!-- TabView -->
+            <p-tabView [(activeIndex)]="activeTab">
 
-        <!-- Row 4: คำนำหน้าชื่อ | ชื่อย่อลูกค้า -->
-        <div class="grid p-fluid mt-2">
-            <div class="col-12 lg:col-4">
-                <dropdown [items]="[]" [(ngModel)]="ar.prefixCode" [disabled]="!canEdit">คำนำหน้าชื่อ</dropdown>
-            </div>
-            <div class="col-12 lg:col-4">
-                <textbox [(ngModel)]="ar.shortName" [disabled]="!canEdit">ชื่อย่อลูกค้า</textbox>
-            </div>
-        </div>
-
-        <!-- Row 5: ชื่อลูกค้า (ไทย) | คำลงท้าย TH -->
-        <div class="grid p-fluid mt-2">
-            <div class="col-12 lg:col-8">
-                <textbox [(ngModel)]="ar.arNameTha" [disabled]="!canEdit">ชื่อลูกค้า (ไทย)</textbox>
-            </div>
-            <div class="col-12 lg:col-4">
-                <textbox [ngModel]="" [disabled]="true">คำลงท้ายชื่อ (ไทย)</textbox>
-            </div>
-        </div>
-
-        <!-- Row 6: ชื่อลูกค้า (English) | คำลงท้าย EN -->
-        <div class="grid p-fluid mt-2">
-            <div class="col-12 lg:col-8">
-                <textbox [(ngModel)]="ar.arNameEng" [disabled]="!canEdit">ชื่อลูกค้า (English)</textbox>
-            </div>
-            <div class="col-12 lg:col-4">
-                <textbox [ngModel]="" [disabled]="true">คำลงท้ายชื่อ (English)</textbox>
-            </div>
-        </div>
-
-    </div>
-
-    <!-- Main TabView -->
-    <div class="col-12">
-        <p-tabView [(activeIndex)]="activeTab">
-
-            <!-- TAB ข้อมูลลูกค้า -->
-            <p-tabPanel header="ข้อมูลลูกค้า">
-
-                <!-- ข้อมูลทั่วไป -->
-                <p-fieldset legend="ข้อมูลทั่วไป" [toggleable]="true">
-                    <div class="grid p-fluid">
-                        <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="ar.addNumber" [disabled]="!canEdit">{{ 'label.QORT03.AddNumber' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="ar.addMoo" [disabled]="!canEdit">{{ 'label.QORT03.AddMoo' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-4">
-                            <textbox [(ngModel)]="ar.addBuilding" [disabled]="!canEdit">{{ 'label.QORT03.AddBuilding' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="ar.addSoi" [disabled]="!canEdit">{{ 'label.QORT03.AddSoi' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="ar.addRoad" [disabled]="!canEdit">{{ 'label.QORT03.AddRoad' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="ar.addTumbon" [disabled]="!canEdit">{{ 'label.QORT03.AddTumbon' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="ar.addAmphur" [disabled]="!canEdit">{{ 'label.QORT03.AddAmphur' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="ar.provinceCode" [disabled]="!canEdit">{{ 'label.QORT03.Province' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="ar.postalCode" [disabled]="!canEdit">{{ 'label.QORT03.PostalCode' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-1">
-                            <textbox [(ngModel)]="ar.countryCode" [disabled]="!canEdit">{{ 'label.QORT03.Country' | translate }}</textbox>
-                        </div>
-                        <div class="col-12">
-                            <textbox [(ngModel)]="ar.address" [disabled]="!canEdit">{{ 'label.QORT03.Address' | translate }}</textbox>
-                        </div>
-                        <div class="col-12">
-                            <textbox [(ngModel)]="ar.webSite" [disabled]="!canEdit">{{ 'label.QORT03.WebSite' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="ar.phoneNo" [disabled]="!canEdit">{{ 'label.QORT03.PhoneNo' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="ar.faxNo" [disabled]="!canEdit">{{ 'label.QORT03.FaxNo' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="ar.facebook" [disabled]="!canEdit">{{ 'label.QORT03.Facebook' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="ar.lineid" [disabled]="!canEdit">{{ 'label.QORT03.LineId' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <dropdown [items]="[]" [(ngModel)]="ar.refDoctype" [disabled]="!canEdit">
-                                {{ 'label.QORT03.RefDoctype' | translate }}
-                            </dropdown>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="ar.taxId" [disabled]="!canEdit">{{ 'label.QORT03.TaxId' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="ar.idCard" [disabled]="!canEdit">{{ 'label.QORT03.IdCard' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="ar.registerLimit" [disabled]="!canEdit">{{ 'label.QORT03.RegisterLimit' | translate }}</textbox>
-                        </div>
-                        <div class="col-12">
-                            <textbox [(ngModel)]="ar.arRemark" [disabled]="!canEdit">หมายเหตุ</textbox>
-                        </div>
-                    </div>
-                </p-fieldset>
-
-                <!-- ข้อมูลการขาย -->
-                <p-fieldset legend="ข้อมูลการขาย" [toggleable]="true" class="mt-3">
-                    <div class="grid p-fluid">
-                        <div class="col-12 lg:col-4">
-                            <label class="block mb-1 font-medium">{{ 'label.QORT03.VatType' | translate }}</label>
-                            <div class="flex gap-4">
-                                <div class="flex align-items-center gap-2">
-                                    <p-radioButton name="vatType" value="I" [(ngModel)]="ar.vatType" [disabled]="!canEdit" inputId="vatI"></p-radioButton>
-                                    <label for="vatI">Include VAT</label>
-                                </div>
-                                <div class="flex align-items-center gap-2">
-                                    <p-radioButton name="vatType" value="E" [(ngModel)]="ar.vatType" [disabled]="!canEdit" inputId="vatE"></p-radioButton>
-                                    <label for="vatE">Exclude VAT</label>
-                                </div>
-                                <div class="flex align-items-center gap-2">
-                                    <p-radioButton name="vatType" value="N" [(ngModel)]="ar.vatType" [disabled]="!canEdit" inputId="vatN"></p-radioButton>
-                                    <label for="vatN">No VAT</label>
-                                </div>
+                <!-- TAB ข้อมูลลูกค้า -->
+                <p-tabPanel header="ข้อมูลลูกค้า">
+                    <p-fieldset legend="ข้อมูลทั่วไป" [toggleable]="true">
+                        <div class="grid p-fluid">
+                            <div class="col-12 lg:col-2">
+                                <label class="block mb-1 font-medium">เลขที่</label>
+                                <textbox [(ngModel)]="ar.addNumber" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-2">
+                                <label class="block mb-1 font-medium">หมู่</label>
+                                <textbox [(ngModel)]="ar.addMoo" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">อาคาร</label>
+                                <textbox [(ngModel)]="ar.addBuilding" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-2">
+                                <label class="block mb-1 font-medium">ซอย/ตรอก</label>
+                                <textbox [(ngModel)]="ar.addSoi" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-2">
+                                <label class="block mb-1 font-medium">ถนน</label>
+                                <textbox [(ngModel)]="ar.addRoad" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">แขวง/ตำบล</label>
+                                <textbox [(ngModel)]="ar.addTumbon" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">เขต/อำเภอ</label>
+                                <textbox [(ngModel)]="ar.addAmphur" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">จังหวัด</label>
+                                <textbox [(ngModel)]="ar.provinceCode" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-2">
+                                <label class="block mb-1 font-medium">ไปรษณีย์</label>
+                                <textbox [(ngModel)]="ar.postalCode" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-1">
+                                <label class="block mb-1 font-medium">ประเทศ</label>
+                                <textbox [(ngModel)]="ar.countryCode" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12">
+                                <label class="block mb-1 font-medium">ที่อยู่</label>
+                                <textbox [(ngModel)]="ar.address" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12">
+                                <label class="block mb-1 font-medium">เว็บไซต์</label>
+                                <textbox [(ngModel)]="ar.webSite" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">โทรศัพท์</label>
+                                <textbox [(ngModel)]="ar.phoneNo" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">โทรสาร</label>
+                                <textbox [(ngModel)]="ar.faxNo" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">เฟซบุ๊ก</label>
+                                <textbox [(ngModel)]="ar.facebook" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">ไลน์ไอดี</label>
+                                <textbox [(ngModel)]="ar.lineid" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">เลขประจำตัวผู้เสียภาษี</label>
+                                <textbox [(ngModel)]="ar.taxId" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">เลขประจำตัวประชาชน</label>
+                                <textbox [(ngModel)]="ar.idCard" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">ทุนจดทะเบียน</label>
+                                <p-inputNumber [(ngModel)]="ar.registerLimit" [disabled]="!canEdit"
+                                    mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="2"
+                                    styleClass="w-full"></p-inputNumber>
+                            </div>
+                            <div class="col-12">
+                                <label class="block mb-1 font-medium">หมายเหตุ</label>
+                                <textbox [(ngModel)]="ar.arRemark" [hasLabel]="false" [disabled]="!canEdit"></textbox>
                             </div>
                         </div>
-                        <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="ar.vatRate" [disabled]="!canEdit">{{ 'label.QORT03.VatRate' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="ar.stdPricelist" [disabled]="!canEdit">{{ 'label.QORT03.PriceList' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <dropdown [items]="master.ddlZone" [(ngModel)]="ar.zoneCode" [disabled]="!canEdit">
-                                {{ 'label.QORT03.Zone' | translate }}
-                            </dropdown>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <dropdown [items]="master.ddlSalesGroup" [(ngModel)]="ar.salesGroup" [disabled]="!canEdit">
-                                {{ 'label.QORT03.SalesGroup' | translate }}
-                            </dropdown>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <dropdown [items]="master.ddlSaleType" [(ngModel)]="ar.soMaintypeId" [disabled]="!canEdit">
-                                {{ 'label.QORT03.SoMaintype' | translate }}
-                            </dropdown>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="ar.soSubtypeId" [disabled]="!canEdit">{{ 'label.QORT03.SoSubtype' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="ar.headSalesId" [disabled]="!canEdit">{{ 'label.QORT03.HeadSales' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="ar.salesId" [disabled]="!canEdit">{{ 'label.QORT03.SalesId' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="ar.incoterms" [disabled]="!canEdit">{{ 'label.QORT03.Incoterms' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <dropdown [items]="[]" [(ngModel)]="ar.logtypeCode" [disabled]="!canEdit">
-                                {{ 'label.QORT03.LogtypeCode' | translate }}
-                            </dropdown>
-                        </div>
-                        <div class="col-12">
-                            <textbox [(ngModel)]="ar.incotermsRemark" [disabled]="!canEdit">{{ 'label.QORT03.IncotermsRemark' | translate }}</textbox>
-                        </div>
-                    </div>
-                </p-fieldset>
+                    </p-fieldset>
 
-                <!-- ข้อมูลการชำระ -->
-                <p-fieldset legend="ข้อมูลการชำระ" [toggleable]="true" class="mt-3">
-                    <div class="grid p-fluid">
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="ar.paymentCode" [disabled]="!canEdit">{{ 'label.QORT03.PaymentCode' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <dropdown [items]="master.ddlBillingMethod" [(ngModel)]="ar.billingMethod" [disabled]="!canEdit">
-                                {{ 'label.QORT03.BillingMethod' | translate }}
-                            </dropdown>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="ar.creditLimit" [disabled]="!canEdit">{{ 'label.QORT03.CreditLimit' | translate }}</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3"></div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="ar.salesApprovedBy" [disabled]="true">Approve By</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="ar.salesApprovedDate" [disabled]="true">Approve Date</textbox>
-                        </div>
-                    </div>
-                </p-fieldset>
-            </p-tabPanel>
-
-            <!-- TAB บัญชี -->
-            <p-tabPanel header="บัญชี">
-                <div class="grid p-fluid">
-                    <div class="col-12 lg:col-3">
-                        <textbox [(ngModel)]="ar.groupCode" [disabled]="!canEdit">กลุ่มลูกหนี้</textbox>
-                    </div>
-                    <div class="col-12 lg:col-3">
-                        <textbox [(ngModel)]="ar.typeCode" [disabled]="!canEdit">กลุ่มลูกค้า</textbox>
-                    </div>
-                    <div class="col-12 lg:col-3">
-                        <textbox [(ngModel)]="ar.creditCode" [disabled]="!canEdit">เงื่อนไขการชำระเงิน</textbox>
-                    </div>
-                    <div class="col-12 lg:col-3">
-                        <textbox [(ngModel)]="ar.receiveTypeCode" [disabled]="!canEdit">ประเภทการชำระเงิน</textbox>
-                    </div>
-                    <div class="col-12 lg:col-3">
-                        <textbox [(ngModel)]="ar.billing" [disabled]="!canEdit">พนักงานวางบิล</textbox>
-                    </div>
-                    <div class="col-12 lg:col-3">
-                        <textbox [(ngModel)]="ar.empId" [disabled]="!canEdit">พนักงานเก็บเงิน</textbox>
-                    </div>
-                    <div class="col-12 lg:col-6">
-                        <textbox [(ngModel)]="ar.arRemark" [disabled]="!canEdit">หมายเหตุ</textbox>
-                    </div>
-                </div>
-            </p-tabPanel>
-
-            <!-- TAB ผู้ติดต่อ -->
-            <p-tabPanel header="ผู้ติดต่อ">
-                <div class="flex justify-content-end mb-3">
-                    @if(canEdit) {
-                    <button icon="pi pi-plus" severity="success" [label]="'label.ALL.Add' | translate" (click)="addContact(1)"></button>
-                    }
-                </div>
-                <datatable [rows]="ar.contacts">
-                    <ng-template pTemplate="header">
-                        <tr>
-                            <th class="text-center w-1">ลำดับ</th>
-                            <th>{{ 'label.QORT03.ContactName' | translate }}</th>
-                            <th>{{ 'label.QORT03.Position' | translate }}</th>
-                            <th>{{ 'label.QORT03.PhoneNo' | translate }}</th>
-                            <th>{{ 'label.QORT03.Email' | translate }}</th>
-                            <th>วันเดือนปีเกิด</th>
-                            <th>เพศ</th>
-                            <th>ศาสนา</th>
-                            <th class="text-center">{{ 'label.ALL.Default' | translate }}</th>
-                            @if(canEdit) {
-                            <th class="text-center">{{ 'label.ALL.Delete' | translate }}</th>
-                            }
-                        </tr>
-                    </ng-template>
-                    <ng-template pTemplate="body" let-row let-i="rowIndex">
-                        @if(row.rowState !== RowState.Delete) {
-                        <tr>
-                            <td class="text-center w-1">{{ i + 1 }}</td>
-                            <td><textbox [(ngModel)]="row.contactName" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.position" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.phoneNo" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.email" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.birthday" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.gender" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.religionCode" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td class="text-center w-1">
-                                <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit"></p-checkbox>
-                            </td>
-                            @if(canEdit) {
-                            <td class="text-center w-1">
-                                <button icon="pi pi-trash" severity="danger" (click)="removeContact(row, 1)"></button>
-                            </td>
-                            }
-                        </tr>
-                        }
-                    </ng-template>
-                </datatable>
-            </p-tabPanel>
-
-            <!-- TAB กรณีเร่งด่วน -->
-            <p-tabPanel header="กรณีเร่งด่วน">
-                <div class="flex justify-content-end mb-3">
-                    @if(canEdit) {
-                    <button icon="pi pi-plus" severity="success" [label]="'label.ALL.Add' | translate" (click)="addContact(2)"></button>
-                    }
-                </div>
-                <datatable [rows]="ar.emergencyContacts">
-                    <ng-template pTemplate="header">
-                        <tr>
-                            <th>{{ 'label.QORT03.ContactName' | translate }}</th>
-                            <th>{{ 'label.QORT03.Position' | translate }}</th>
-                            <th>{{ 'label.QORT03.PhoneNo' | translate }}</th>
-                            <th>{{ 'label.QORT03.Email' | translate }}</th>
-                            <th>วันเดือนปีเกิด</th>
-                            <th>เพศ</th>
-                            <th>ศาสนา</th>
-                            <th class="text-center">{{ 'label.ALL.Default' | translate }}</th>
-                            @if(canEdit) {
-                            <th class="text-center">{{ 'label.ALL.Delete' | translate }}</th>
-                            }
-                        </tr>
-                    </ng-template>
-                    <ng-template pTemplate="body" let-row>
-                        @if(row.rowState !== RowState.Delete) {
-                        <tr>
-                            <td><textbox [(ngModel)]="row.contactName" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.position" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.phoneNo" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.email" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.birthday" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.gender" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td><textbox [(ngModel)]="row.religionCode" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td class="text-center w-1">
-                                <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit"></p-checkbox>
-                            </td>
-                            @if(canEdit) {
-                            <td class="text-center w-1">
-                                <button icon="pi pi-trash" severity="danger" (click)="removeContact(row, 2)"></button>
-                            </td>
-                            }
-                        </tr>
-                        }
-                    </ng-template>
-                </datatable>
-            </p-tabPanel>
-
-            <!-- TAB สกุลเงิน -->
-            <p-tabPanel header="สกุลเงิน">
-                <div class="flex justify-content-end mb-3">
-                    @if(canEdit) {
-                    <button icon="pi pi-plus" severity="success" [label]="'label.ALL.Add' | translate" (click)="addCurrency()"></button>
-                    }
-                </div>
-                <datatable [rows]="ar.currencies">
-                    <ng-template pTemplate="header">
-                        <tr>
-                            <th>{{ 'label.QORT03.Currency' | translate }}</th>
-                            <th class="text-center">{{ 'label.ALL.Default' | translate }}</th>
-                            @if(canEdit) {
-                            <th class="text-center">{{ 'label.ALL.Delete' | translate }}</th>
-                            }
-                        </tr>
-                    </ng-template>
-                    <ng-template pTemplate="body" let-row>
-                        @if(row.rowState !== RowState.Delete) {
-                        <tr>
-                            <td><textbox [(ngModel)]="row.currCode" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
-                            <td class="text-center w-1">
-                                <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit"></p-checkbox>
-                            </td>
-                            @if(canEdit) {
-                            <td class="text-center w-1">
-                                <button icon="pi pi-trash" severity="danger" (click)="removeCurrency(row)"></button>
-                            </td>
-                            }
-                        </tr>
-                        }
-                    </ng-template>
-                </datatable>
-            </p-tabPanel>
-
-            <!-- TAB สถานที่จัดส่ง -->
-            <p-tabPanel header="สถานที่จัดส่ง">
-                <div class="flex justify-content-end mb-3">
-                    @if(canEdit) {
-                    <button icon="pi pi-plus" severity="success" [label]="'label.ALL.Add' | translate" (click)="addDelivery()"></button>
-                    }
-                </div>
-                @for(row of ar.deliveries; track row) {
-                @if(row.rowState !== RowState.Delete) {
-                <div class="border-1 border-round border-300 p-3 mb-3">
-                    <div class="grid p-fluid">
-                        <div class="col-12 lg:col-8">
-                            <textbox [(ngModel)]="row.contactName" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ชื่อผู้ติดต่อ</textbox>
-                        </div>
-                        <div class="col-12 lg:col-2 flex align-items-end pb-2">
-                            <div class="flex align-items-center gap-2">
-                                <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit" inputId="delDef_{{$index}}"></p-checkbox>
-                                <label for="delDef_{{$index}}">Default</label>
+                    <p-fieldset legend="ข้อมูลการขาย" [toggleable]="true" class="mt-3">
+                        <div class="grid p-fluid">
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">เงื่อนไขราคาขาย (VAT)</label>
+                                <div class="flex gap-4 pt-1">
+                                    <div class="flex align-items-center gap-2">
+                                        <p-radioButton name="vatType" value="I" [(ngModel)]="ar.vatType" [disabled]="!canEdit" inputId="vatI"></p-radioButton>
+                                        <label for="vatI">Include VAT</label>
+                                    </div>
+                                    <div class="flex align-items-center gap-2">
+                                        <p-radioButton name="vatType" value="E" [(ngModel)]="ar.vatType" [disabled]="!canEdit" inputId="vatE"></p-radioButton>
+                                        <label for="vatE">Exclude VAT</label>
+                                    </div>
+                                    <div class="flex align-items-center gap-2">
+                                        <p-radioButton name="vatType" value="N" [(ngModel)]="ar.vatType" [disabled]="!canEdit" inputId="vatN"></p-radioButton>
+                                        <label for="vatN">No VAT</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 lg:col-2">
+                                <label class="block mb-1 font-medium">Rate</label>
+                                <p-inputNumber [(ngModel)]="ar.vatRate" [disabled]="!canEdit"
+                                    mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="2"
+                                    [suffix]="' %'" styleClass="w-full"></p-inputNumber>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">Price List</label>
+                                <textbox [(ngModel)]="ar.stdPricelist" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">เขตการขาย <span class="text-red-500">*</span></label>
+                                <p-dropdown appendTo="body" [(ngModel)]="ar.zoneCode" [options]="master?.ddlZone ?? []"
+                                    optionLabel="text" optionValue="value" placeholder="เลือกเขตการขาย"
+                                    [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
+                                </p-dropdown>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">ช่องทางการขาย <span class="text-red-500">*</span></label>
+                                <p-dropdown appendTo="body" [(ngModel)]="ar.salesGroup" [options]="master?.ddlSalesGroup ?? []"
+                                    optionLabel="text" optionValue="value" placeholder="เลือกช่องทางการขาย"
+                                    [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
+                                </p-dropdown>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">ประเภทการขาย <span class="text-red-500">*</span></label>
+                                <p-dropdown appendTo="body" [(ngModel)]="ar.soMaintypeId" [options]="master?.ddlSaleType ?? []"
+                                    optionLabel="text" optionValue="value" placeholder="เลือกประเภทการขาย"
+                                    [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
+                                </p-dropdown>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">ประเภทการขายย่อย</label>
+                                <p-dropdown appendTo="body" [(ngModel)]="ar.soSubtypeId" [options]="master?.ddlSubType ?? []"
+                                    optionLabel="text" optionValue="value" placeholder="เลือกประเภทการขายย่อย"
+                                    [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
+                                </p-dropdown>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">หัวหน้าพนักงานขาย</label>
+                                <textbox [(ngModel)]="ar.headSalesId" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">พนักงานขาย <span class="text-red-500">*</span></label>
+                                <textbox [(ngModel)]="ar.salesId" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">Incoterms</label>
+                                <p-dropdown appendTo="body" [(ngModel)]="ar.incoterms" [options]="master?.ddlIncoterms ?? []"
+                                    optionLabel="text" optionValue="value" placeholder="เลือก Incoterms"
+                                    [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
+                                </p-dropdown>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">ช่องทางการจัดส่ง</label>
+                                <p-dropdown appendTo="body" [(ngModel)]="ar.logtypeCode" [options]="master?.ddlLogisticType ?? []"
+                                    optionLabel="text" optionValue="value" placeholder="เลือกช่องทางการจัดส่ง"
+                                    [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
+                                </p-dropdown>
+                            </div>
+                            <div class="col-12">
+                                <label class="block mb-1 font-medium">หมายเหตุ Incoterms</label>
+                                <textbox [(ngModel)]="ar.incotermsRemark" [hasLabel]="false" [disabled]="!canEdit"></textbox>
                             </div>
                         </div>
-                        @if(canEdit) {
-                        <div class="col-12 lg:col-2 flex align-items-end pb-2 justify-content-end">
-                            <button icon="pi pi-trash" severity="danger" (click)="removeDelivery(row)"></button>
+                    </p-fieldset>
+
+                    <p-fieldset legend="ข้อมูลการชำระ" [toggleable]="true" class="mt-3">
+                        <div class="grid p-fluid">
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">เงื่อนไขการชำระเงิน</label>
+                                <textbox [(ngModel)]="ar.paymentCode" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">ประเภทการวางบิล</label>
+                                <p-dropdown appendTo="body" [(ngModel)]="ar.billingMethod" [options]="master?.ddlBillingMethod ?? []"
+                                    optionLabel="text" optionValue="value" placeholder="เลือกประเภทการวางบิล"
+                                    [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
+                                </p-dropdown>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">วงเงินเครดิต (สกุลหลัก)</label>
+                                <p-inputNumber [(ngModel)]="ar.creditLimit" [disabled]="!canEdit"
+                                    mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="2"
+                                    styleClass="w-full"></p-inputNumber>
+                            </div>
+                            <div class="col-12 lg:col-3"></div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">Approve By</label>
+                                <textbox [(ngModel)]="ar.salesApprovedBy" [hasLabel]="false" [disabled]="true"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">Approve Date</label>
+                                <textbox [(ngModel)]="ar.salesApprovedDate" [hasLabel]="false" [disabled]="true"></textbox>
+                            </div>
                         </div>
-                        }
-                        <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.addNumber" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">เลขที่</textbox>
-                        </div>
-                        <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.addMoo" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">หมู่</textbox>
-                        </div>
-                        <div class="col-12 lg:col-4">
-                            <textbox [(ngModel)]="row.addBuilding" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">อาคาร</textbox>
-                        </div>
-                        <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.addSoi" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ซอย/ตรอก</textbox>
-                        </div>
-                        <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.addRoad" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ถนน</textbox>
+                    </p-fieldset>
+                </p-tabPanel>
+
+                <!-- TAB บัญชี -->
+                <p-tabPanel header="บัญชี">
+                    <div class="grid p-fluid">
+                        <div class="col-12 lg:col-3">
+                            <label class="block mb-1 font-medium">กลุ่มลูกหนี้</label>
+                            <p-dropdown appendTo="body" [(ngModel)]="ar.groupCode" [options]="master?.ddlArGroup ?? []"
+                                optionLabel="text" optionValue="value" placeholder="เลือกกลุ่มลูกหนี้"
+                                [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
+                            </p-dropdown>
                         </div>
                         <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="row.addTumbon" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">แขวง/ตำบล</textbox>
+                            <label class="block mb-1 font-medium">กลุ่มลูกค้า</label>
+                            <p-dropdown appendTo="body" [(ngModel)]="ar.typeCode" [options]="master?.ddlArType ?? []"
+                                optionLabel="text" optionValue="value" placeholder="เลือกกลุ่มลูกค้า"
+                                [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
+                            </p-dropdown>
                         </div>
                         <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="row.addAmphur" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">เขต/อำเภอ</textbox>
+                            <label class="block mb-1 font-medium">เงื่อนไขการชำระเงิน</label>
+                            <p-dropdown appendTo="body" [(ngModel)]="ar.creditCode" [options]="master?.ddlCreditTerm ?? []"
+                                optionLabel="text" optionValue="value" placeholder="เลือกเงื่อนไขการชำระเงิน"
+                                [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
+                            </p-dropdown>
                         </div>
                         <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="row.provinceCode" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">จังหวัด</textbox>
+                            <label class="block mb-1 font-medium">ประเภทการชำระเงิน</label>
+                            <p-dropdown appendTo="body" [(ngModel)]="ar.receiveTypeCode" [options]="master?.ddlReceiveType ?? []"
+                                optionLabel="text" optionValue="value" placeholder="เลือกประเภทการชำระเงิน"
+                                [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
+                            </p-dropdown>
                         </div>
-                        <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.postalCode" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ไปรษณีย์</textbox>
+                        <div class="col-12 lg:col-3">
+                            <label class="block mb-1 font-medium">พนักงานวางบิล</label>
+                            <textbox [(ngModel)]="ar.billing" [hasLabel]="false" [disabled]="!canEdit"></textbox>
                         </div>
-                        <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.countryCode" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ประเทศ</textbox>
-                        </div>
-                        <div class="col-12">
-                            <textbox [(ngModel)]="row.address" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ที่อยู่</textbox>
-                        </div>
-                        <div class="col-12 lg:col-4">
-                            <textbox [(ngModel)]="row.phoneNo" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">โทรศัพท์</textbox>
-                        </div>
-                        <div class="col-12 lg:col-4">
-                            <textbox [(ngModel)]="row.faxNo" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">โทรสาร</textbox>
+                        <div class="col-12 lg:col-3">
+                            <label class="block mb-1 font-medium">พนักงานเก็บเงิน</label>
+                            <textbox [(ngModel)]="ar.empId" [hasLabel]="false" [disabled]="!canEdit"></textbox>
                         </div>
                         <div class="col-12 lg:col-6">
-                            <textbox [(ngModel)]="row.dischargePort" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">Post of Discharge</textbox>
-                        </div>
-                        <div class="col-12 lg:col-6">
-                            <textbox [(ngModel)]="row.destinationPort" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">Post of Destination</textbox>
+                            <label class="block mb-1 font-medium">หมายเหตุ</label>
+                            <textbox [(ngModel)]="ar.arRemark" [hasLabel]="false" [disabled]="!canEdit"></textbox>
                         </div>
                     </div>
-                </div>
-                }
-                }
-            </p-tabPanel>
+                </p-tabPanel>
 
-            <!-- TAB ที่อยู่ออกใบกำกับ -->
-            <p-tabPanel header="ที่อยู่ออกใบกำกับ">
-                <div class="flex justify-content-end mb-3">
-                    @if(canEdit) {
-                    <button icon="pi pi-plus" severity="success" [label]="'label.ALL.Add' | translate" (click)="addInvoiceAddress()"></button>
-                    }
-                </div>
-                @for(row of ar.invoiceAddresses; track row) {
-                @if(row.rowState !== RowState.Delete) {
-                <div class="border-1 border-round border-300 p-3 mb-3">
-                    <div class="grid p-fluid">
-                        <div class="col-12 lg:col-8">
-                            <textbox [(ngModel)]="row.contactName" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ชื่อผู้ติดต่อ</textbox>
-                        </div>
-                        <div class="col-12 lg:col-2 flex align-items-end pb-2">
-                            <div class="flex align-items-center gap-2">
-                                <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit" inputId="invDef_{{$index}}"></p-checkbox>
-                                <label for="invDef_{{$index}}">Default</label>
+                <!-- TAB ผู้ติดต่อ -->
+                <p-tabPanel header="ผู้ติดต่อ">
+                    <div class="flex justify-content-end mb-3">
+                        @if(canEdit) {
+                        <button icon="pi pi-plus" severity="success" label="เพิ่ม" (click)="addContact(1)"></button>
+                        }
+                    </div>
+                    <datatable [rows]="ar.contacts">
+                        <ng-template pTemplate="header">
+                            <tr>
+                                <th class="text-center w-1">ลำดับ</th>
+                                <th>ชื่อผู้ติดต่อ</th>
+                                <th>ตำแหน่ง</th>
+                                <th>โทรศัพท์</th>
+                                <th>อีเมล</th>
+                                <th class="text-center">ค่าเริ่มต้น</th>
+                                @if(canEdit) {
+                                <th class="text-center">ลบ</th>
+                                }
+                            </tr>
+                        </ng-template>
+                        <ng-template pTemplate="body" let-row let-i="rowIndex">
+                            @if(row.rowState !== RowState.Delete) {
+                            <tr>
+                                <td class="text-center w-1">{{ i + 1 }}</td>
+                                <td><textbox [(ngModel)]="row.contactName" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                                <td><textbox [(ngModel)]="row.position" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                                <td><textbox [(ngModel)]="row.phoneNo" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                                <td><textbox [(ngModel)]="row.email" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                                <td class="text-center w-1">
+                                    <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit"></p-checkbox>
+                                </td>
+                                @if(canEdit) {
+                                <td class="text-center w-1">
+                                    <button icon="pi pi-trash" severity="danger" (click)="removeContact(row, 1)"></button>
+                                </td>
+                                }
+                            </tr>
+                            }
+                        </ng-template>
+                    </datatable>
+                </p-tabPanel>
+
+                <!-- TAB กรณีเร่งด่วน -->
+                <p-tabPanel header="กรณีเร่งด่วน">
+                    <div class="flex justify-content-end mb-3">
+                        @if(canEdit) {
+                        <button icon="pi pi-plus" severity="success" label="เพิ่ม" (click)="addContact(2)"></button>
+                        }
+                    </div>
+                    <datatable [rows]="ar.emergencyContacts">
+                        <ng-template pTemplate="header">
+                            <tr>
+                                <th class="text-center w-1">ลำดับ</th>
+                                <th>ชื่อผู้ติดต่อ</th>
+                                <th>ตำแหน่ง</th>
+                                <th>โทรศัพท์</th>
+                                <th>อีเมล</th>
+                                <th class="text-center">ค่าเริ่มต้น</th>
+                                @if(canEdit) {
+                                <th class="text-center">ลบ</th>
+                                }
+                            </tr>
+                        </ng-template>
+                        <ng-template pTemplate="body" let-row let-i="rowIndex">
+                            @if(row.rowState !== RowState.Delete) {
+                            <tr>
+                                <td class="text-center w-1">{{ i + 1 }}</td>
+                                <td><textbox [(ngModel)]="row.contactName" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                                <td><textbox [(ngModel)]="row.position" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                                <td><textbox [(ngModel)]="row.phoneNo" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                                <td><textbox [(ngModel)]="row.email" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
+                                <td class="text-center w-1">
+                                    <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit"></p-checkbox>
+                                </td>
+                                @if(canEdit) {
+                                <td class="text-center w-1">
+                                    <button icon="pi pi-trash" severity="danger" (click)="removeContact(row, 2)"></button>
+                                </td>
+                                }
+                            </tr>
+                            }
+                        </ng-template>
+                    </datatable>
+                </p-tabPanel>
+
+                <!-- TAB สกุลเงิน -->
+                <p-tabPanel header="สกุลเงิน">
+                    <div class="flex justify-content-end mb-3">
+                        @if(canEdit) {
+                        <button icon="pi pi-plus" severity="success" label="เพิ่ม" (click)="addCurrency()"></button>
+                        }
+                    </div>
+                    <datatable [rows]="ar.currencies">
+                        <ng-template pTemplate="header">
+                            <tr>
+                                <th>สกุลเงิน</th>
+                                <th class="text-center">ค่าเริ่มต้น</th>
+                                @if(canEdit) {
+                                <th class="text-center">ลบ</th>
+                                }
+                            </tr>
+                        </ng-template>
+                        <ng-template pTemplate="body" let-row>
+                            @if(row.rowState !== RowState.Delete) {
+                            <tr>
+                                <td>
+                                    <p-dropdown appendTo="body" [(ngModel)]="row.currCode" [options]="master?.ddlCurrency ?? []"
+                                        optionLabel="label" optionValue="value" (ngModelChange)="markEdit(row)"
+                                        placeholder="เลือกสกุลเงิน" styleClass="w-full" [disabled]="!canEdit">
+                                    </p-dropdown>
+                                </td>
+                                <td class="text-center w-1">
+                                    <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit"></p-checkbox>
+                                </td>
+                                @if(canEdit) {
+                                <td class="text-center w-1">
+                                    <button icon="pi pi-trash" severity="danger" (click)="removeCurrency(row)"></button>
+                                </td>
+                                }
+                            </tr>
+                            }
+                        </ng-template>
+                    </datatable>
+                </p-tabPanel>
+
+                <!-- TAB สถานที่จัดส่ง -->
+                <p-tabPanel header="สถานที่จัดส่ง">
+                    <div class="flex justify-content-end mb-3">
+                        @if(canEdit) {
+                        <button icon="pi pi-plus" severity="success" label="เพิ่ม" (click)="addDelivery()"></button>
+                        }
+                    </div>
+                    @for(row of ar.deliveries; track row) {
+                    @if(row.rowState !== RowState.Delete) {
+                    <div class="border-1 border-round border-300 p-3 mb-3">
+                        <div class="grid p-fluid">
+                            <div class="col-12 lg:col-8">
+                                <label class="block mb-1 font-medium">ชื่อผู้ติดต่อ</label>
+                                <textbox [(ngModel)]="row.contactName" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-2 flex align-items-end pb-2">
+                                <div class="flex align-items-center gap-2">
+                                    <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit" inputId="delDef_{{$index}}"></p-checkbox>
+                                    <label for="delDef_{{$index}}">ค่าเริ่มต้น</label>
+                                </div>
+                            </div>
+                            @if(canEdit) {
+                            <div class="col-12 lg:col-2 flex align-items-end pb-2 justify-content-end">
+                                <button icon="pi pi-trash" severity="danger" (click)="removeDelivery(row)"></button>
+                            </div>
+                            }
+                            <div class="col-12 lg:col-2">
+                                <label class="block mb-1 font-medium">เลขที่</label>
+                                <textbox [(ngModel)]="row.addNumber" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-2">
+                                <label class="block mb-1 font-medium">หมู่</label>
+                                <textbox [(ngModel)]="row.addMoo" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">อาคาร</label>
+                                <textbox [(ngModel)]="row.addBuilding" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">ซอย/ตรอก</label>
+                                <textbox [(ngModel)]="row.addSoi" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">ถนน</label>
+                                <textbox [(ngModel)]="row.addRoad" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">แขวง/ตำบล</label>
+                                <textbox [(ngModel)]="row.addTumbon" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">เขต/อำเภอ</label>
+                                <textbox [(ngModel)]="row.addAmphur" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">จังหวัด</label>
+                                <textbox [(ngModel)]="row.provinceCode" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">ไปรษณีย์</label>
+                                <textbox [(ngModel)]="row.postalCode" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">ประเทศ</label>
+                                <textbox [(ngModel)]="row.countryCode" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12">
+                                <label class="block mb-1 font-medium">ที่อยู่</label>
+                                <textbox [(ngModel)]="row.address" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">โทรศัพท์</label>
+                                <textbox [(ngModel)]="row.phoneNo" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">โทรสาร</label>
+                                <textbox [(ngModel)]="row.faxNo" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-2">
+                                <label class="block mb-1 font-medium">Post of Discharge</label>
+                                <textbox [(ngModel)]="row.dischargePort" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-2">
+                                <label class="block mb-1 font-medium">Post of Destination</label>
+                                <textbox [(ngModel)]="row.destinationPort" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
                             </div>
                         </div>
+                    </div>
+                    }
+                    }
+                </p-tabPanel>
+
+                <!-- TAB ที่อยู่ออกใบกำกับ -->
+                <p-tabPanel header="ที่อยู่ออกใบกำกับ">
+                    <div class="flex justify-content-end mb-3">
                         @if(canEdit) {
-                        <div class="col-12 lg:col-2 flex align-items-end pb-2 justify-content-end">
-                            <button icon="pi pi-trash" severity="danger" (click)="removeInvoiceAddress(row)"></button>
-                        </div>
+                        <button icon="pi pi-plus" severity="success" label="เพิ่ม" (click)="addInvoiceAddress()"></button>
                         }
-                        <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.addNumber" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">เลขที่</textbox>
-                        </div>
-                        <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.addMoo" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">หมู่</textbox>
-                        </div>
-                        <div class="col-12 lg:col-4">
-                            <textbox [(ngModel)]="row.addBuilding" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">อาคาร</textbox>
-                        </div>
-                        <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.addSoi" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ซอย/ตรอก</textbox>
-                        </div>
-                        <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.addRoad" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ถนน</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="row.addTumbon" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">แขวง/ตำบล</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="row.addAmphur" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">เขต/อำเภอ</textbox>
-                        </div>
-                        <div class="col-12 lg:col-3">
-                            <textbox [(ngModel)]="row.provinceCode" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">จังหวัด</textbox>
-                        </div>
-                        <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.postalCode" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ไปรษณีย์</textbox>
-                        </div>
-                        <div class="col-12 lg:col-2">
-                            <textbox [(ngModel)]="row.countryCode" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ประเทศ</textbox>
-                        </div>
-                        <div class="col-12">
-                            <textbox [(ngModel)]="row.address" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">ที่อยู่</textbox>
-                        </div>
-                        <div class="col-12 lg:col-4">
-                            <textbox [(ngModel)]="row.phoneNo" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">โทรศัพท์</textbox>
-                        </div>
-                        <div class="col-12 lg:col-4">
-                            <textbox [(ngModel)]="row.faxNo" (ngModelChange)="markEdit(row)" [disabled]="!canEdit">โทรสาร</textbox>
+                    </div>
+                    @for(row of ar.invoiceAddresses; track row) {
+                    @if(row.rowState !== RowState.Delete) {
+                    <div class="border-1 border-round border-300 p-3 mb-3">
+                        <div class="grid p-fluid">
+                            <div class="col-12 lg:col-8">
+                                <label class="block mb-1 font-medium">ชื่อผู้ติดต่อ</label>
+                                <textbox [(ngModel)]="row.contactName" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-2 flex align-items-end pb-2">
+                                <div class="flex align-items-center gap-2">
+                                    <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit" inputId="invDef_{{$index}}"></p-checkbox>
+                                    <label for="invDef_{{$index}}">ค่าเริ่มต้น</label>
+                                </div>
+                            </div>
+                            @if(canEdit) {
+                            <div class="col-12 lg:col-2 flex align-items-end pb-2 justify-content-end">
+                                <button icon="pi pi-trash" severity="danger" (click)="removeInvoiceAddress(row)"></button>
+                            </div>
+                            }
+                            <div class="col-12 lg:col-2">
+                                <label class="block mb-1 font-medium">เลขที่</label>
+                                <textbox [(ngModel)]="row.addNumber" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-2">
+                                <label class="block mb-1 font-medium">หมู่</label>
+                                <textbox [(ngModel)]="row.addMoo" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">อาคาร</label>
+                                <textbox [(ngModel)]="row.addBuilding" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">ซอย/ตรอก</label>
+                                <textbox [(ngModel)]="row.addSoi" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">ถนน</label>
+                                <textbox [(ngModel)]="row.addRoad" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">แขวง/ตำบล</label>
+                                <textbox [(ngModel)]="row.addTumbon" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">เขต/อำเภอ</label>
+                                <textbox [(ngModel)]="row.addAmphur" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">จังหวัด</label>
+                                <textbox [(ngModel)]="row.provinceCode" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">ไปรษณีย์</label>
+                                <textbox [(ngModel)]="row.postalCode" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">ประเทศ</label>
+                                <textbox [(ngModel)]="row.countryCode" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12">
+                                <label class="block mb-1 font-medium">ที่อยู่</label>
+                                <textbox [(ngModel)]="row.address" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">โทรศัพท์</label>
+                                <textbox [(ngModel)]="row.phoneNo" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-4">
+                                <label class="block mb-1 font-medium">โทรสาร</label>
+                                <textbox [(ngModel)]="row.faxNo" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
                         </div>
                     </div>
-                </div>
-                }
-                }
-            </p-tabPanel>
+                    }
+                    }
+                </p-tabPanel>
 
-        </p-tabView>
+            </p-tabView>
+
+        </div>
     </div>
 </div>

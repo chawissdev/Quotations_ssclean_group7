@@ -44,8 +44,8 @@ namespace Domain.Entities.QO
         public string? ZoneCode { get; set; }
         public string? ZoneGroupCode { get; set; }
         public string? SalesGroup { get; set; }
-        public decimal? SoMaintypeId { get; set; }
-        public decimal? SoSubtypeId { get; set; }
+        public string? SoMaintypeId { get; set; }
+        public string? SoSubtypeId { get; set; }
         public string? HeadSalesId { get; set; }
         public string? SalesId { get; set; }
         public string? SalesType { get; set; }

@@ -13,9 +13,6 @@ namespace Domain.Entities.QO
         public string? Position { get; set; }
         public string? PhoneNo { get; set; }
         public string? Email { get; set; }
-        public DateTime? Birthday { get; set; }
-        public string? Gender { get; set; }
-        public string? ReligionCode { get; set; }
         public bool? IsDefault { get; set; }
         public decimal? ContactFlag { get; set; }
     }

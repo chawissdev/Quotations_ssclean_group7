@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using Application.Behaviors;
@@ -25,6 +26,7 @@ namespace Application.Features.QORT11.Command
         public class ProDetailRevisionDTO
         {
             public Guid? ProDetId { get; set; }
+            [JsonPropertyName("revisionFlag")]
             public string RevisionAction { get; set; } // N=keep, E=edit, D=delete, A=add
             public int ProItemType { get; set; }
             public int? ItemId { get; set; }
@@ -43,13 +45,15 @@ namespace Application.Features.QORT11.Command
         public class ProCondRevisionDTO
         {
             public Guid? ProCondId { get; set; }
+            [JsonPropertyName("revisionFlag")]
             public string RevisionAction { get; set; } // N=keep, E=edit, D=delete, A=add
             public decimal? FromQty { get; set; }
             public decimal? ToQty { get; set; }
             public decimal? BaseEvery { get; set; }
             public decimal? DiscAmt { get; set; }
             public int? DiscType { get; set; }
-            public int? BaseMulti { get; set; }
+            [JsonPropertyName("baseMultiple")]
+            public bool? BaseMulti { get; set; }
             public string? CondDescription { get; set; }
             public bool? FlagEvery { get; set; }
             public decimal? FreeQty { get; set; }
@@ -58,6 +62,7 @@ namespace Application.Features.QORT11.Command
         public class ProArRevisionDTO
         {
             public Guid? ProArId { get; set; }
+            [JsonPropertyName("revisionFlag")]
             public string RevisionAction { get; set; } // N=keep, E=edit, D=delete, A=add
             public string? ArCode { get; set; }
             public bool? RevisionFlag { get; set; }
@@ -151,8 +156,7 @@ namespace Application.Features.QORT11.Command
 
                         if (cond.RevisionAction == "D" && existingCond != null)
                         {
-                            // Mark for deletion
-                            existingCond.RevisionAction = "D";
+                            master.Conds.Remove(existingCond);
                         }
                         else if (cond.RevisionAction == "E" && existingCond != null)
                         {
@@ -166,7 +170,6 @@ namespace Application.Features.QORT11.Command
                             existingCond.CondDescription = cond.CondDescription;
                             existingCond.FlagEvery = cond.FlagEvery;
                             existingCond.FreeQty = cond.FreeQty;
-                            existingCond.RevisionAction = "E";
                         }
                         else if (cond.RevisionAction == "A")
                         {
@@ -184,7 +187,6 @@ namespace Application.Features.QORT11.Command
                                 CondDescription = cond.CondDescription,
                                 FlagEvery = cond.FlagEvery,
                                 FreeQty = cond.FreeQty,
-                                RevisionAction = "A"
                             };
                             master.Conds.Add(newCond);
                         }

@@ -111,7 +111,7 @@ namespace Application.Features.QORT07.Command
                     {
                         PlId = newMaster.PlId,
                         OuCode = newMaster.OuCode,
-                        ItemId = item.ItemId,
+                        ItemId = (int)item.ItemId,
                         ProductType = item.ProductType,
                         RatioSetupId = item.RatioSetupId,
                         ExfacPrice = item.ExfacPrice,
@@ -119,7 +119,7 @@ namespace Application.Features.QORT07.Command
                         EndDate = newMaster.EndDate,
                         MainPack = "Y",
                         LineStatus = lineStatus,
-                        RevisionFlag = item.RevisionFlag ?? "N",
+                        RevisionFlag = item.RevisionFlag == "E",
                     }, token);
                 }
             }

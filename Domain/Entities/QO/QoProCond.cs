@@ -16,7 +16,7 @@ namespace Domain.Entities.QO
         public decimal? BaseEvery { get; set; }         // base_every — ทุกยอดซื้อ
         public decimal? DiscAmt { get; set; }           // disc_amt — มูลค่าส่วนลด
         public int? DiscType { get; set; }              // disc_type — 1=จำนวนเงิน, 2=Percent
-        public int? BaseMulti { get; set; }             // base_multi — คละได้
+        public bool? BaseMulti { get; set; }            // base_multi — คละได้
         public string? CondDescription { get; set; }    // cond_description
         public bool? FlagEvery { get; set; }            // flag_every — ทุก ๆ การซื้อ (ของแถม)
         public decimal? FreeQty { get; set; }           // free_qty — จำนวนแถม (ชิ้น)

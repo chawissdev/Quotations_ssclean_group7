@@ -1,11 +1,24 @@
 <div class="grid">
     <div class="col-12">
         <div class="card">
-            <h5>{{ 'label.QORT03.ProgramName' | translate }}</h5>
+            <h5>บันทึกทะเบียนลูกค้า</h5>
 
-            <!-- Filter row 1: สถานที่ตั้ง | กลุ่มลูกค้า | เลขประจำตัวฯ -->
             <div class="grid p-fluid mb-2">
-                <div class="col-12 lg:col-4">
+                <div class="col-12 lg:col-3">
+                    <textbox [(ngModel)]="filter.arCode" [hasLabel]="false" placeholder="รหัสลูกค้า"></textbox>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <textbox [(ngModel)]="filter.arNameTha" [hasLabel]="false" placeholder="ชื่อลูกค้า"></textbox>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <textbox [(ngModel)]="filter.typeCode" [hasLabel]="false" placeholder="กลุ่มลูกค้า"></textbox>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <textbox [(ngModel)]="filter.taxId" [hasLabel]="false"
+                        placeholder="เลขประจำตัวผู้เสียภาษี / เลขประจำตัวประชาชน">
+                    </textbox>
+                </div>
+                <div class="col-12 lg:col-6">
                     <label class="block mb-1 font-medium">สถานที่ตั้ง</label>
                     <div class="flex gap-4">
                         <div class="flex align-items-center gap-2">
@@ -22,66 +35,44 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-12 lg:col-4">
-                    <textbox [(ngModel)]="filter.typeCode" [hasLabel]="false" placeholder="กลุ่มลูกค้า"></textbox>
-                </div>
-                <div class="col-12 lg:col-4">
-                    <textbox [(ngModel)]="filter.taxId" [hasLabel]="false"
-                        placeholder="เลขประจำตัวผู้เสียภาษี / เลขประจำตัวประชาชน">
-                    </textbox>
-                </div>
-            </div>
-
-            <!-- Filter row 2: ลูกค้า | ชื่อลูกค้า | สถานะ -->
-            <div class="grid p-fluid mb-2">
-                <div class="col-12 lg:col-4">
-                    <textbox [(ngModel)]="filter.arCode" [hasLabel]="false" placeholder="รหัสลูกค้า"></textbox>
-                </div>
-                <div class="col-12 lg:col-4">
-                    <textbox [(ngModel)]="filter.arNameTha" [hasLabel]="false" placeholder="ชื่อลูกค้า"></textbox>
-                </div>
-            </div>
-
-            <!-- Filter row 3: สถานะ radio -->
-            <div class="mb-3">
-                <label class="block mb-1 font-medium">สถานะ</label>
-                <div class="flex gap-4">
-                    <div class="flex align-items-center gap-2">
-                        <p-radioButton name="act03" [value]="true" [(ngModel)]="filter.active" inputId="act03T"></p-radioButton>
-                        <label for="act03T">ใช้งาน</label>
-                    </div>
-                    <div class="flex align-items-center gap-2">
-                        <p-radioButton name="act03" [value]="false" [(ngModel)]="filter.active" inputId="act03F"></p-radioButton>
-                        <label for="act03F">ไม่ใช้งาน</label>
-                    </div>
-                    <div class="flex align-items-center gap-2">
-                        <p-radioButton name="act03" [value]="null" [(ngModel)]="filter.active" inputId="act03All"></p-radioButton>
-                        <label for="act03All">ทั้งหมด</label>
+                <div class="col-12 lg:col-6">
+                    <label class="block mb-1 font-medium">สถานะ</label>
+                    <div class="flex gap-4">
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="act03" [value]="true" [(ngModel)]="filter.active" inputId="act03T"></p-radioButton>
+                            <label for="act03T">ใช้งาน</label>
+                        </div>
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="act03" [value]="false" [(ngModel)]="filter.active" inputId="act03F"></p-radioButton>
+                            <label for="act03F">ไม่ใช้งาน</label>
+                        </div>
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="act03" [value]="null" [(ngModel)]="filter.active" inputId="act03All"></p-radioButton>
+                            <label for="act03All">ทั้งหมด</label>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Actions -->
             <div class="flex gap-2 mb-3">
-                <button icon="pi pi-search" [label]="'label.ALL.Search' | translate" (click)="search()"></button>
-                <button icon="pi pi-times" severity="secondary" [label]="'label.ALL.Clear' | translate" (click)="clearFilter()"></button>
-                <button icon="pi pi-plus" severity="success" [label]="'label.ALL.Add' | translate" (click)="openDetail()"></button>
+                <button icon="pi pi-search" label="ค้นหา" (click)="search()"></button>
+                <button icon="pi pi-times" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
+                <button icon="pi pi-plus" severity="success" label="เพิ่มใหม่" (click)="openDetail()"></button>
             </div>
 
-            <!-- Table -->
             <datatable [rows]="arList">
                 <ng-template pTemplate="header">
                     <tr>
-                        <th>{{ 'label.QORT03.ArCode' | translate }}</th>
-                        <th>{{ 'label.QORT03.ArNameTha' | translate }}</th>
-                        <th>{{ 'label.QORT03.SalesName' | translate }}</th>
+                        <th>รหัสลูกค้า</th>
+                        <th>ชื่อลูกค้า</th>
+                        <th>พนักงานขาย</th>
                         <th>ประเภทการขาย</th>
                         <th>ช่องทางการขาย</th>
                         <th>เขตการขาย</th>
                         <th>พนักงานเก็บเงิน</th>
-                        <th class="text-center">{{ 'label.QORT03.ArStatus' | translate }}</th>
+                        <th class="text-center">สถานะ</th>
                         <th class="text-center">วันที่ยืนยัน</th>
-                        <th class="text-center">{{ 'label.ALL.Active' | translate }}</th>
+                        <th class="text-center">ใช้งาน</th>
                         <th class="text-center">พิมพ์รายงาน</th>
                         <th class="text-center">ลบ</th>
                     </tr>

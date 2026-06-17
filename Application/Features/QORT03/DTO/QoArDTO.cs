@@ -63,8 +63,8 @@ namespace Application.Features.QORT03.DTO
         public decimal? VatRate { get; set; }
         public string? ZoneCode { get; set; }
         public string? SalesGroup { get; set; }
-        public decimal? SoMaintypeId { get; set; }
-        public decimal? SoSubtypeId { get; set; }
+        public string? SoMaintypeId { get; set; }
+        public string? SoSubtypeId { get; set; }
         public string? HeadSalesId { get; set; }
         public string? SalesId { get; set; }
         public string? Incoterms { get; set; }
@@ -95,9 +95,6 @@ namespace Application.Features.QORT03.DTO
         public string? Position { get; set; }
         public string? PhoneNo { get; set; }
         public string? Email { get; set; }
-        public DateTime? Birthday { get; set; }
-        public string? Gender { get; set; }
-        public string? ReligionCode { get; set; }
         public bool? IsDefault { get; set; }
         public decimal? ContactFlag { get; set; }
         public RowState RowState { get; set; }

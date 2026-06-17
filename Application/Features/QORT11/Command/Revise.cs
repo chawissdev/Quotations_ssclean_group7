@@ -64,7 +64,6 @@ namespace Application.Features.QORT11.Command
                     ProRev = oldMaster.ProRev + 1,    // รัน Revision เพิ่มขึ้น 1
                     IsMaxRev = true,                  // ตั้งให้ตัวใหม่นี้เป็นเวอร์ชันล่าสุดแทน
                     Status = "N",                     // ตั้งต้นที่สถานะ N (บันทึก/ร่าง) เพื่อให้ทำการแก้ไขได้
-                    Active = true,
                     
                     // คัดลอกคุณสมบัติต่างๆ มาจากของเดิม
                     ProTypeId = oldMaster.ProTypeId,
@@ -138,7 +137,6 @@ namespace Application.Features.QORT11.Command
                         CondDescription = cond.CondDescription,
                         FlagEvery = cond.FlagEvery,
                         FreeQty = cond.FreeQty,
-                        RevisionAction = "N"
                     };
                     await _context.Set<QoProCond>().AddAsync(newCond, cancellationToken);
                 }

@@ -12,17 +12,16 @@ namespace Persistense.Configurations.QO
             builder.ToTable("qo_setup", "qo");
             builder.HasKey(a => a.DataId);
 
-            builder.Property(a => a.DataId).HasColumnName("data_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
-            builder.Property(a => a.DataCode).HasColumnName("data_code");
-            builder.HasAlternateKey(a => new { a.OuCode, a.DataCode });
+            builder.Property(a => a.DataId).HasColumnName("data_id").ValueGeneratedOnAdd();
+            builder.Property(a => a.PlType).HasColumnName("pl_type");
 
-            // audit ย่อ (ตาม requirement) — กันไว้เผื่ออนาคต read/write audit columns
-            builder.Property(a => a.CreatedBy).HasColumnName("cr_by");
-            builder.Property(a => a.CreatedDate).HasColumnName("cr_date");
-            builder.Property(a => a.CreatedProgram).HasColumnName("prog_id");
-            builder.Property(a => a.UpdatedBy).HasColumnName("upd_by");
-            builder.Property(a => a.UpdatedDate).HasColumnName("upd_date");
-            builder.Property(a => a.UpdatedProgram).HasColumnName("upd_prog_id");
+            // audit ตามคอลัมน์มาตรฐาน
+            builder.Property(a => a.CreatedBy).HasColumnName("created_by");
+            builder.Property(a => a.CreatedDate).HasColumnName("created_date");
+            builder.Property(a => a.CreatedProgram).HasColumnName("created_program");
+            builder.Property(a => a.UpdatedBy).HasColumnName("updated_by");
+            builder.Property(a => a.UpdatedDate).HasColumnName("updated_date");
+            builder.Property(a => a.UpdatedProgram).HasColumnName("updated_program");
         }
     }
 }

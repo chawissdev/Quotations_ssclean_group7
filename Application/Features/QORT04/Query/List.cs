@@ -31,8 +31,16 @@ namespace Application.Features.QORT04.Query
             {
                 var status = string.IsNullOrWhiteSpace(request.ArStatus) ? "W" : request.ArStatus;
 
-                var query = from ar in _context.Set<QoArMaster>()
-                            where ar.OuCode == "1001" && ar.ArStatus == status
+                var source = _context.Set<QoArMaster>()
+                    .Where(ar => ar.OuCode == "1001" && ar.ArStatus == status);
+
+                if (!string.IsNullOrWhiteSpace(request.CountryFlag))
+                    source = source.Where(ar => ar.CountryFlag == request.CountryFlag);
+
+                if (!string.IsNullOrWhiteSpace(request.TypeCode))
+                    source = source.Where(ar => ar.TypeCode == request.TypeCode);
+
+                var query = from ar in source
                             select new QoArListDTO
                             {
                                 ArMasterId = ar.ArMasterId,
@@ -63,9 +71,6 @@ namespace Application.Features.QORT04.Query
 
                 if (!string.IsNullOrWhiteSpace(request.TaxId))
                     query = query.Where(x => x.TaxId!.Contains(request.TaxId) || x.IdCard!.Contains(request.TaxId));
-
-                if (!string.IsNullOrWhiteSpace(request.CountryFlag))
-                    query = query.Where(x => x.ArCode != null); // placeholder — countryFlag not yet in DTO
 
                 if (request.Active.HasValue)
                     query = query.Where(x => x.Active == request.Active);

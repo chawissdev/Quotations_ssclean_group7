@@ -60,12 +60,12 @@ namespace Application.Features.QORT01.Command
                 {
                     PlId = master.PlId,
                     OuCode = "1001",
-                    ItemId = (long)x.ItemId,
+                    ItemId = (int)x.ItemId,
                     RatioSetupId = (long)x.UnitId,
                     ProductType = "F",
                     ExfacPrice = x.StandardPrice,
                     LineStatus = "N",
-                    RevisionFlag = "N",
+                    RevisionFlag = false,
                     MainPack = "Y",
                 }).ToList();
 
