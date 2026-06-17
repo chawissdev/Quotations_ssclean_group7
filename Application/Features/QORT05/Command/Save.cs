@@ -42,6 +42,8 @@ namespace Application.Features.QORT05.Command
 
             public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
+                ValidateRequest(request);
+
                 QoPriceMaster master;
 
                 if (request.PlId == Guid.Empty)
@@ -106,6 +108,30 @@ namespace Application.Features.QORT05.Command
                 await _context.SaveChangesAsync(cancellationToken);
 
                 return master.PlId;
+            }
+
+            private static void ValidateRequest(Command request)
+            {
+                if (string.IsNullOrWhiteSpace(request.PlType))
+                    throw new Exception("กรุณาเลือกประเภทแฟ้มราคา");
+
+                if (string.IsNullOrWhiteSpace(request.PlNameTha))
+                    throw new Exception("กรุณาระบุชื่อแฟ้มราคา (ไทย)");
+
+                if (string.IsNullOrWhiteSpace(request.CurrCode))
+                    throw new Exception("กรุณาเลือกสกุลเงิน");
+
+                if (string.IsNullOrWhiteSpace(request.VatType))
+                    throw new Exception("กรุณาเลือกประเภทภาษีมูลค่าเพิ่ม");
+
+                if (request.StartDate == null)
+                    throw new Exception("กรุณาระบุวันที่เริ่มใช้งาน");
+
+                if (request.EndDate == null)
+                    throw new Exception("กรุณาระบุวันที่สิ้นสุด");
+
+                if (request.EndDate < request.StartDate)
+                    throw new Exception("วันที่สิ้นสุดต้องมากกว่าหรือเท่ากับวันที่เริ่มใช้งาน");
             }
 
             private async Task<string> GeneratePlCodeAsync(CancellationToken token)

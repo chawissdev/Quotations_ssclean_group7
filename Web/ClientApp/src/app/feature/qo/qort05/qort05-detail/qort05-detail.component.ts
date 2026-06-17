@@ -70,6 +70,8 @@ export class Qort05DetailComponent implements OnInit {
   }
 
   save(forceOverlap = false): void {
+    if (!this.validateBeforeSave()) return;
+
     this.sv.save({
       plId: this.detail.plId,
       plType: this.detail.plType,
@@ -100,6 +102,38 @@ export class Qort05DetailComponent implements OnInit {
         }
       }
     });
+  }
+
+  private validateBeforeSave(): boolean {
+    if (!this.detail.plType) {
+      this.ms.warning('กรุณาเลือกประเภทแฟ้มราคา');
+      return false;
+    }
+    if (!this.detail.plNameTha?.trim()) {
+      this.ms.warning('กรุณาระบุชื่อแฟ้มราคา (ไทย)');
+      return false;
+    }
+    if (!this.detail.currCode) {
+      this.ms.warning('กรุณาเลือกสกุลเงิน');
+      return false;
+    }
+    if (!this.detail.vatType) {
+      this.ms.warning('กรุณาเลือกประเภทภาษีมูลค่าเพิ่ม');
+      return false;
+    }
+    if (!this.detail.startDate) {
+      this.ms.warning('กรุณาระบุวันที่เริ่มใช้งาน');
+      return false;
+    }
+    if (!this.detail.endDate) {
+      this.ms.warning('กรุณาระบุวันที่สิ้นสุด');
+      return false;
+    }
+    if (new Date(this.detail.endDate).getTime() < new Date(this.detail.startDate).getTime()) {
+      this.ms.warning('วันที่สิ้นสุดต้องมากกว่าหรือเท่ากับวันที่เริ่มใช้งาน');
+      return false;
+    }
+    return true;
   }
 
   confirm(): void {
