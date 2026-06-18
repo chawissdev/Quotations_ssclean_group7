@@ -52,7 +52,7 @@ namespace Application.Features.QORT05.Command
                     master = new QoPriceMaster
                     {
                         OuCode = "1001",
-                        PlCode = await GeneratePlCodeAsync(request.PlType, cancellationToken),
+                        PlCode = await GeneratePlCodeAsync(request.PlType!, cancellationToken),
                         RevNo = 0,
                         IsMaxRev = true,
                         Status = "N",
@@ -97,7 +97,7 @@ namespace Application.Features.QORT05.Command
 
                 // Customers only if Specific/Exclude condition
                 if (master.CustomerCond != "0")
-                    await SaveCustomersAsync(master.PlId, request.Customers, cancellationToken);
+                    await SaveCustomersAsync(master.PlId, master.CustomerCond, request.Customers, cancellationToken);
                 else
                 {
                     // Remove all customers when forcing all-customer condition
@@ -145,21 +145,19 @@ namespace Application.Features.QORT05.Command
 
                 var prefix = setup?.RunningNo ?? "PL";
                 var digit = setup?.Digit.HasValue == true ? (int)setup.Digit.Value : 5;
-                var year = DateTimeOffset.UtcNow.ToString("yy");
-                var fullPrefix = prefix + year;
 
                 var maxCode = await _context.Set<QoPriceMaster>()
-                    .Where(x => x.OuCode == "1001" && x.RevNo == 0 && x.PlCode.StartsWith(fullPrefix))
+                    .Where(x => x.OuCode == "1001" && x.RevNo == 0 && x.PlCode.StartsWith(prefix))
                     .OrderByDescending(x => x.PlCode)
                     .Select(x => x.PlCode)
                     .FirstOrDefaultAsync(token);
 
                 int running = 1;
-                if (maxCode != null && maxCode.Length > fullPrefix.Length
-                    && int.TryParse(maxCode.Substring(fullPrefix.Length), out int max))
+                if (maxCode != null && maxCode.Length > prefix.Length
+                    && int.TryParse(maxCode.Substring(prefix.Length), out int max))
                     running = max + 1;
 
-                return $"{fullPrefix}{running.ToString().PadLeft(digit, '0')}";
+                return $"{prefix}{running.ToString().PadLeft(digit, '0')}";
             }
 
             private async Task CheckOverlapAsync(QoPriceMaster master, List<QoPriceItemDTO> items,
@@ -242,8 +240,12 @@ namespace Application.Features.QORT05.Command
                 }
             }
 
-            private async Task SaveCustomersAsync(Guid plId, List<QoPriceArDTO> customers, CancellationToken token)
+            private async Task SaveCustomersAsync(Guid plId, string? masterCustomerCond, List<QoPriceArDTO> customers, CancellationToken token)
             {
+                // ทั้งหน้านี้มีโหมดเดียวที่ใช้งานอยู่ ณ เวลาบันทึก (เฉพาะ/ยกเว้น) — ทุกแถวต้อง sync ตาม master เสมอ
+                // ไม่ snapshot ค่าตอนเพิ่มแถว เพราะผู้ใช้อาจเปลี่ยนโหมดหลังเพิ่มแถวไปแล้ว
+                var custCond = masterCustomerCond ?? "1";
+
                 foreach (var c in customers)
                 {
                     if (c.RowState == PriceRowState.Add)
@@ -254,6 +256,7 @@ namespace Application.Features.QORT05.Command
                             OuCode = "1001",
                             ArCode = c.ArCode,
                             RevisionFlag = "N",
+                            CustCond = custCond,
                         }, token);
                     }
                     else if (c.RowState == PriceRowState.Delete)
@@ -261,6 +264,15 @@ namespace Application.Features.QORT05.Command
                         var entity = await _context.Set<QoPriceAr>()
                             .FirstOrDefaultAsync(x => x.PlArId == c.PlArId, token);
                         if (entity != null) _context.Set<QoPriceAr>().Remove(entity);
+                    }
+                    else
+                    {
+                        // แถวเดิม (Normal/ไม่เปลี่ยนสถานะ) — sync cust_cond ให้ตรงกับโหมดปัจจุบันของ master ด้วย
+                        // เผื่อกรณีผู้ใช้สลับโหมดเฉพาะ/ยกเว้นหลังจากมีลูกค้าอยู่แล้ว
+                        var entity = await _context.Set<QoPriceAr>()
+                            .FirstOrDefaultAsync(x => x.PlArId == c.PlArId, token);
+                        if (entity != null && entity.CustCond != custCond)
+                            entity.CustCond = custCond;
                     }
                 }
             }

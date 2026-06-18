@@ -89,6 +89,7 @@ namespace Application.Features.QORT05.Query
                         PlArId = x.PlArId,
                         ArCode = x.ArCode,
                         RevisionFlag = x.RevisionFlag,
+                        CustCond = x.CustCond,
                     })
                     .ToListAsync(cancellationToken);
 

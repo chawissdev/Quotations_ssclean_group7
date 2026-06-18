@@ -34,9 +34,12 @@ namespace Application.Features.QORT07.Query
 
             public async Task<List<QoPriceListDTO>> Handle(Query request, CancellationToken cancellationToken)
             {
-                // QORT07 แสดงเฉพาะ revision ที่สร้างจาก QORT07 (rev_no > 0)
+                // QORT07 (requirement บรรทัด 35): แสดงแฟ้มราคาทั้งหมด — ทั้งแฟ้มที่อนุมัติแล้วพร้อมสร้าง revision ใหม่
+                // (status=A, is_max_rev=true, ยังไม่หมดอายุ) และ revision ที่เคยสร้าง/อยู่ระหว่างดำเนินการจาก QORT07 (rev_no > 0)
+                var now = DateTimeOffset.UtcNow;
+
                 var query = from m in _context.Set<QoPriceMaster>()
-                            where m.OuCode == "1001" && m.RevNo > 0
+                            where m.OuCode == "1001"
                             select new QoPriceListDTO
                             {
                                 PlId = m.PlId,
@@ -58,7 +61,8 @@ namespace Application.Features.QORT07.Query
                                              m.Status == "C" ? "ยกเลิก" :
                                              m.Status == "R" ? "ส่งกลับ" : "-",
                                 IsMaxRev = m.IsMaxRev,
-                                CanNewRevision = false,
+                                // สร้าง Revision ใหม่ได้เมื่อ: อนุมัติแล้ว + เป็น revision ล่าสุด + ราคายังมีผลอยู่ (ตาม requirement QORT07 บรรทัด 35)
+                                CanNewRevision = m.Status == "A" && m.IsMaxRev && m.EndDate > now,
                             };
 
                 if (!string.IsNullOrWhiteSpace(request.SearchText))

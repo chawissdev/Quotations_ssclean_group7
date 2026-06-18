@@ -59,6 +59,10 @@ namespace Application.Features.QORT07.Command
 
                 // Set old source is_max_rev = false
                 source.IsMaxRev = false;
+                await _context.SaveChangesAsync(cancellationToken);
+
+                // Detach source so the new entity (same OuCode/PlCode alternate key) can be tracked
+                _context.Entry(source).State = EntityState.Detached;
 
                 // Create new revision master
                 var newMaster = new QoPriceMaster
@@ -84,11 +88,43 @@ namespace Application.Features.QORT07.Command
                 await _context.Set<QoPriceMaster>().AddAsync(newMaster, cancellationToken);
                 await _context.SaveChangesAsync(cancellationToken);
 
+                // ถ้า frontend ไม่ได้ส่ง Items/Customers มา (เช่น กดปุ่ม "สร้าง Revision" จากหน้า list โดยตรง)
+                // ให้ copy ของเดิมจากแฟ้มราคาต้นฉบับมาทั้งหมดเป็นค่า default (revision_flag = คงเดิม)
+                var itemsToCreate = request.Items;
+                if (itemsToCreate == null || itemsToCreate.Count == 0)
+                {
+                    itemsToCreate = await _context.Set<QoPriceDetail>()
+                        .Where(x => x.PlId == request.SourcePlId && x.LineStatus == "A")
+                        .Select(x => new QoPriceItemDTO
+                        {
+                            ItemId = x.ItemId,
+                            ProductType = x.ProductType,
+                            RatioSetupId = x.RatioSetupId,
+                            ExfacPrice = x.ExfacPrice,
+                            RevisionFlag = "N",
+                        })
+                        .ToListAsync(cancellationToken);
+                }
+
+                var customersToCreate = request.Customers;
+                if (customersToCreate == null || customersToCreate.Count == 0)
+                {
+                    customersToCreate = await _context.Set<QoPriceAr>()
+                        .Where(x => x.PlId == request.SourcePlId)
+                        .Select(x => new QoPriceArDTO
+                        {
+                            ArCode = x.ArCode,
+                            CustCond = x.CustCond,
+                            RevisionFlag = "N",
+                        })
+                        .ToListAsync(cancellationToken);
+                }
+
                 // Create detail records
-                await CreateDetailsAsync(newMaster, request.Items, cancellationToken);
+                await CreateDetailsAsync(newMaster, itemsToCreate, cancellationToken);
 
                 // Create customer records
-                await CreateCustomersAsync(newMaster, request.Customers, cancellationToken);
+                await CreateCustomersAsync(newMaster, customersToCreate, cancellationToken);
 
                 await _context.SaveChangesAsync(cancellationToken);
 
@@ -134,6 +170,7 @@ namespace Application.Features.QORT07.Command
                         PlId = newMaster.PlId,
                         OuCode = newMaster.OuCode,
                         ArCode = c.ArCode,
+                        CustCond = c.CustCond,
                         RevisionFlag = c.RevisionFlag,
                     }, token);
                 }

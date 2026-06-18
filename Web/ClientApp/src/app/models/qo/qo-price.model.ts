@@ -53,9 +53,9 @@ export interface QoPriceItemDTO {
   itemCode?: string;
   itemName?: string;
   productType?: string;
-  ratioSetupId: number;
+  ratioSetupId?: number | null;   // null = ไม่มีหน่วยนับ (บริการ)
   ratioSetupName?: string;
-  unitId?: number;
+  unitId?: number | null;
   exfacPrice?: number;
   lineStatus?: string;
   revisionFlag?: string;
@@ -69,6 +69,7 @@ export interface QoPriceArDTO {
   arCode?: string;
   arName?: string;
   revisionFlag?: string;
+  custCond?: string;   // เงื่อนไขรายแถว: '1'=เฉพาะลูกค้านี้, '2'=ยกเว้นลูกค้านี้ (เซ็ตจาก customerCond ตอนเพิ่ม)
   rowState: PriceRowState;
 }
 

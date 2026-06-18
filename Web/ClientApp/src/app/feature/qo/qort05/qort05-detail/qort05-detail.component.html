@@ -79,16 +79,6 @@
                         [showIcon]="true" styleClass="w-full" [disabled]="!isEditable">
                     </p-calendar>
                 </div>
-                @if(isSpecific) {
-                    <div class="col-12 lg:col-3">
-                        <label class="block mb-1 font-medium">เงื่อนไขลูกค้า</label>
-                        <p-dropdown [(ngModel)]="detail.customerCond"
-                            [options]="[{value:'0',text:'ลูกค้าทุกราย'},{value:'1',text:'เฉพาะลูกค้าที่ระบุ'},{value:'2',text:'ยกเว้นลูกค้าที่ระบุ'}]"
-                            optionLabel="text" optionValue="value"
-                            styleClass="w-full" [disabled]="!isEditable">
-                        </p-dropdown>
-                    </div>
-                }
                 <div class="col-12">
                     <label class="block mb-1 font-medium">หมายเหตุ</label>
                     <textbox [(ngModel)]="detail.remark" [hasLabel]="false"
@@ -105,9 +95,10 @@
                         <div class="grid p-fluid mb-2 align-items-end">
                             <div class="col-12 lg:col-4">
                                 <label class="block mb-1 font-medium">สินค้า</label>
-                                <p-dropdown [(ngModel)]="newItem.productValue"
+                                <p-dropdown appendTo="body" [(ngModel)]="newItem.productValue"
                                     (onChange)="onProductChange()"
                                     [options]="products" optionLabel="text" optionValue="value"
+                                    [group]="true" optionGroupLabel="label" optionGroupChildren="items"
                                     placeholder="เลือกสินค้า" [filter]="true" [showClear]="true"
                                     styleClass="w-full">
                                 </p-dropdown>
@@ -116,7 +107,8 @@
                                 <label class="block mb-1 font-medium">หน่วยนับ</label>
                                 <p-dropdown [(ngModel)]="newItem.ratioSetupId"
                                     [options]="ratioSetups" optionLabel="text" optionValue="value"
-                                    placeholder="เลือกหน่วยนับ" [showClear]="true"
+                                    [placeholder]="ratioSetups.length ? 'เลือกหน่วยนับ' : 'บริการไม่มีหน่วยนับ'"
+                                    [disabled]="!ratioSetups.length" [showClear]="true"
                                     styleClass="w-full">
                                 </p-dropdown>
                             </div>
@@ -148,7 +140,7 @@
                             <tr>
                                 <td>{{ row.itemName }}</td>
                                 <td>{{ row.productType }}</td>
-                                <td>{{ row.ratioSetupName }}</td>
+                                <td>{{ row.ratioSetupName ?? '-' }}</td>
                                 <td class="text-right">
                                     @if(isEditable) {
                                         <p-inputNumber [(ngModel)]="row.exfacPrice"
@@ -173,42 +165,78 @@
                 <!-- Tab: ลูกค้า (เฉพาะ Specific Price) -->
                 @if(isSpecific) {
                     <p-tabPanel header="รายการลูกค้า">
-                        @if(isEditable) {
-                            <div class="grid p-fluid mb-2 align-items-end">
-                                <div class="col-12 lg:col-6">
-                                    <label class="block mb-1 font-medium">ลูกค้า</label>
-                                    <p-dropdown [(ngModel)]="newArCode"
-                                        [options]="master?.ddlCustomer ?? []" optionLabel="text" optionValue="value"
-                                        placeholder="เลือกลูกค้า" [filter]="true" [showClear]="true"
-                                        styleClass="w-full">
-                                    </p-dropdown>
+                        <div class="mb-3">
+                            <label class="block mb-2 font-medium">เงื่อนไขลูกค้า</label>
+                            <div class="flex gap-4">
+                                <div class="flex align-items-center">
+                                    <p-radioButton name="customerCond" value="0"
+                                        [(ngModel)]="detail.customerCond" inputId="cc0"
+                                        [disabled]="!isEditable">
+                                    </p-radioButton>
+                                    <label for="cc0" class="ml-2">ทุกลูกค้า</label>
                                 </div>
-                                <div class="col-12 lg:col-2">
-                                    <button icon="pi pi-plus" severity="success" label="เพิ่ม" (click)="addCustomer()"></button>
+                                <div class="flex align-items-center">
+                                    <p-radioButton name="customerCond" value="1"
+                                        [(ngModel)]="detail.customerCond" inputId="cc1"
+                                        [disabled]="!isEditable">
+                                    </p-radioButton>
+                                    <label for="cc1" class="ml-2">เฉพาะบางลูกค้า</label>
+                                </div>
+                                <div class="flex align-items-center">
+                                    <p-radioButton name="customerCond" value="2"
+                                        [(ngModel)]="detail.customerCond" inputId="cc2"
+                                        [disabled]="!isEditable">
+                                    </p-radioButton>
+                                    <label for="cc2" class="ml-2">ยกเว้นลูกค้า</label>
                                 </div>
                             </div>
-                        }
+                        </div>
 
-                        <datatable [rows]="visibleCustomers">
-                            <ng-template pTemplate="header">
-                                <tr>
-                                    <th>รหัสลูกค้า</th>
-                                    <th>ชื่อลูกค้า</th>
-                                    @if(isEditable) { <th class="text-center w-1">ลบ</th> }
-                                </tr>
-                            </ng-template>
-                            <ng-template pTemplate="body" let-row>
-                                <tr>
-                                    <td>{{ row.arCode }}</td>
-                                    <td>{{ row.arName }}</td>
-                                    @if(isEditable) {
-                                        <td class="text-center w-1">
-                                            <button icon="pi pi-trash" severity="danger" (click)="removeCustomer(row)"></button>
-                                        </td>
-                                    }
-                                </tr>
-                            </ng-template>
-                        </datatable>
+                        @if(detail.customerCond === '1' || detail.customerCond === '2') {
+                            <div class="mb-2 text-color-secondary text-sm">
+                                @if(detail.customerCond === '1') {
+                                    <span>แฟ้มราคานี้จะใช้ได้ <strong>เฉพาะ</strong> ลูกค้าที่อยู่ในรายการด้านล่างเท่านั้น</span>
+                                } @else {
+                                    <span>แฟ้มราคานี้จะใช้ได้กับ <strong>ทุกลูกค้า ยกเว้น</strong> ลูกค้าที่อยู่ในรายการด้านล่าง</span>
+                                }
+                            </div>
+                            @if(isEditable) {
+                                <div class="grid p-fluid mb-2 align-items-end">
+                                    <div class="col-12 lg:col-6">
+                                        <label class="block mb-1 font-medium">ลูกค้า</label>
+                                        <p-dropdown [(ngModel)]="newArCode"
+                                            [options]="master?.ddlCustomer ?? []" optionLabel="text" optionValue="value"
+                                            placeholder="เลือกลูกค้า" [filter]="true" [showClear]="true"
+                                            styleClass="w-full">
+                                        </p-dropdown>
+                                    </div>
+                                    <div class="col-12 lg:col-2">
+                                        <button icon="pi pi-plus" severity="success" label="เพิ่ม" (click)="addCustomer()"></button>
+                                    </div>
+                                </div>
+                            }
+
+                            <datatable [rows]="visibleCustomers">
+                                <ng-template pTemplate="header">
+                                    <tr>
+                                        <th>รหัสลูกค้า</th>
+                                        <th>ชื่อลูกค้า</th>
+                                        @if(isEditable) { <th class="text-center w-1">ลบ</th> }
+                                    </tr>
+                                </ng-template>
+                                <ng-template pTemplate="body" let-row>
+                                    <tr>
+                                        <td>{{ row.arCode }}</td>
+                                        <td>{{ row.arName }}</td>
+                                        @if(isEditable) {
+                                            <td class="text-center w-1">
+                                                <button icon="pi pi-trash" severity="danger" (click)="removeCustomer(row)"></button>
+                                            </td>
+                                        }
+                                    </tr>
+                                </ng-template>
+                            </datatable>
+                        }
                     </p-tabPanel>
                 }
             </p-tabView>
