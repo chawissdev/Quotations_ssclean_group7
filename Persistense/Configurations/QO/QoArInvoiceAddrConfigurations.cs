@@ -15,7 +15,7 @@ public class QoArInvoiceAddrConfigurations : BaseConfiguration<QoArInvoiceAddr>
         builder.Property(e => e.ArInvoiceAddrId).HasColumnName("ar_invoice_addr_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
         builder.Property(e => e.OuCode).HasColumnName("ou_code");
         builder.Property(e => e.ArCode).HasColumnName("ar_code");
-        builder.HasOne<QoArMaster>().WithMany().HasForeignKey(e => e.ArCode).HasPrincipalKey(m => m.ArCode);
+        builder.HasOne<QoArMaster>().WithMany().HasForeignKey(e => new { e.OuCode, e.ArCode }).HasPrincipalKey(m => new { m.OuCode, m.ArCode });
         builder.Property(e => e.AddrSeq).HasColumnName("addr_seq");
         builder.Property(e => e.ContactName).HasColumnName("contact_name");
         builder.Property(e => e.IsDefault).HasColumnName("is_default");
