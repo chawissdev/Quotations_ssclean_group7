@@ -12,4 +12,6 @@ export class Qodt01Service {
 
   detail = (arMasterId: string): Observable<QoQodt01DetailDTO> =>
     this.http.get<QoQodt01DetailDTO>(`qodt01/detail/${arMasterId}`);
+
+  master = () => this.http.get<any>('qodt01/master');
 }

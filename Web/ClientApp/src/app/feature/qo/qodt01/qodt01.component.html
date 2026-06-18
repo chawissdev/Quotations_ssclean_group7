@@ -5,37 +5,37 @@
 
       <div class="grid p-fluid mb-2">
         <div class="col-12 lg:col-3">
-          <textbox [(ngModel)]="filter.soSubtypeId" [hasLabel]="false" placeholder="Qo Sub Type"></textbox>
+          <p-autoComplete [(ngModel)]="soSubtypeObj" [suggestions]="soSubtypeSuggestions" (completeMethod)="searchSoSubtype($event)" [dropdown]="true" field="label" placeholder="Qo Sub Type"></p-autoComplete>
         </div>
         <div class="col-12 lg:col-3">
-          <textbox [(ngModel)]="filter.paymentCode" [hasLabel]="false" placeholder="Payment Code"></textbox>
+          <p-autoComplete [(ngModel)]="paymentObj" [suggestions]="paymentSuggestions" (completeMethod)="searchPayment($event)" [dropdown]="true" field="label" placeholder="Payment Code"></p-autoComplete>
         </div>
         <div class="col-12 lg:col-3">
-          <textbox [(ngModel)]="filter.arCodeFrom" [hasLabel]="false" placeholder="From AR Code"></textbox>
+          <p-autoComplete [(ngModel)]="filter.arCodeFrom" [suggestions]="arCodeSuggestions" (completeMethod)="searchArCode($event)" [dropdown]="true" [minLength]="1" [delay]="200" placeholder="From AR Code"></p-autoComplete>
         </div>
         <div class="col-12 lg:col-3">
-          <textbox [(ngModel)]="filter.arCodeTo" [hasLabel]="false" placeholder="To AR Code"></textbox>
+          <p-autoComplete [(ngModel)]="filter.arCodeTo" [suggestions]="arCodeSuggestions" (completeMethod)="searchArCode($event)" [dropdown]="true" [minLength]="1" [delay]="200" placeholder="To AR Code"></p-autoComplete>
         </div>
       </div>
 
       <div class="grid p-fluid mb-2">
         <div class="col-12 lg:col-3">
-          <textbox [(ngModel)]="filter.salesIdFrom" [hasLabel]="false" placeholder="From Sales ID"></textbox>
+          <p-autoComplete [(ngModel)]="filter.salesIdFrom" [suggestions]="salesSuggestions" (completeMethod)="searchSales($event)" [dropdown]="true" [minLength]="1" [delay]="200" placeholder="From Sales ID"></p-autoComplete>
         </div>
         <div class="col-12 lg:col-3">
-          <textbox [(ngModel)]="filter.salesIdTo" [hasLabel]="false" placeholder="To Sales ID"></textbox>
+          <p-autoComplete [(ngModel)]="filter.salesIdTo" [suggestions]="salesSuggestions" (completeMethod)="searchSales($event)" [dropdown]="true" [minLength]="1" [delay]="200" placeholder="To Sales ID"></p-autoComplete>
         </div>
         <div class="col-12 lg:col-3">
-          <textbox [(ngModel)]="filter.statusFrom" [hasLabel]="false" placeholder="From Status"></textbox>
+          <p-autoComplete [(ngModel)]="statusFromObj" [suggestions]="statusFromSuggestions" (completeMethod)="searchStatusFrom($event)" [dropdown]="true" field="label" placeholder="From Status"></p-autoComplete>
         </div>
         <div class="col-12 lg:col-3">
-          <textbox [(ngModel)]="filter.statusTo" [hasLabel]="false" placeholder="To Status"></textbox>
+          <p-autoComplete [(ngModel)]="statusToObj" [suggestions]="statusToSuggestions" (completeMethod)="searchStatusTo($event)" [dropdown]="true" field="label" placeholder="To Status"></p-autoComplete>
         </div>
       </div>
 
       <div class="grid p-fluid mb-3">
         <div class="col-12 lg:col-4">
-          <textbox [(ngModel)]="filter.quoteNumber" [hasLabel]="false" placeholder="Quote Number"></textbox>
+          <p-autoComplete [(ngModel)]="filter.quoteNumber" [suggestions]="arCodeSuggestions" (completeMethod)="searchArCode($event)" [dropdown]="true" [minLength]="1" [delay]="200" placeholder="Quote Number"></p-autoComplete>
         </div>
         <div class="col-12 lg:col-4 flex align-items-center gap-2">
           <p-checkbox [(ngModel)]="filter.onlyRevision" [binary]="true" inputId="onlyRevision"></p-checkbox>

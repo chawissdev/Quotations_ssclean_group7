@@ -22,5 +22,12 @@ namespace Web.Controllers.QO
         {
             return Ok(await Mediator.Send(query));
         }
+
+        [AllowAnonymous]
+        [HttpGet("master")]
+        public async Task<ActionResult<object>> Master()
+        {
+            return Ok(await Mediator.Send(new Application.Features.QODT01.Query.Master.Query()));
+        }
     }
 }
