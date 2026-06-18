@@ -91,9 +91,10 @@ namespace Application.Features.QORT03.Query
                       ORDER BY sub_type_code",
                     new { }, cancellationToken);
 
-                // Incoterms — db.db_term
+                // Incoterms — db.db_term (แสดงเป็น "ตัวย่อ (ความหมายตามภาษา)" เช่น EXW (Ex Works))
                 var incoterms = await _context.QueryAsync<dynamic>(
-                    @"SELECT term_code AS value, get_name(@Lang, term_name_tha, term_name_eng) AS text
+                    @"SELECT term_code AS value,
+                             CONCAT(term_code, ' (', get_name(@Lang, term_name_tha, term_name_eng), ')') AS text
                       FROM db.db_term
                       WHERE ou_code = @OuCode AND active = true
                       ORDER BY term_code",
