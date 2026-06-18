@@ -13,6 +13,7 @@ export interface ListQuery {
   proNo?: string;
   proDescTh?: string;
   proTypeId?: string;
+  arCode?: string; 
   currCode?: string;
   status?: string;
   startDateFrom?: string;
@@ -27,7 +28,7 @@ export class Qort09Service {
     this.http.post<QoProMasterListDTO[]>('qort09/list', query);
 
   detail = (proMasterId: string): Observable<QoProMasterDetailDTO> =>
-    this.http.get<QoProMasterDetailDTO>('qort09/detail', { params: { proId: proMasterId } });
+    this.http.get<QoProMasterDetailDTO>('qort09/detail', { params: { proMasterId } });
 
   master = (): Observable<QoProMasterData> =>
     this.http.get<QoProMasterData>('qort09/master');
@@ -36,7 +37,7 @@ export class Qort09Service {
     this.http.post<string>('qort09/save', data);
 
   submit = (proMasterId: string): Observable<boolean> =>
-    this.http.post<boolean>('qort09/submit', { proMasterId });
+    this.http.post<boolean>('qort09/submit', { proMasterIds: [proMasterId] });
 
   newRevision = (proMasterId: string): Observable<string> =>
     this.http.post<string>('qort09/new-revision', { proMasterId });

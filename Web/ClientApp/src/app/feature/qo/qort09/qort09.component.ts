@@ -1,4 +1,3 @@
-
 // feature/qo/qort09/qort09.component.ts
 
 import { Component, OnInit } from '@angular/core';
@@ -15,8 +14,15 @@ import { Qort09Service, ListQuery } from './qort09.service';
 export class Qort09Component implements OnInit {
   proList: QoProMasterListDTO[] = [];
   proTypes: QoProType[] = [];
+  masterData: any = null;
 
   filter: ListQuery = {};
+
+  // ตัวแปรสำหรับ Autocomplete
+  selectedCustomer: any = null;
+  filteredCustomers: any[] = [];
+  selectedCurrency: any = null;
+  filteredCurrencies: any[] = [];
 
   statusOptions = [
     { value: 'N', text: 'บันทึก' },
@@ -37,6 +43,7 @@ export class Qort09Component implements OnInit {
   ngOnInit(): void {
     this.activatedRoute.data.subscribe(({ proList, master }) => {
       this.proList = proList ?? [];
+      this.masterData = master;
       this.proTypes = master?.proTypes ?? [];
     });
   }
@@ -47,15 +54,34 @@ export class Qort09Component implements OnInit {
 
   clearFilter(): void {
     this.filter = {};
+    this.selectedCustomer = null;
+    this.selectedCurrency = null;
     this.search();
   }
 
-  // ส่ง proTypeId ไปด้วยใน state
+  searchCustomer(event: any): void {
+    const query = event.query.toLowerCase();
+    if (this.masterData?.customers) {
+      this.filteredCustomers = this.masterData.customers
+        .filter((c: any) => c.customerCode.toLowerCase().includes(query) || c.customerNameTh.toLowerCase().includes(query))
+        .map((c: any) => ({ label: `[${c.customerCode}] ${c.customerNameTh}`, value: c.customerCode }));
+    }
+  }
+
+  searchCurrency(event: any): void {
+    const query = event.query.toLowerCase();
+    if (this.masterData?.currencies) {
+      this.filteredCurrencies = this.masterData.currencies
+        .filter((c: any) => c.currCode.toLowerCase().includes(query) || c.currNameTh.toLowerCase().includes(query))
+        .map((c: any) => ({ label: `[${c.currCode}] ${c.currNameTh}`, value: c.currCode }));
+    }
+  }
+
   openDetail(pro?: QoProMasterListDTO): void {
     this.router.navigate(['qo/qort09/detail'], {
       state: {
         proMasterId: pro?.proMasterId ?? '',
-        proTypeId: pro?.proTypeId ?? null   // ส่ง proTypeId ไปด้วย
+        proTypeId: pro?.proTypeId ?? null
       }
     });
   }
@@ -63,20 +89,6 @@ export class Qort09Component implements OnInit {
   openDetailWithType(proTypeId: string): void {
     this.router.navigate(['qo/qort09/detail'], {
       state: { proMasterId: '', proTypeId }
-    });
-  }
-
-  canSubmit(pro: QoProMasterListDTO): boolean {
-    return pro.status === 'N' && pro.isMaxRev;
-  }
-
-  submit(pro: QoProMasterListDTO): void {
-    this.md.confirm(`ต้องการส่งอนุมัติโปรโมชัน ${pro.proNo} หรือไม่?`).subscribe(confirmed => {
-      if (!confirmed) return;
-      this.sv.submit(pro.proMasterId).subscribe(() => {
-        this.ms.success('ส่งอนุมัติสำเร็จ');
-        this.search();
-      });
     });
   }
 }

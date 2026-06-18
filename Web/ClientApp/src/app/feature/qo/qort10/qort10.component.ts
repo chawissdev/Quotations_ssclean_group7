@@ -1,12 +1,12 @@
 // feature/qo/qort10/qort10.component.ts
-
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { NotifyService } from '@app/core/services/notify.service';
 import { ModalService } from '@app/shared/components/modal/modal.service';
 import { QoProMasterListDTO, QoProType } from '@app/models/qo/qo-promotion.model';
 import { Qort10Service, Qort10ListQuery, ExpiredCommand } from './qort10.service';
-import { filter, switchMap, forkJoin } from 'rxjs';
+import { Qort09Service } from '../qort09/qort09.service'; // ใช้สำหรับดึงข้อมูลลูกค้าร่วมกัน
+import { filter, switchMap } from 'rxjs';
 
 @Component({
   selector: 'x-qort10',
@@ -16,10 +16,16 @@ export class Qort10Component implements OnInit {
   proList: QoProMasterListDTO[] = [];
   selectedRows: QoProMasterListDTO[] = [];
   proTypes: QoProType[] = [];
+  masterData: any = null;
+
+  // Autocomplete bindings
+  selectedCustomer: any = null;
+  filteredCustomers: any[] = [];
+  selectedCurrency: any = null;
+  filteredCurrencies: any[] = [];
 
   filterQuery: Qort10ListQuery = { status: 'W', isMaxRev: true };
 
-  // Cancel dialog
   cancelDialogVisible = false;
   expiredReason = '';
   expiredRemark = '';
@@ -32,86 +38,101 @@ export class Qort10Component implements OnInit {
 
   constructor(
     private sv: Qort10Service,
+    private qort09Sv: Qort09Service,
     private router: Router,
-    private ms: NotifyService,
-    private md: ModalService
+    private md: ModalService,
+    private ms: NotifyService
   ) {}
 
   ngOnInit(): void {
+    // ดึงข้อมูลประเภทโปรโมชัน และข้อมูลลูกค้า/สกุลเงินจากหน้า Master
+    this.qort09Sv.master().subscribe(master => {
+      this.masterData = master;
+      this.proTypes = master?.proTypes ?? [];
+    });
     this.search();
   }
 
   search(): void {
     this.sv.list(this.filterQuery).subscribe(list => {
-      this.proList = list;
+      this.proList = list ?? [];
       this.selectedRows = [];
     });
   }
 
   clearFilter(): void {
     this.filterQuery = { status: 'W', isMaxRev: true };
+    this.selectedCustomer = null;
+    this.selectedCurrency = null;
     this.search();
   }
 
-  // คลิกรหัส → ไปหน้า QORT09 แบบ ReadOnly
-  openDetail(pro: QoProMasterListDTO): void {
-    this.router.navigate(['qo/qort09/detail'], {
-      state: { proMasterId: pro.proMasterId, mode: 'readonly' }
-    });
+  // Autocomplete สำหรับ ค้นหาลูกค้า
+  searchCustomer(event: any): void {
+    const query = event.query.toLowerCase();
+    if (this.masterData?.customers) {
+      this.filteredCustomers = this.masterData.customers
+        .filter((c: any) => c.customerCode.toLowerCase().includes(query) || c.customerNameTh.toLowerCase().includes(query))
+        .map((c: any) => ({ label: `[${c.customerCode}] ${c.customerNameTh}`, value: c.customerCode }));
+    }
   }
 
-  get allSelected(): boolean {
-    return this.proList.length > 0 && this.selectedRows.length === this.proList.length;
+  // Autocomplete สำหรับ ค้นหาสกุลเงิน
+  searchCurrency(event: any): void {
+    const query = event.query.toLowerCase();
+    if (this.masterData?.currencies) {
+      this.filteredCurrencies = this.masterData.currencies
+        .filter((c: any) => c.currCode.toLowerCase().includes(query) || c.currNameTh.toLowerCase().includes(query))
+        .map((c: any) => ({ label: `[${c.currCode}] ${c.currNameTh}`, value: c.currCode }));
+    }
   }
 
-  toggleAll(checked: boolean): void {
-    this.selectedRows = checked ? [...this.proList] : [];
+  get hasSelected(): boolean {
+    return this.selectedRows.length > 0;
   }
 
-  toggleRow(row: QoProMasterListDTO, checked: boolean): void {
-    if (checked) this.selectedRows.push(row);
-    else this.selectedRows.splice(this.selectedRows.indexOf(row), 1);
+  get showApproveReject(): boolean {
+    return this.filterQuery.status === 'W';
   }
 
-  get hasSelected(): boolean { return this.selectedRows.length > 0; }
+  get showCancel(): boolean {
+    return this.filterQuery.status === 'W' || this.filterQuery.status === 'A';
+  }
 
-  // แสดงปุ่มตามสถานะ
-  get showApprove(): boolean { return this.filterQuery.status === 'W'; }
-  get showReject(): boolean { return this.filterQuery.status === 'W'; }
-  get showCancel(): boolean { return this.filterQuery.status === 'W'; }
-  get showCancelApproveReject(): boolean { return this.filterQuery.status === 'A'; }
+  get showCancelApproveReject(): boolean {
+    return this.filterQuery.status === 'A';
+  }
 
-  // อนุมัติ
   approveSelected(): void {
     if (!this.hasSelected) return;
-    const ids = this.selectedRows.map(r => r.proMasterId);
-    this.md.confirm(`ต้องการอนุมัติ ${ids.length} รายการหรือไม่?`).pipe(
-      filter(c => c),
-      switchMap(() => this.sv.approve(ids)),
-      switchMap(() => this.sv.list(this.filterQuery))
-    ).subscribe(list => {
-      this.proList = list;
-      this.selectedRows = [];
-      this.ms.success('อนุมัติเรียบร้อย');
+    this.md.confirm('ต้องการอนุมัติรายการโปรโมชันที่เลือกใช่หรือไม่?').subscribe(confirmed => {
+      if (!confirmed) return;
+      const ids = this.selectedRows.map(r => r.proMasterId);
+      this.sv.approve(ids).pipe(
+        switchMap(() => this.sv.list(this.filterQuery))
+      ).subscribe(list => {
+        this.proList = list;
+        this.selectedRows = [];
+        this.ms.success('อนุมัติโปรโมชันเรียบร้อยแล้ว');
+      });
     });
   }
 
-  // ส่งกลับ
   rejectSelected(): void {
     if (!this.hasSelected) return;
-    const ids = this.selectedRows.map(r => r.proMasterId);
-    this.md.confirm(`ต้องการส่งกลับ ${ids.length} รายการหรือไม่?`).pipe(
-      filter(c => c),
-      switchMap(() => this.sv.reject(ids)),
-      switchMap(() => this.sv.list(this.filterQuery))
-    ).subscribe(list => {
-      this.proList = list;
-      this.selectedRows = [];
-      this.ms.success('ส่งกลับเรียบร้อย');
+    this.md.confirm('ต้องการส่งกลับรายการโปรโมชันที่เลือกใช่หรือไม่?').subscribe(confirmed => {
+      if (!confirmed) return;
+      const ids = this.selectedRows.map(r => r.proMasterId);
+      this.sv.reject(ids).pipe(
+        switchMap(() => this.sv.list(this.filterQuery))
+      ).subscribe(list => {
+        this.proList = list;
+        this.selectedRows = [];
+        this.ms.success('ส่งกลับเรียบร้อยแล้ว');
+      });
     });
   }
 
-  // ยกเลิก → เปิด dialog ใส่หมายเหตุ
   openCancelDialog(): void {
     if (!this.hasSelected) return;
     this.expiredReason = '';
@@ -135,22 +156,20 @@ export class Qort10Component implements OnInit {
       this.proList = list;
       this.selectedRows = [];
       this.cancelDialogVisible = false;
-      this.ms.success('ยกเลิกเรียบร้อย');
+      this.ms.success('ยกเลิกเอกสารเรียบร้อยแล้ว');
     });
   }
 
-  // ยกเลิกการอนุมัติและส่งกลับ (เฉพาะ status=A)
   cancelApproveAndReject(): void {
     if (!this.hasSelected) return;
-    const ids = this.selectedRows.map(r => r.proMasterId);
-    this.md.confirm(`ต้องการยกเลิกการอนุมัติและส่งกลับ ${ids.length} รายการหรือไม่?`).pipe(
-      filter(c => c),
-      switchMap(() => this.sv.cancelApproveAndReject(ids)),
-      switchMap(() => this.sv.list(this.filterQuery))
-    ).subscribe(list => {
-      this.proList = list;
-      this.selectedRows = [];
-      this.ms.success('ยกเลิกการอนุมัติและส่งกลับเรียบร้อย');
+    this.md.confirm('ต้องการยกเลิกการอนุมัติและส่งกลับรายการที่เลือกใช่หรือไม่?').subscribe(confirmed => {
+      if (!confirmed) return;
+      const ids = this.selectedRows.map(r => r.proMasterId);
+      this.sv.cancelApproveAndReject(ids).subscribe(() => {
+        this.selectedRows = [];
+        this.ms.success('ยกเลิกการอนุมัติและส่งกลับรายการเรียบร้อย');
+        this.search(); 
+      });
     });
   }
 }

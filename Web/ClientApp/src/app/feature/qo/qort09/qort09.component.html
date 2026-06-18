@@ -1,46 +1,65 @@
-<!-- feature/qo/qort09/qort09.component.html -->
 <div class="grid">
   <div class="col-12">
     <div class="card">
       <h5>QORT09 บันทึกโปรโมชัน (ส่งเสริมการขาย)</h5>
 
-      <!-- Filter -->
       <div class="grid p-fluid mb-2">
-        <div class="col-12 lg:col-3">
-          <textbox [(ngModel)]="filter.proNo" [hasLabel]="false" placeholder="เลขที่โปรโมชัน"></textbox>
-        </div>
-        <div class="col-12 lg:col-3">
-          <textbox [(ngModel)]="filter.proDescTh" [hasLabel]="false" placeholder="ชื่อโปรโมชัน"></textbox>
-        </div>
         <div class="col-12 lg:col-3">
           <p-dropdown [(ngModel)]="filter.proTypeId" [options]="proTypes"
             optionLabel="proTypeName" optionValue="proTypeId"
             placeholder="ประเภทโปรโมชัน" [showClear]="true" styleClass="w-full">
           </p-dropdown>
         </div>
+
+        <div class="col-12 lg:col-3">
+          <p-autoComplete [(ngModel)]="selectedCustomer" [suggestions]="filteredCustomers"
+            (completeMethod)="searchCustomer($event)" field="label"
+            placeholder="ลูกค้า" [dropdown]="true" styleClass="w-full"
+            (onSelect)="filter.arCode = $any($event).value" 
+            (onClear)="filter.arCode = undefined">
+          </p-autoComplete>
+        </div>
+
+        <div class="col-12 lg:col-3">
+          <p-autoComplete [(ngModel)]="selectedCurrency" [suggestions]="filteredCurrencies"
+            (completeMethod)="searchCurrency($event)" field="label"
+            placeholder="สกุลเงิน" [dropdown]="true" styleClass="w-full"
+            (onSelect)="filter.currCode = $any($event).value"
+            (onClear)="filter.currCode = undefined">
+          </p-autoComplete>
+        </div>
+
         <div class="col-12 lg:col-3">
           <p-dropdown [(ngModel)]="filter.status" [options]="statusOptions"
             optionLabel="text" optionValue="value"
             placeholder="สถานะโปรโมชัน" [showClear]="true" styleClass="w-full">
           </p-dropdown>
         </div>
+
         <div class="col-12 lg:col-3">
-          <p-calendar [(ngModel)]="filter.startDateFrom" placeholder="วันที่เริ่ม (จาก)"
+          <textbox [(ngModel)]="filter.proNo" [hasLabel]="false" placeholder="เลขที่โปรโมชัน"></textbox>
+        </div>
+
+        <div class="col-12 lg:col-3">
+          <textbox [(ngModel)]="filter.proDescTh" [hasLabel]="false" placeholder="ชื่อโปรโมชัน"></textbox>
+        </div>
+
+        <div class="col-12 lg:col-2">
+          <p-calendar [(ngModel)]="filter.startDateFrom" placeholder="วันที่มีผล (จาก)"
             dateFormat="dd/mm/yy" styleClass="w-full"></p-calendar>
         </div>
-        <div class="col-12 lg:col-3">
-          <p-calendar [(ngModel)]="filter.startDateTo" placeholder="วันที่เริ่ม (ถึง)"
+        
+        <div class="col-12 lg:col-2">
+          <p-calendar [(ngModel)]="filter.startDateTo" placeholder="วันที่มีผล (ถึง)"
             dateFormat="dd/mm/yy" styleClass="w-full"></p-calendar>
         </div>
-      </div>
 
-      <!-- Actions -->
-      <div class="flex gap-2 mb-3">
-        <button icon="pi pi-search" label="ค้นหา" (click)="search()"></button>
-        <button icon="pi pi-times" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
+        <div class="col-12 lg:col-2 flex gap-2">
+          <button icon="pi pi-search" label="ค้นหา" (click)="search()"></button>
+          <button icon="pi pi-refresh" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
+        </div>
 
-        <!-- ปุ่มเพิ่มแยกตามประเภทโปรโมชัน -->
-        <div class="ml-auto flex gap-2">
+        <div class="col-12 flex justify-content-end gap-2 mt-2">
           @for (type of proTypes; track type.proTypeId) {
             <button icon="pi pi-plus" severity="success"
               [label]="'+ เพิ่ม ' + type.proTypeName"
@@ -50,8 +69,7 @@
         </div>
       </div>
 
-      <!-- Table -->
-      <datatable [rows]="proList">
+      <p-table [value]="proList" [rows]="10" [paginator]="true">
         <ng-template pTemplate="header">
           <tr>
             <th>เลขที่โปรโมชัน</th>
@@ -59,7 +77,7 @@
             <th>วันที่มีผล</th>
             <th>ชื่อโปรโมชัน</th>
             <th>ผู้อนุมัติ</th>
-            <th>วันที่อนุมัติ</th>
+            <th class="text-center">วันที่อนุมัติ</th>
             <th>ประเภทโปรโมชัน</th>
             <th class="text-center">สถานะ</th>
           </tr>
@@ -75,10 +93,17 @@
             <td>{{ row.approvedBy }}</td>
             <td class="text-center">{{ row.approvedDate | date:'dd/MM/yyyy' }}</td>
             <td>{{ row.proTypeName }}</td>
-            <td class="text-center">{{ row.status }}</td>
+            <td class="text-center">
+              <span [class]="'badge status-' + row.status">{{ row.status }}</span>
+            </td>
           </tr>
         </ng-template>
-      </datatable>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="8" class="text-center">ไม่พบข้อมูลโปรโมชัน</td>
+          </tr>
+        </ng-template>
+      </p-table>
 
     </div>
   </div>
