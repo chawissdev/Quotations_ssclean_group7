@@ -98,10 +98,12 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
 
   get isExisting() { return !!this.ar.arMasterId; }
   get isApproveMode() { return this.mode === 'approve'; }
-  get canEdit() { return !this.isApproveMode && this.ar.arStatus !== 'A'; }
-  get canSubmit() { return this.canEdit && (this.ar.arStatus === 'N' || this.ar.arStatus === 'R'); }
-  get canReview() { return this.canEdit && this.ar.arStatus === 'S'; }
+  get canEdit() { return !this.isApproveMode && (this.ar.arStatus === 'N' || this.ar.arStatus === 'R' || !this.isExisting); }
+  get canSubmit() { return this.ar.arStatus === 'N' || this.ar.arStatus === 'R'; }
+  get hasSubmitted() { return this.isExisting && (this.ar.arStatus === 'S' || this.ar.arStatus === 'W' || this.ar.arStatus === 'A'); }
+  get canReview() { return !this.isApproveMode && this.ar.arStatus === 'S'; }
   get canApprove() { return this.isApproveMode && this.ar.arStatus === 'W'; }
+  get hasApproved() { return this.isApproveMode && this.ar.arStatus === 'A'; }
 
   get statusLabel(): string {
     switch (this.ar.arStatus) {

@@ -13,6 +13,9 @@
                     @if(canSubmit) {
                     <button icon="pi pi-send" severity="warning" [label]="'label.QORT03.Submit' | translate" (click)="submit()"></button>
                     }
+                    @if(hasSubmitted && !isApproveMode) {
+                    <button icon="pi pi-check" severity="secondary" label="ยืนยันแล้ว" [disabled]="true"></button>
+                    }
                     @if(canReview) {
                     <button icon="pi pi-send" severity="warning" [label]="'label.QORT03.Review' | translate" (click)="review()"></button>
                     }
@@ -22,6 +25,9 @@
                     @if(canApprove) {
                     <button icon="pi pi-check" severity="success" [label]="'label.QORT03.Approve' | translate" (click)="approve()"></button>
                     <button icon="pi pi-reply" severity="danger" [label]="'label.QORT03.Reject' | translate" (click)="reject('')"></button>
+                    }
+                    @if(hasApproved) {
+                    <button icon="pi pi-check" severity="secondary" label="อนุมัติแล้ว" [disabled]="true"></button>
                     }
                     <button icon="pi pi-arrow-left" severity="secondary" [label]="'label.ALL.Back' | translate" (click)="goBack()"></button>
                 </div>
