@@ -4,7 +4,7 @@ import { NotifyService } from '@app/core/services/notify.service';
 import { ModalService } from '@app/shared/components/modal/modal.service';
 import { QoArListDTO } from '@app/models/qo/qo-ar.model';
 import { Qort04Service, Qort04ListQuery } from './qort04.service';
-import { filter, switchMap } from 'rxjs';
+import { filter, switchMap, forkJoin, of } from 'rxjs';
 
 @Component({
   selector: 'x-qort04',
@@ -94,7 +94,7 @@ export class Qort04Component implements OnInit {
       filter(c => c),
       switchMap(() => {
         const rejects = this.selectedRows.map(r => this.sv.reject(r.arMasterId));
-        return rejects[0]; // TODO: forkJoin สำหรับหลายรายการ
+        return rejects.length ? forkJoin(rejects) : of([]);
       }),
       switchMap(() => this.sv.list(this.filterQuery))
     ).subscribe(list => {

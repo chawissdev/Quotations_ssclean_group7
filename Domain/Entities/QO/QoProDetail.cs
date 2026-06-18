@@ -1,7 +1,7 @@
 // Domain/Entities/QO/QoProDetail.cs
 // table: qo.qo_pro_detail — รายการสินค้า/บริการที่เข้าร่วม + รายการแถม
 // pro_item_type: 1=สินค้าที่เข้าร่วมรายการ, 2=สินค้าแถม
-// หมายเหตุ: ตารางนี้ "ไม่มี" audit columns (cr_by/upd_by) ใน DB — config ต้อง Ignore audit ของ EntityBase
+// หมายเหตุ: ตารางนี้ไม่มี audit columns ใน DB - config ต้อง Ignore audit ของ EntityBase
 using System;
 
 namespace Domain.Entities.QO

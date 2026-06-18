@@ -67,24 +67,44 @@ export class Qort06Component implements OnInit {
     else this.selectedRows = this.selectedRows.filter(r => r !== row);
   }
 
-  approveSelected(forceEarlyStart = false, forceOverlap = false): void {
+  approveSelected(forceEarlyStart = false, forceOverlap = false, skipInitialConfirm = false): void {
     if (!this.selectedRows.length) return;
     const ids = this.selectedRows.map(r => r.plId);
-    this.md.confirm(`ต้องการอนุมัติ ${ids.length} รายการหรือไม่?`).pipe(
-      filter(c => c),
-      switchMap(() => this.sv.approve(ids, forceEarlyStart, forceOverlap))
-    ).subscribe({
+    const approve$ = skipInitialConfirm
+      ? this.sv.approve(ids, forceEarlyStart, forceOverlap)
+      : this.md.confirm(`ต้องการอนุมัติ ${ids.length} รายการหรือไม่?`).pipe(
+          filter(c => c),
+          switchMap(() => this.sv.approve(ids, forceEarlyStart, forceOverlap))
+        );
+
+    approve$.subscribe({
       next: () => { this.ms.success('อนุมัติเรียบร้อย'); this.search(); },
       error: (err) => {
-        const msg: string = err?.error?.message ?? 'เกิดข้อผิดพลาด';
+        const msg = this.getErrorMessage(err);
         if (msg.startsWith('CONFIRM:')) {
           this.md.confirm(msg.replace('CONFIRM:', '').trim()).pipe(filter(c => c))
-            .subscribe(() => this.approveSelected(true, true));
+            .subscribe(() => this.approveSelected(true, true, true));
         } else {
           this.ms.error(msg);
         }
       }
     });
+  }
+
+  private getErrorMessage(err: any): string {
+    if (typeof err?.error === 'string') {
+      try {
+        const parsed = JSON.parse(err.error);
+        return parsed?.message ?? parsed?.code ?? err.error;
+      } catch {
+        return err.error;
+      }
+    }
+
+    return err?.error?.message
+      ?? err?.error?.code
+      ?? err?.message
+      ?? 'เกิดข้อผิดพลาด';
   }
 
   rejectSelected(): void {

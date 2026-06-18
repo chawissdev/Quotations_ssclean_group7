@@ -21,6 +21,7 @@ namespace Application.Features.QORT03.Command
             public string? TypeCode { get; set; }
             public string? GroupCode { get; set; }
             public string? RefDoctype { get; set; }
+            public DateTime? Effective { get; set; }
             public string? TaxId { get; set; }
             public string? IdCard { get; set; }
             public decimal? RegisterLimit { get; set; }
@@ -46,19 +47,20 @@ namespace Application.Features.QORT03.Command
             public decimal? VatRate { get; set; }
             public string? ZoneCode { get; set; }
             public string? SalesGroup { get; set; }
-            public decimal? SoMaintypeId { get; set; }
-            public decimal? SoSubtypeId { get; set; }
+            public string? SoMaintypeId { get; set; }
+            public string? SoSubtypeId { get; set; }
             public string? HeadSalesId { get; set; }
             public string? SalesId { get; set; }
             public string? Incoterms { get; set; }
             public string? IncotermsRemark { get; set; }
             public string? LogtypeCode { get; set; }
-            public string? StdPricelist { get; set; }
             public string? PaymentCode { get; set; }
             public string? CreditCode { get; set; }
             public decimal? CreditLimit { get; set; }
             public string? BillingMethod { get; set; }
             public string? Billing { get; set; }
+            public string? EmpId { get; set; }
+            public string? ReceiveTypeCode { get; set; }
 
             public List<QoArContactDTO> Contacts { get; set; } = new();
             public List<QoArContactDTO> EmergencyContacts { get; set; } = new();
@@ -112,6 +114,7 @@ namespace Application.Features.QORT03.Command
                 ar.TypeCode = request.TypeCode;
                 ar.GroupCode = request.GroupCode;
                 ar.RefDoctype = request.RefDoctype;
+                ar.Effective = request.Effective;
                 ar.TaxId = request.TaxId;
                 ar.IdCard = request.IdCard;
                 ar.RegisterLimit = request.RegisterLimit;
@@ -144,12 +147,13 @@ namespace Application.Features.QORT03.Command
                 ar.Incoterms = request.Incoterms;
                 ar.IncotermsRemark = request.IncotermsRemark;
                 ar.LogtypeCode = request.LogtypeCode;
-                ar.StdPricelist = request.StdPricelist;
                 ar.PaymentCode = request.PaymentCode;
                 ar.CreditCode = request.CreditCode;
                 ar.CreditLimit = request.CreditLimit;
                 ar.BillingMethod = request.BillingMethod;
                 ar.Billing = request.Billing;
+                ar.EmpId = request.EmpId;
+                ar.ReceiveTypeCode = request.ReceiveTypeCode;
 
                 await _context.SaveChangesAsync(cancellationToken);
 
@@ -200,9 +204,6 @@ namespace Application.Features.QORT03.Command
                             Position = c.Position,
                             PhoneNo = c.PhoneNo,
                             Email = c.Email,
-                            Birthday = c.Birthday,
-                            Gender = c.Gender,
-                            ReligionCode = c.ReligionCode,
                             IsDefault = c.IsDefault,
                             ContactFlag = flag,
                         }, token);
@@ -217,9 +218,6 @@ namespace Application.Features.QORT03.Command
                             entity.Position = c.Position;
                             entity.PhoneNo = c.PhoneNo;
                             entity.Email = c.Email;
-                            entity.Birthday = c.Birthday;
-                            entity.Gender = c.Gender;
-                            entity.ReligionCode = c.ReligionCode;
                             entity.IsDefault = c.IsDefault;
                         }
                     }

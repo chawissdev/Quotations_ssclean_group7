@@ -4,6 +4,7 @@
 using Application.Features.QORT03.DTO;
 using Application.Interfaces;
 using Domain.Entities.QO;
+using Domain.Entities.TM;
 using MediatR;
 
 namespace Application.Features.QORT04.Query
@@ -31,8 +32,16 @@ namespace Application.Features.QORT04.Query
             {
                 var status = string.IsNullOrWhiteSpace(request.ArStatus) ? "W" : request.ArStatus;
 
-                var query = from ar in _context.Set<QoArMaster>()
-                            where ar.OuCode == "1001" && ar.ArStatus == status
+                var source = _context.Set<QoArMaster>()
+                    .Where(ar => ar.OuCode == "1001" && ar.ArStatus == status);
+
+                if (!string.IsNullOrWhiteSpace(request.CountryFlag))
+                    source = source.Where(ar => ar.CountryFlag == request.CountryFlag);
+
+                if (!string.IsNullOrWhiteSpace(request.TypeCode))
+                    source = source.Where(ar => ar.TypeCode == request.TypeCode);
+
+                var query = from ar in source
                             select new QoArListDTO
                             {
                                 ArMasterId = ar.ArMasterId,
@@ -47,6 +56,7 @@ namespace Application.Features.QORT04.Query
                                 SalesGroup = ar.SalesGroup,
                                 ZoneCode = ar.ZoneCode,
                                 EmpId = ar.EmpId,
+                                SoMaintypeId = ar.SoMaintypeId,
                                 ArStatus = ar.ArStatus,
                                 ArStatusName = ar.ArStatus == "W" ? "รออนุมัติ" :
                                                ar.ArStatus == "A" ? "อนุมัติ" :
@@ -64,13 +74,66 @@ namespace Application.Features.QORT04.Query
                 if (!string.IsNullOrWhiteSpace(request.TaxId))
                     query = query.Where(x => x.TaxId!.Contains(request.TaxId) || x.IdCard!.Contains(request.TaxId));
 
-                if (!string.IsNullOrWhiteSpace(request.CountryFlag))
-                    query = query.Where(x => x.ArCode != null); // placeholder — countryFlag not yet in DTO
-
                 if (request.Active.HasValue)
                     query = query.Where(x => x.Active == request.Active);
 
-                return query.OrderBy(x => x.ArNameTha).ToList();
+                var result = query.OrderBy(x => x.ArNameTha).ToList();
+
+                // เติมชื่อพนักงานขาย (SalesName) — join ตาราง tm.employee ด้วย SalesId = employee_code
+                var salesIds = result.Where(x => !string.IsNullOrWhiteSpace(x.SalesId))
+                                      .Select(x => x.SalesId!)
+                                      .Distinct()
+                                      .ToList();
+
+                if (salesIds.Count > 0)
+                {
+                    var employees = _context.Set<Employee>()
+                        .Where(e => salesIds.Contains(e.EmployeeCode))
+                        .Select(e => new { e.EmployeeCode, e.EmployeeFirstnameTh, e.EmployeeSurnameTh })
+                        .ToList();
+
+                    var employeeNameMap = employees.ToDictionary(
+                        e => e.EmployeeCode,
+                        e => $"{e.EmployeeFirstnameTh} {e.EmployeeSurnameTh}".Trim());
+
+                    foreach (var item in result)
+                    {
+                        if (string.IsNullOrWhiteSpace(item.SalesId))
+                            continue;
+
+                        if (employeeNameMap.TryGetValue(item.SalesId, out var salesName) && !string.IsNullOrWhiteSpace(salesName))
+                            item.SalesName = salesName;
+                        else
+                            item.SalesName = item.SalesId; // fallback: หาชื่อจาก tm.employee ไม่เจอ (sales_id ไม่มี FK, อาจไม่ตรงกับ employee_code) แสดงรหัสตรงๆ แทน
+                    }
+                }
+
+                // เติมชื่อประเภทการขาย (SoMaintypeName) — qo.qo_main_type ไม่มี EF entity จึงดึงผ่าน Dapper
+                var mainTypeIds = result.Where(x => !string.IsNullOrWhiteSpace(x.SoMaintypeId))
+                                         .Select(x => x.SoMaintypeId!)
+                                         .Distinct()
+                                         .ToList();
+
+                if (mainTypeIds.Count > 0)
+                {
+                    var mainTypes = await _context.QueryAsync<dynamic>(
+                        @"SELECT main_type_code AS value, main_type_name AS text
+                          FROM qo.qo_main_type
+                          WHERE main_type_code = ANY(@MainTypeIds)",
+                        new { MainTypeIds = mainTypeIds.ToArray() }, cancellationToken);
+
+                    var mainTypeNameMap = mainTypes.ToDictionary(
+                        m => (string)m.value,
+                        m => (string)m.text);
+
+                    foreach (var item in result)
+                    {
+                        if (!string.IsNullOrWhiteSpace(item.SoMaintypeId) && mainTypeNameMap.TryGetValue(item.SoMaintypeId, out var mainTypeName))
+                            item.SoMaintypeName = mainTypeName;
+                    }
+                }
+
+                return result;
             }
         }
     }

@@ -61,7 +61,7 @@ namespace Application.Features.QORT09.Query
                                   EndDate = m.EndDate,
                                   CurrCode = m.CurrCode,
                                   Status = m.Status,
-                                  Active = m.Active,
+                                  Active = m.Status != "C",
                                   ApproveBy = m.ApproveBy,
                                   ApproveDate = m.ApproveDate,
                                   ExpiredBy = m.ExpiredBy,

@@ -95,7 +95,6 @@ namespace Application.Features.QORT09.Command
                         ProRev = 0,
                         IsMaxRev = true,
                         Status = "N",   
-                        Active = true,
                     };
                     await _context.Set<QoProMaster>().AddAsync(master, cancellationToken);
                 }
@@ -128,7 +127,6 @@ namespace Application.Features.QORT09.Command
                 master.ExcceptProitem = request.ExcceptProitem;
                 master.FreeLink = request.FreeLink;
                 master.Remark = request.Remark;
-                master.Active = request.Active ?? true;
 
                 // ===== SECTION 5: VALIDATE BUSINESS RULES =====
                 PromotionValidationRules.ValidateBusinessRules(request, master);

@@ -57,7 +57,7 @@ namespace Application.Features.QORT11.Query
                                   EndDate = m.EndDate,
                                   CurrCode = m.CurrCode,
                                   Status = m.Status,
-                                  Active = m.Active,
+                                  Active = m.Status != "C",
                               }).ToListAsync(cancellationToken);
             }
         }

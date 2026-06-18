@@ -21,6 +21,7 @@ namespace Persistense.Configurations.QO
 
             // 2. แมปชื่อคอลัมน์อื่นๆ ทั้งหมด (จากฝั่ง HEAD)
             builder.Property(a => a.ProId).HasColumnName("pro_id");
+            builder.Property(a => a.VolumeUnit).HasColumnName("volume_unit");
             builder.Property(a => a.FromQty).HasColumnName("from_qty");
             builder.Property(a => a.ToQty).HasColumnName("to_qty");
             builder.Property(a => a.BaseEvery).HasColumnName("base_every");
@@ -30,7 +31,7 @@ namespace Persistense.Configurations.QO
             builder.Property(a => a.CondDescription).HasColumnName("cond_description");
             builder.Property(a => a.FlagEvery).HasColumnName("flag_every");
             builder.Property(a => a.FreeQty).HasColumnName("free_qty");
-            builder.Property(a => a.RevisionAction).HasColumnName("revision_action");
+            builder.Ignore(a => a.RevisionAction);
 
             // 3. ปิดการใช้งาน Audit fields (จากฝั่ง Incoming)
             builder.Ignore(a => a.CreatedBy);

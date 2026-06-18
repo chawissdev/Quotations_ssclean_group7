@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using Application.Features.QORT03.DTO; 
 
 namespace Application.Features.QORT09.DTO
@@ -96,7 +97,8 @@ namespace Application.Features.QORT09.DTO
         public decimal? BaseEvery { get; set; }
         public decimal? DiscAmt { get; set; }
         public int? DiscType { get; set; }
-        public int? BaseMulti { get; set; }
+        [JsonPropertyName("baseMultiple")]
+        public bool? BaseMulti { get; set; }
         public string? CondDescription { get; set; }
         public bool? FlagEvery { get; set; }
         public decimal? FreeQty { get; set; }

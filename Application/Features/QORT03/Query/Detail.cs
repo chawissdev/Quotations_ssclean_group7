@@ -71,7 +71,6 @@ namespace Application.Features.QORT03.Query
                         Incoterms = x.Incoterms,
                         IncotermsRemark = x.IncotermsRemark,
                         LogtypeCode = x.LogtypeCode,
-                        StdPricelist = x.StdPricelist,
                         ReceiveTypeCode = x.ReceiveTypeCode,
                         EmpId = x.EmpId,
                         PaymentCode = x.PaymentCode,
@@ -96,9 +95,6 @@ namespace Application.Features.QORT03.Query
                         Position = x.Position,
                         PhoneNo = x.PhoneNo,
                         Email = x.Email,
-                        Birthday = x.Birthday,
-                        Gender = x.Gender,
-                        ReligionCode = x.ReligionCode,
                         IsDefault = x.IsDefault,
                         ContactFlag = x.ContactFlag,
                     }).ToListAsync(cancellationToken);
@@ -113,9 +109,6 @@ namespace Application.Features.QORT03.Query
                         Position = x.Position,
                         PhoneNo = x.PhoneNo,
                         Email = x.Email,
-                        Birthday = x.Birthday,
-                        Gender = x.Gender,
-                        ReligionCode = x.ReligionCode,
                         IsDefault = x.IsDefault,
                         ContactFlag = x.ContactFlag,
                     }).ToListAsync(cancellationToken);

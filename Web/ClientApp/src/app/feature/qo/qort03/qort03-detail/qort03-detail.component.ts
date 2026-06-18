@@ -1,5 +1,5 @@
 // Angular/feature/qo/qort03/qort03-detail/qort03-detail.component.ts
-// หน้ารายละเอียด + form ลูกค้า (ใช้ร่วมกับ QORT04 mode=approve)
+// Customer detail form shared by QORT03 and QORT04 approve mode
 
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -16,7 +16,7 @@ import { filter, switchMap } from 'rxjs';
   templateUrl: './qort03-detail.component.html'
 })
 export class Qort03DetailComponent implements OnInit {
-  readonly RowState = RowState; // expose enum ให้ template ใช้
+  readonly RowState = RowState;
 
   ar!: QoArDetailDTO;
   master!: QoArMasterData;
@@ -27,7 +27,7 @@ export class Qort03DetailComponent implements OnInit {
   activeTab = 0;
 
   constructor(
-    private sv: Qort03Service,
+    private sv03: Qort03Service,
     private sv04: Qort04Service,
     private activatedRoute: ActivatedRoute,
     private router: Router,
@@ -40,6 +40,8 @@ export class Qort03DetailComponent implements OnInit {
       this.ar = arDetail ?? this.newArDetail();
       this.master = master;
       this.mode = mode ?? 'edit';
+
+      this.coerceEffectiveDate();
 
       if (this.ar.deliveries.length === 0)
         this.ar.deliveries.push({ arDeliveryId: '', isDefault: true, rowState: RowState.Add });
@@ -63,18 +65,22 @@ export class Qort03DetailComponent implements OnInit {
 
   get isExisting() { return !!this.ar.arMasterId; }
   get isApproveMode() { return this.mode === 'approve'; }
-  get canEdit() { return !this.isApproveMode && this.ar.arStatus !== 'A'; }
-  get canSubmit() { return this.canEdit && (this.ar.arStatus === 'N' || this.ar.arStatus === 'R'); }
-  get canReview() { return this.canEdit && this.ar.arStatus === 'S'; }
+  get canEdit() { return !this.isApproveMode && (this.ar.arStatus === 'N' || this.ar.arStatus === 'R' || !this.isExisting); }
+  get canSubmit() { return this.ar.arStatus === 'N' || this.ar.arStatus === 'R'; }
+  // ยืนยันแล้ว: เฉพาะตอนอยู่ระหว่างรอตรวจสอบ/รออนุมัติ (S, W) ยังไม่ถูกอนุมัติ
+  get hasSubmittedOnly() { return this.isExisting && (this.ar.arStatus === 'S' || this.ar.arStatus === 'W'); }
+  get canReview() { return !this.isApproveMode && this.ar.arStatus === 'S'; }
   get canApprove() { return this.isApproveMode && this.ar.arStatus === 'W'; }
+  // อนุมัติแล้ว: แสดงทุกที่ที่ status เป็น A ไม่จำกัดแค่ approve mode
+  get hasApproved() { return this.isExisting && this.ar.arStatus === 'A'; }
 
   get statusLabel(): string {
     switch (this.ar.arStatus) {
-      case 'N': return 'บันทึก';
-      case 'S': return 'รอตรวจสอบ';
-      case 'W': return 'รออนุมัติ';
-      case 'A': return 'อนุมัติ';
-      case 'R': return 'ส่งกลับ';
+      case 'N': return 'label.QORT03.StatusNew';
+      case 'S': return 'label.QORT03.StatusSubmitted';
+      case 'W': return 'label.QORT03.StatusWaitingApprove';
+      case 'A': return 'label.QORT03.StatusApproved';
+      case 'R': return 'label.QORT03.StatusRejected';
       default:  return '-';
     }
   }
@@ -91,52 +97,82 @@ export class Qort03DetailComponent implements OnInit {
   }
 
   save(): void {
-    this.sv.save(this.ar).pipe(
-      switchMap(id => this.sv.detail(id))
+    this.coerceNumericFields();
+    this.sv03.save(this.ar).pipe(
+      switchMap(id => this.sv03.detail(id))
     ).subscribe(detail => {
       this.ar = detail;
+      this.coerceEffectiveDate();
       this.isDirty = false;
-      this.ms.success('บันทึกสำเร็จ');
+      this.ms.success('message.STD00014');
     });
   }
 
+  /**
+   * p-calendar ต้องการ Date object — แปลงจาก ISO string ที่ backend ส่งมา
+   * ต้องเรียกทุกครั้งที่ this.ar ถูกแทนที่ด้วยข้อมูลใหม่จาก backend (ทั้งตอนโหลดและตอน save แล้ว reload)
+   */
+  private coerceEffectiveDate(): void {
+    if (this.ar.effective) this.ar.effective = new Date(this.ar.effective) as any;
+  }
+
+  /**
+   * แปลงฟิลด์ที่ฝั่ง backend เป็น decimal? ให้เป็น number (หรือ null เมื่อว่าง)
+   * ก่อนส่ง เพราะบางช่องผูกกับ textbox/dropdown ที่อาจคืนค่าเป็น string
+   * ทำให้ JSON deserialize เป็น Nullable<decimal> ไม่ผ่าน
+   */
+  private coerceNumericFields(): void {
+    const fields: (keyof QoArDetailDTO)[] = [
+      'registerLimit', 'vatRate', 'creditLimit',
+    ];
+    for (const f of fields) {
+      const v = this.ar[f] as unknown;
+      if (v === '' || v === null || v === undefined) {
+        (this.ar as any)[f] = null;
+      } else {
+        const n = Number(v);
+        (this.ar as any)[f] = isNaN(n) ? null : n;
+      }
+    }
+  }
+
   review(): void {
-    this.md.confirm('ต้องการส่งคำขออนุมัติหรือไม่?').pipe(
+    this.md.confirm('label.QORT03.ConfirmReview').pipe(
       filter(c => c),
-      switchMap(() => this.sv.review(this.ar.arMasterId))
+      switchMap(() => this.sv03.review(this.ar.arMasterId))
     ).subscribe(status => {
       this.ar.arStatus = status as any;
-      this.ms.success('ส่งคำขออนุมัติเรียบร้อย สถานะ: รออนุมัติ');
+      this.ms.success('message.STD00014');
     });
   }
 
   submit(): void {
-    this.md.confirm('ต้องการยืนยันส่งอนุมัติหรือไม่?').pipe(
+    this.md.confirm('label.QORT03.ConfirmSubmit').pipe(
       filter(c => c),
-      switchMap(() => this.sv.submit(this.ar.arMasterId))
+      switchMap(() => this.sv03.submit(this.ar.arMasterId))
     ).subscribe(status => {
       this.ar.arStatus = status as any;
-      this.ms.success('ยืนยันเรียบร้อย สถานะ: ' + status);
+      this.ms.success('message.STD00024');
     });
   }
 
   approve(): void {
-    this.md.confirm('ต้องการอนุมัติลูกค้านี้หรือไม่?').pipe(
+    this.md.confirm('label.QORT03.ConfirmApprove').pipe(
       filter(c => c),
       switchMap(() => this.sv04.approve([this.ar.arMasterId]))
     ).subscribe(() => {
       this.ar.arStatus = 'A';
-      this.ms.success('อนุมัติเรียบร้อย');
+      this.ms.success('message.QO00001');
     });
   }
 
   reject(rejectRemark: string): void {
-    this.md.confirm('ต้องการส่งกลับลูกค้านี้หรือไม่?').pipe(
+    this.md.confirm('label.QORT03.ConfirmReject').pipe(
       filter(c => c),
       switchMap(() => this.sv04.reject(this.ar.arMasterId, rejectRemark))
     ).subscribe(() => {
       this.ar.arStatus = 'R';
-      this.ms.success('ส่งกลับเรียบร้อย');
+      this.ms.success('message.QO00003');
     });
   }
 
