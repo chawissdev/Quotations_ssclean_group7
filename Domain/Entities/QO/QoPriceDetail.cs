@@ -15,7 +15,7 @@ namespace Domain.Entities.QO
         public DateTimeOffset? EndDate { get; set; }
         public string? MainPack { get; set; }       // default Y
         public string? LineStatus { get; set; }     // N/W/A/C
-        public bool? RevisionFlag { get; set; }      // DB เป็น boolean (true=มีการแก้ไขราคา/E, false=คงเดิม/N)
+        public string? RevisionFlag { get; set; }    // char(1): N=คงเดิม, E=ปรับราคา, D=ยกเลิก, A=เพิ่ม (ตามที่เลือกบนจอ)
         public string? ApproveBy { get; set; }
         public DateTimeOffset? ApproveDate { get; set; }
         public string? OuCode { get; set; }

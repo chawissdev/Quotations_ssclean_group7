@@ -92,7 +92,7 @@ export class Qort05DetailComponent implements OnInit {
         this.sv.detail(plId).subscribe(d => this.detail = d);
       },
       error: (err) => {
-        const msg: string = err?.error?.message ?? err?.message ?? 'เกิดข้อผิดพลาด';
+        const msg: string = err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด';
         if (msg.startsWith('CONFIRM:')) {
           this.md.confirm(msg.replace('CONFIRM:', '').trim()).pipe(
             filter(c => c)
@@ -142,7 +142,7 @@ export class Qort05DetailComponent implements OnInit {
       switchMap(() => this.sv.confirm(this.detail.plId))
     ).subscribe({
       next: () => { this.ms.success('ยืนยันเรียบร้อย'); this.reload(); },
-      error: (err) => this.ms.error(err?.error?.message ?? 'เกิดข้อผิดพลาด')
+      error: (err) => this.ms.error(err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด')
     });
   }
 
@@ -154,7 +154,7 @@ export class Qort05DetailComponent implements OnInit {
       if (!note.trim()) { this.ms.warning('กรุณาระบุเหตุผล'); return; }
       this.sv.cancel(this.detail.plId, note).subscribe({
         next: () => { this.ms.success('ยกเลิกเรียบร้อย'); this.reload(); },
-        error: (err) => this.ms.error(err?.error?.message ?? 'เกิดข้อผิดพลาด')
+        error: (err) => this.ms.error(err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด')
       });
     });
   }

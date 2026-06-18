@@ -71,8 +71,8 @@ namespace Application.Features.QORT05.Query
                              d.exfac_price  AS ""ExfacPrice"",
                              d.line_status  AS ""LineStatus"",
                              d.revision_flag AS ""RevisionFlag"",
-                             d.approve_by   AS ""ApproveBy"",
-                             d.approve_date AS ""ApproveDate""
+                             d.confirm_by   AS ""ApproveBy"",
+                             d.confirm_date AS ""ApproveDate""
                       FROM qo.qo_price_detail d
                       LEFT JOIN ""in"".in_goods g        ON d.product_type = 'F' AND g.item_id = d.item_id
                       LEFT JOIN iv.iv_service_item s     ON d.product_type = 'S' AND s.service_item_id = d.item_id

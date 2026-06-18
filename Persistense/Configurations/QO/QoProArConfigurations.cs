@@ -22,8 +22,7 @@ namespace Persistense.Configurations.QO
             // 2. แมปชื่อคอลัมน์อื่นๆ (จากบล็อกบน)
             builder.Property(a => a.ProId).HasColumnName("pro_id");
             builder.Property(a => a.ArCode).HasColumnName("ar_code");
-            builder.Property(a => a.RevisionFlag).HasColumnName("revision_flag");
-            builder.Property(a => a.RevisionAction).HasColumnName("revision_action");
+            builder.Property(a => a.RevisionFlag).HasColumnName("revision_flag").HasMaxLength(1);
 
             // 3. ปิดการใช้งาน Audit fields (จากบล็อกล่าง)
             builder.Ignore(a => a.CreatedBy);

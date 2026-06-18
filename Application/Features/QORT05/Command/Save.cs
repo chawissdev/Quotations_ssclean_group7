@@ -52,7 +52,7 @@ namespace Application.Features.QORT05.Command
                     master = new QoPriceMaster
                     {
                         OuCode = "1001",
-                        PlCode = await GeneratePlCodeAsync(cancellationToken),
+                        PlCode = await GeneratePlCodeAsync(request.PlType, cancellationToken),
                         RevNo = 0,
                         IsMaxRev = true,
                         Status = "N",
@@ -134,19 +134,32 @@ namespace Application.Features.QORT05.Command
                     throw new Exception("วันที่สิ้นสุดต้องมากกว่าหรือเท่ากับวันที่เริ่มใช้งาน");
             }
 
-            private async Task<string> GeneratePlCodeAsync(CancellationToken token)
+            private async Task<string> GeneratePlCodeAsync(string plType, CancellationToken token)
             {
+                // qo_setup: pl_type "1"=Standard("S"), "2"=Specific("N") -> running_no prefix (SPP/NPP) + digit width
+                var setupPlType = plType == "S" ? "1" : "2";
+
+                var setup = await _context.Set<QoSetup>()
+                    .Where(x => x.OuCode == "1001" && x.PlType == setupPlType && x.Active)
+                    .FirstOrDefaultAsync(token);
+
+                var prefix = setup?.RunningNo ?? "PL";
+                var digit = setup?.Digit.HasValue == true ? (int)setup.Digit.Value : 5;
+                var year = DateTimeOffset.UtcNow.ToString("yy");
+                var fullPrefix = prefix + year;
+
                 var maxCode = await _context.Set<QoPriceMaster>()
-                    .Where(x => x.OuCode == "1001" && x.RevNo == 0)
+                    .Where(x => x.OuCode == "1001" && x.RevNo == 0 && x.PlCode.StartsWith(fullPrefix))
                     .OrderByDescending(x => x.PlCode)
                     .Select(x => x.PlCode)
                     .FirstOrDefaultAsync(token);
 
                 int running = 1;
-                if (maxCode != null && maxCode.Length > 2 && int.TryParse(maxCode.Substring(2), out int max))
+                if (maxCode != null && maxCode.Length > fullPrefix.Length
+                    && int.TryParse(maxCode.Substring(fullPrefix.Length), out int max))
                     running = max + 1;
 
-                return $"PL{running:D5}";
+                return $"{fullPrefix}{running.ToString().PadLeft(digit, '0')}";
             }
 
             private async Task CheckOverlapAsync(QoPriceMaster master, List<QoPriceItemDTO> items,
@@ -204,7 +217,7 @@ namespace Application.Features.QORT05.Command
                             EndDate = endDate,
                             MainPack = "Y",
                             LineStatus = status,
-                            RevisionFlag = false,
+                            RevisionFlag = "N",
                         }, token);
                     }
                     else if (item.RowState == PriceRowState.Edit)

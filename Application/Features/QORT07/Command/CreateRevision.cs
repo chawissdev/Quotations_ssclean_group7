@@ -74,7 +74,7 @@ namespace Application.Features.QORT07.Command
                     StartDate = source.StartDate,   // ไม่แก้ start_date
                     EndDate = request.EndDate ?? source.EndDate,
                     RevNo = lastRevNo + 1,
-                    RevDate = DateTimeOffset.Now,
+                    RevDate = DateTimeOffset.UtcNow,
                     IsMaxRev = false,               // จะเป็น true เมื่ออนุมัติ
                     CustomerCond = source.PlType == "S" ? "0" : (request.CustomerCond ?? source.CustomerCond),
                     Status = "N",
@@ -119,7 +119,7 @@ namespace Application.Features.QORT07.Command
                         EndDate = newMaster.EndDate,
                         MainPack = "Y",
                         LineStatus = lineStatus,
-                        RevisionFlag = item.RevisionFlag == "E",
+                        RevisionFlag = item.RevisionFlag,
                     }, token);
                 }
             }
@@ -134,7 +134,7 @@ namespace Application.Features.QORT07.Command
                         PlId = newMaster.PlId,
                         OuCode = newMaster.OuCode,
                         ArCode = c.ArCode,
-                        RevisionFlag = c.RevisionFlag ?? "N",
+                        RevisionFlag = c.RevisionFlag,
                     }, token);
                 }
             }

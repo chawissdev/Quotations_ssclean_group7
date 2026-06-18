@@ -61,7 +61,7 @@ export class Qort07Component implements OnInit {
         this.search();
         this.router.navigate(['qo/qort05/detail'], { state: { plId: newPlId } });
       },
-      error: (err) => this.ms.error(err?.error?.message ?? 'เกิดข้อผิดพลาด')
+      error: (err) => this.ms.error(err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด')
     });
   }
 }
