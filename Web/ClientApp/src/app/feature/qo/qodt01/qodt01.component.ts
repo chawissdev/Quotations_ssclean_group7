@@ -77,6 +77,10 @@ export class Qodt01Component implements OnInit {
     this.router.navigate(['qo/qodt01/detail', row.arMasterId]);
   }
 
+  openNewRevision(row: QoQodt01ListDTO): void {
+    this.router.navigate(['qo/detail', row.arMasterId]);
+  }
+
   searchSales(event: any) {
     const q = (event.query ?? '').toLowerCase();
     this.salesSuggestions = this.allSalesIds.filter(x => x.toLowerCase().includes(q));

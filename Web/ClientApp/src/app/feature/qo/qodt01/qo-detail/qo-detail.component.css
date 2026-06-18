@@ -1,0 +1,48 @@
+.card-header {
+  border-bottom: 1px solid var(--surface-border);
+  padding-bottom: 1rem;
+}
+
+.table-header {
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.revision-badge {
+  background-color: var(--primary-color-light, #e0f2fe);
+  color: var(--primary-color, #0284c7);
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-weight: bold;
+}
+
+.input-number-small {
+  width: 100px !important;
+}
+
+.pi-plus-circle:hover {
+  transform: scale(1.1);
+  transition: transform 0.2s;
+}
+
+.action-button {
+  transition: all 0.2s ease-in-out;
+}
+
+.action-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+}
+
+.tabview-custom {
+  margin-top: 1.5rem;
+}
+
+.tabview-custom ::ng-deep .p-tabview-nav {
+  border-bottom: 2px solid var(--surface-border) !important;
+}
+
+.tabview-custom ::ng-deep .p-tabview-nav li .p-tabview-nav-link {
+  font-weight: 600;
+  transition: color 0.2s, border-color 0.2s;
+}

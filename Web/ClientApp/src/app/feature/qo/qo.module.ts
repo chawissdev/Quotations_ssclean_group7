@@ -16,6 +16,7 @@ import { Qort06Component } from './qort06/qort06.component';
 import { Qort07Component } from './qort07/qort07.component';
 import { Qodt01Component } from './qodt01/qodt01.component';
 import { Qodt01DetailComponent } from './qodt01/qodt01-detail.component';
+import { QoDetailComponent } from './qodt01/qo-detail/qo-detail.component';
 
 @NgModule({
   declarations: [
@@ -32,6 +33,7 @@ import { Qodt01DetailComponent } from './qodt01/qodt01-detail.component';
     Qort07Component,
     Qodt01Component,
     Qodt01DetailComponent,
+    QoDetailComponent,
   ],
   imports: [
     CommonModule,

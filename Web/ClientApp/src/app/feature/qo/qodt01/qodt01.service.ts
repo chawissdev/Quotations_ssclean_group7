@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { QoQodt01DetailDTO, QoQodt01ListDTO, Qodt01ListQuery } from '@app/models/qo/qo-qodt01.model';
+import { QoQodt01DetailDTO, QoQodt01ListDTO, Qodt01ListQuery, QoMasterDetailDTO } from '@app/models/qo/qo-qodt01.model';
 
 @Injectable({ providedIn: 'root' })
 export class Qodt01Service {
@@ -14,4 +14,10 @@ export class Qodt01Service {
     this.http.get<QoQodt01DetailDTO>(`qodt01/detail/${arMasterId}`);
 
   master = () => this.http.get<any>('qodt01/master');
+
+  qoMasterDetail = (arMasterId: string): Observable<QoMasterDetailDTO> =>
+    this.http.get<QoMasterDetailDTO>(`qodt01/qo-master/${arMasterId}`);
+
+  saveRevision = (data: QoMasterDetailDTO): Observable<string> =>
+    this.http.post<string>('qodt01/save-revision', data);
 }

@@ -14,7 +14,7 @@ namespace Application.Features.QODT01.Query
     {
         public class Query : IRequest<List<QoQodt01ListDTO>>
         {
-            public decimal? SoSubtypeId { get; set; }
+            public string? SoSubtypeId { get; set; }
             public string? PaymentCode { get; set; }
             public string? ArCodeFrom { get; set; }
             public string? ArCodeTo { get; set; }
@@ -54,7 +54,7 @@ namespace Application.Features.QODT01.Query
                                 IsRevision = ar.ArStatus == "R"
                             };
 
-                if (request.SoSubtypeId.HasValue)
+                if (!string.IsNullOrWhiteSpace(request.SoSubtypeId))
                     query = query.Where(x => x.SoSubtypeId == request.SoSubtypeId);
 
                 if (!string.IsNullOrWhiteSpace(request.PaymentCode))
