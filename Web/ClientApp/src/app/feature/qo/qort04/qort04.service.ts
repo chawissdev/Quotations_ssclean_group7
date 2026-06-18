@@ -21,8 +21,8 @@ export class Qort04Service {
     this.http.post<QoArListDTO[]>('qort04/list', query);
 
   approve = (arMasterIds: string[]): Observable<string> =>
-    this.http.post<string>('qort04/approve', { arMasterIds });
+    this.http.post('qort04/approve', { arMasterIds }, { responseType: 'text' });
 
   reject = (arMasterId: string, rejectRemark?: string): Observable<string> =>
-    this.http.post<string>('qort04/reject', { arMasterId, rejectRemark });
+    this.http.post('qort04/reject', { arMasterId, rejectRemark }, { responseType: 'text' });
 }

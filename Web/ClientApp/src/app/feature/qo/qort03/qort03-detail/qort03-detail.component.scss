@@ -1,0 +1,31 @@
+// ปุ่มสถานะ "ยืนยันแล้ว" (สีส้มอ่อน) และ "อนุมัติแล้ว" (สีเขียวอ่อน)
+// ใช้แทน severity ปกติของ PrimeNG ที่ไม่มีโทนสีอ่อนให้ใช้ตรง ๆ
+::ng-deep {
+  .p-button.btn-confirmed-submit {
+    background: #fde3cf;
+    border-color: #fde3cf;
+    color: #c2660d;
+
+    &:disabled,
+    &.p-disabled {
+      opacity: 1;
+      background: #fde3cf;
+      border-color: #fde3cf;
+      color: #c2660d;
+    }
+  }
+
+  .p-button.btn-confirmed-approve {
+    background: #d6f5df;
+    border-color: #d6f5df;
+    color: #1f8a3d;
+
+    &:disabled,
+    &.p-disabled {
+      opacity: 1;
+      background: #d6f5df;
+      border-color: #d6f5df;
+      color: #1f8a3d;
+    }
+  }
+}
