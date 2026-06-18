@@ -5,7 +5,6 @@ namespace Domain.Entities.QO
     public class QoArContact : EntityBase
     {
         public Guid ArContactId { get; set; }
-        public Guid ArMasterId { get; set; }
         public string OuCode { get; set; }
         public string ArCode { get; set; }
         public decimal? ContactSeq { get; set; }

@@ -14,9 +14,8 @@ public class QoArContactConfigurations : BaseConfiguration<QoArContact>
 
         builder.Property(e => e.ArContactId).HasColumnName("ar_contact_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
         builder.Property(e => e.OuCode).HasColumnName("ou_code");
-        builder.Property(e => e.ArMasterId).HasColumnName("ar_master_id");
-        builder.HasOne<QoArMaster>().WithMany().HasForeignKey(e => e.ArMasterId);
         builder.Property(e => e.ArCode).HasColumnName("ar_code");
+        builder.HasOne<QoArMaster>().WithMany().HasForeignKey(e => e.ArCode).HasPrincipalKey(m => m.ArCode);
         builder.Property(e => e.ContactSeq).HasColumnName("contact_seq");
         builder.Property(e => e.ContactName).HasColumnName("contact_name");
         builder.Property(e => e.Position).HasColumnName("position");

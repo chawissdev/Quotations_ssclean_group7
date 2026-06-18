@@ -29,15 +29,15 @@ namespace Application.Features.QORT03.Command
                 if (ar.ArStatus != "N" && ar.ArStatus != "R")
                     throw new Exception("ลบได้เฉพาะสถานะบันทึกหรือส่งกลับเท่านั้น");
 
-                // ลบข้อมูลตารางลูกที่ผูกด้วย ArMasterId ก่อน
+                // ลบข้อมูลตารางลูกที่ผูกด้วย ArCode ก่อน
                 _context.Set<QoArContact>().RemoveRange(
-                    _context.Set<QoArContact>().Where(x => x.ArMasterId == ar.ArMasterId));
+                    _context.Set<QoArContact>().Where(x => x.ArCode == ar.ArCode));
                 _context.Set<QoArCurrency>().RemoveRange(
-                    _context.Set<QoArCurrency>().Where(x => x.ArMasterId == ar.ArMasterId));
+                    _context.Set<QoArCurrency>().Where(x => x.ArCode == ar.ArCode));
                 _context.Set<QoArDelivery>().RemoveRange(
-                    _context.Set<QoArDelivery>().Where(x => x.ArMasterId == ar.ArMasterId));
+                    _context.Set<QoArDelivery>().Where(x => x.ArCode == ar.ArCode));
                 _context.Set<QoArInvoiceAddr>().RemoveRange(
-                    _context.Set<QoArInvoiceAddr>().Where(x => x.ArMasterId == ar.ArMasterId));
+                    _context.Set<QoArInvoiceAddr>().Where(x => x.ArCode == ar.ArCode));
 
                 _context.Set<QoArMaster>().Remove(ar);
 

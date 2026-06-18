@@ -157,16 +157,16 @@ namespace Application.Features.QORT03.Command
 
                 await _context.SaveChangesAsync(cancellationToken);
 
-                // seq รันรวมทุก contact_flag ต่อ ลูกค้า (FK = ar_master_id; ar_code เก็บไว้แสดงผล)
+                // seq รันรวมทุก contact_flag ต่อ ลูกค้า (FK = ar_code)
                 decimal contactSeq = await _context.Set<QoArContact>()
-                    .Where(x => x.ArMasterId == ar.ArMasterId)
+                    .Where(x => x.ArCode == ar.ArCode)
                     .MaxAsync(x => x.ContactSeq, cancellationToken) ?? 0;
 
-                contactSeq = await SaveContactsAsync(ar.ArMasterId, ar.ArCode, request.Contacts, 1, contactSeq, cancellationToken);
-                await SaveContactsAsync(ar.ArMasterId, ar.ArCode, request.EmergencyContacts, 2, contactSeq, cancellationToken);
-                await SaveCurrenciesAsync(ar.ArMasterId, ar.ArCode, request.Currencies, cancellationToken);
-                await SaveDeliveriesAsync(ar.ArMasterId, ar.ArCode, request.Deliveries, cancellationToken);
-                await SaveInvoiceAddrsAsync(ar.ArMasterId, ar.ArCode, request.InvoiceAddresses, cancellationToken);
+                contactSeq = await SaveContactsAsync(ar.ArCode, request.Contacts, 1, contactSeq, cancellationToken);
+                await SaveContactsAsync(ar.ArCode, request.EmergencyContacts, 2, contactSeq, cancellationToken);
+                await SaveCurrenciesAsync(ar.ArCode, request.Currencies, cancellationToken);
+                await SaveDeliveriesAsync(ar.ArCode, request.Deliveries, cancellationToken);
+                await SaveInvoiceAddrsAsync(ar.ArCode, request.InvoiceAddresses, cancellationToken);
 
                 await _context.SaveChangesAsync(cancellationToken);
 
@@ -188,7 +188,7 @@ namespace Application.Features.QORT03.Command
                 return newCode;
             }
 
-            private async Task<decimal> SaveContactsAsync(Guid arMasterId, string arCode, List<QoArContactDTO> contacts, int flag, decimal seq, CancellationToken token)
+            private async Task<decimal> SaveContactsAsync(string arCode, List<QoArContactDTO> contacts, int flag, decimal seq, CancellationToken token)
             {
                 foreach (var c in contacts)
                 {
@@ -197,7 +197,6 @@ namespace Application.Features.QORT03.Command
                         await _context.Set<QoArContact>().AddAsync(new QoArContact
                         {
                             OuCode = "1001",
-                            ArMasterId = arMasterId,
                             ArCode = arCode,
                             ContactSeq = ++seq,
                             ContactName = c.ContactName,
@@ -232,10 +231,10 @@ namespace Application.Features.QORT03.Command
                 return seq;
             }
 
-            private async Task SaveCurrenciesAsync(Guid arMasterId, string arCode, List<QoArCurrencyDTO> items, CancellationToken token)
+            private async Task SaveCurrenciesAsync(string arCode, List<QoArCurrencyDTO> items, CancellationToken token)
             {
                 decimal seq = await _context.Set<QoArCurrency>()
-                    .Where(x => x.ArMasterId == arMasterId)
+                    .Where(x => x.ArCode == arCode)
                     .MaxAsync(x => x.Seq, token) ?? 0;
 
                 foreach (var c in items)
@@ -245,7 +244,6 @@ namespace Application.Features.QORT03.Command
                         {
                             OuCode = "1001",
                             Seq = ++seq,
-                            ArMasterId = arMasterId,
                             ArCode = arCode,
                             CurrCode = c.CurrCode,
                             IsDefault = c.IsDefault,
@@ -267,10 +265,10 @@ namespace Application.Features.QORT03.Command
                 }
             }
 
-            private async Task SaveDeliveriesAsync(Guid arMasterId, string arCode, List<QoArDeliveryDTO> items, CancellationToken token)
+            private async Task SaveDeliveriesAsync(string arCode, List<QoArDeliveryDTO> items, CancellationToken token)
             {
                 decimal seq = await _context.Set<QoArDelivery>()
-                    .Where(x => x.ArMasterId == arMasterId)
+                    .Where(x => x.ArCode == arCode)
                     .MaxAsync(x => x.DeliverySeq, token) ?? 0;
 
                 foreach (var d in items)
@@ -279,7 +277,6 @@ namespace Application.Features.QORT03.Command
                         await _context.Set<QoArDelivery>().AddAsync(new QoArDelivery
                         {
                             OuCode = "1001",
-                            ArMasterId = arMasterId,
                             ArCode = arCode,
                             DeliverySeq = ++seq,
                             ContactName = d.ContactName,
@@ -332,10 +329,10 @@ namespace Application.Features.QORT03.Command
                 }
             }
 
-            private async Task SaveInvoiceAddrsAsync(Guid arMasterId, string arCode, List<QoArInvoiceAddrDTO> items, CancellationToken token)
+            private async Task SaveInvoiceAddrsAsync(string arCode, List<QoArInvoiceAddrDTO> items, CancellationToken token)
             {
                 decimal seq = await _context.Set<QoArInvoiceAddr>()
-                    .Where(x => x.ArMasterId == arMasterId)
+                    .Where(x => x.ArCode == arCode)
                     .MaxAsync(x => x.AddrSeq, token) ?? 0;
 
                 foreach (var i in items)
@@ -344,7 +341,6 @@ namespace Application.Features.QORT03.Command
                         await _context.Set<QoArInvoiceAddr>().AddAsync(new QoArInvoiceAddr
                         {
                             OuCode = "1001",
-                            ArMasterId = arMasterId,
                             ArCode = arCode,
                             AddrSeq = ++seq,
                             ContactName = i.ContactName,

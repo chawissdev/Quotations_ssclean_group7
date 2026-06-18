@@ -5,7 +5,6 @@ namespace Domain.Entities.QO
     public class QoArInvoiceAddr : EntityBase
     {
         public Guid ArInvoiceAddrId { get; set; }
-        public Guid ArMasterId { get; set; }
         public string OuCode { get; set; }
         public string ArCode { get; set; }
         public decimal? AddrSeq { get; set; }

@@ -59,7 +59,7 @@ namespace Application.Features.QORT01.Command
                     if (existing != null)
                     {
                         existing.ExfacPrice = item.StandardPrice ?? item.Price;
-                        existing.RevisionFlag = item.EditType == 2;
+                        existing.RevisionFlag = item.EditType == 2 ? "E" : "N";
                     }
                     else
                     {
@@ -72,7 +72,7 @@ namespace Application.Features.QORT01.Command
                             ProductType = "F",
                             ExfacPrice = item.StandardPrice,
                             LineStatus = "N",
-                            RevisionFlag = false,
+                            RevisionFlag = "N",
                             MainPack = "Y",
                         }, cancellationToken);
                     }
