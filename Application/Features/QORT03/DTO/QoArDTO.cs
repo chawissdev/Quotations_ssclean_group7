@@ -14,10 +14,13 @@ namespace Application.Features.QORT03.DTO
         public string? IdCard { get; set; }
         public string? PhoneNo { get; set; }
         public string? SalesId { get; set; }
+        public string? SalesName { get; set; }
         public string? SalesGroup { get; set; }
         public string? ZoneCode { get; set; }
         public string? EmpId { get; set; }
         public string? BillingMethod { get; set; }
+        public string? SoMaintypeId { get; set; }
+        public string? SoMaintypeName { get; set; }
         public string? ArStatus { get; set; }
         public string? ArStatusName { get; set; }
         public DateTime? SalesApprovedDate { get; set; }
@@ -70,7 +73,6 @@ namespace Application.Features.QORT03.DTO
         public string? Incoterms { get; set; }
         public string? IncotermsRemark { get; set; }
         public string? LogtypeCode { get; set; }
-        public string? StdPricelist { get; set; }
         public string? ReceiveTypeCode { get; set; }
         public string? EmpId { get; set; }
         public string? PaymentCode { get; set; }

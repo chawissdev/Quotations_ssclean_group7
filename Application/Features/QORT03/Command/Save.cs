@@ -54,7 +54,6 @@ namespace Application.Features.QORT03.Command
             public string? Incoterms { get; set; }
             public string? IncotermsRemark { get; set; }
             public string? LogtypeCode { get; set; }
-            public string? StdPricelist { get; set; }
             public string? PaymentCode { get; set; }
             public string? CreditCode { get; set; }
             public decimal? CreditLimit { get; set; }
@@ -148,7 +147,6 @@ namespace Application.Features.QORT03.Command
                 ar.Incoterms = request.Incoterms;
                 ar.IncotermsRemark = request.IncotermsRemark;
                 ar.LogtypeCode = request.LogtypeCode;
-                ar.StdPricelist = request.StdPricelist;
                 ar.PaymentCode = request.PaymentCode;
                 ar.CreditCode = request.CreditCode;
                 ar.CreditLimit = request.CreditLimit;

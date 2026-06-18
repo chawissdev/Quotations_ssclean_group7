@@ -61,7 +61,6 @@ namespace Persistense.Configurations.QO
             builder.Property(a => a.Incoterms).HasColumnName("incoterms");
             builder.Property(a => a.IncotermsRemark).HasColumnName("incoterms_remark");
             builder.Property(a => a.LogtypeCode).HasColumnName("logtype_code");
-            builder.Property(a => a.StdPricelist).HasColumnName("stdpricelist");
             builder.Property(a => a.PaymentCode).HasColumnName("payment_code");
             builder.Property(a => a.CreditCode).HasColumnName("credit_code");
             builder.Property(a => a.CreditLimit).HasColumnName("credit_limit");

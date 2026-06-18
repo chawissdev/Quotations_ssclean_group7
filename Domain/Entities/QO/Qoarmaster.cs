@@ -52,7 +52,6 @@ namespace Domain.Entities.QO
         public string? Incoterms { get; set; }
         public string? IncotermsRemark { get; set; }
         public string? LogtypeCode { get; set; }
-        public string? StdPricelist { get; set; }
         public string? PaymentCode { get; set; }
         public string? CreditCode { get; set; }
         public decimal? CreditLimit { get; set; }

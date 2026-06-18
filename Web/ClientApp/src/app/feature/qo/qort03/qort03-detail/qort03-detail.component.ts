@@ -62,8 +62,7 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
       this.master = master;
       this.mode = mode ?? 'edit';
 
-      // p-calendar ต้องการ Date object — แปลงจาก ISO string ที่ backend ส่งมา
-      if (this.ar.effective) this.ar.effective = new Date(this.ar.effective) as any;
+      this.coerceEffectiveDate();
 
       if (this.ar.deliveries.length === 0)
         this.ar.deliveries.push({ arDeliveryId: '', isDefault: true, rowState: RowState.Add });
@@ -132,9 +131,18 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
       switchMap(id => this.sv.detail(id))
     ).subscribe(detail => {
       this.ar = detail;
+      this.coerceEffectiveDate();
       this.isDirty = false;
       this.ms.success('message.STD00014');
     });
+  }
+
+  /**
+   * p-calendar ต้องการ Date object — แปลงจาก ISO string ที่ backend ส่งมา
+   * ต้องเรียกทุกครั้งที่ this.ar ถูกแทนที่ด้วยข้อมูลใหม่จาก backend (ทั้งตอนโหลดและตอน save แล้ว reload)
+   */
+  private coerceEffectiveDate(): void {
+    if (this.ar.effective) this.ar.effective = new Date(this.ar.effective) as any;
   }
 
   /**

@@ -75,7 +75,6 @@ export interface QoArDetailDTO {
   incoterms?: string;
   incotermsRemark?: string;
   logtypeCode?: string;
-  stdPricelist?: string;
   // TAB บัญชี
   receiveTypeCode?: string;
   empId?: string;

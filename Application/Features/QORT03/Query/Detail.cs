@@ -71,7 +71,6 @@ namespace Application.Features.QORT03.Query
                         Incoterms = x.Incoterms,
                         IncotermsRemark = x.IncotermsRemark,
                         LogtypeCode = x.LogtypeCode,
-                        StdPricelist = x.StdPricelist,
                         ReceiveTypeCode = x.ReceiveTypeCode,
                         EmpId = x.EmpId,
                         PaymentCode = x.PaymentCode,
