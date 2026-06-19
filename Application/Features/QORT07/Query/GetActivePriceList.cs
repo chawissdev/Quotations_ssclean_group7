@@ -27,7 +27,7 @@ namespace Application.Features.QORT07.Query
 
             public async Task<List<QoPriceDetailHeaderDTO>> Handle(Query request, CancellationToken cancellationToken)
             {
-                var now = DateTimeOffset.Now;
+                var now = DateTimeOffset.UtcNow;
 
                 var query = from m in _context.Set<QoPriceMaster>()
                             where m.OuCode == "1001"

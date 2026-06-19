@@ -47,8 +47,8 @@ namespace Application.Features.QORT06.Command
                     foreach (var item in items)
                     {
                         item.LineStatus = "N";
-                        item.ApproveBy = null;
-                        item.ApproveDate = null;
+                        item.ConfirmBy = null;
+                        item.ConfirmDate = null;
                     }
                 }
 
@@ -100,8 +100,8 @@ namespace Application.Features.QORT06.Command
                     foreach (var item in items)
                     {
                         item.LineStatus = "N";
-                        item.ApproveBy = null;
-                        item.ApproveDate = null;
+                        item.ConfirmBy = null;
+                        item.ConfirmDate = null;
                     }
                 }
 

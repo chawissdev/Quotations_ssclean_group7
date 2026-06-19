@@ -83,7 +83,6 @@ namespace Application.Features.QORT09.DTO
         public bool Active { get; set; } = true;
         public int? FreeLinkSeq { get; set; }
         public decimal? MaxQty { get; set; }
-        public string? RevisionAction { get; set; }
         public RowState RowState { get; set; }
     }
 
@@ -111,8 +110,7 @@ namespace Application.Features.QORT09.DTO
     {
         public Guid ProArId { get; set; }
         public string ArCode { get; set; }
-        public bool? RevisionFlag { get; set; }
-        public string? RevisionAction { get; set; }
+        public string? RevisionFlag { get; set; }   // char(1): N=คงเดิม, E=ปรับราคา, D=ยกเลิก, A=เพิ่ม
         public RowState RowState { get; set; }
     }
 }

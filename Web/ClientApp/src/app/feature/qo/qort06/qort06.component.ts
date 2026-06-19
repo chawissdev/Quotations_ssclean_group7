@@ -92,19 +92,7 @@ export class Qort06Component implements OnInit {
   }
 
   private getErrorMessage(err: any): string {
-    if (typeof err?.error === 'string') {
-      try {
-        const parsed = JSON.parse(err.error);
-        return parsed?.message ?? parsed?.code ?? err.error;
-      } catch {
-        return err.error;
-      }
-    }
-
-    return err?.error?.message
-      ?? err?.error?.code
-      ?? err?.message
-      ?? 'เกิดข้อผิดพลาด';
+    return err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด';
   }
 
   rejectSelected(): void {
@@ -115,7 +103,7 @@ export class Qort06Component implements OnInit {
       switchMap(() => this.sv.reject(ids))
     ).subscribe({
       next: () => { this.ms.success('ส่งกลับเรียบร้อย'); this.search(); },
-      error: (err) => this.ms.error(err?.error?.message ?? 'เกิดข้อผิดพลาด')
+      error: (err) => this.ms.error(this.getErrorMessage(err))
     });
   }
 
@@ -127,7 +115,7 @@ export class Qort06Component implements OnInit {
       switchMap(() => this.sv.revokeApprove(ids))
     ).subscribe({
       next: () => { this.ms.success('เพิกถอนการอนุมัติเรียบร้อย'); this.search(); },
-      error: (err) => this.ms.error(err?.error?.message ?? 'เกิดข้อผิดพลาด')
+      error: (err) => this.ms.error(this.getErrorMessage(err))
     });
   }
 
@@ -141,7 +129,7 @@ export class Qort06Component implements OnInit {
       switchMap(() => this.sv.cancel(ids, note))
     ).subscribe({
       next: () => { this.ms.success('ยกเลิกเรียบร้อย'); this.search(); },
-      error: (err) => this.ms.error(err?.error?.message ?? 'เกิดข้อผิดพลาด')
+      error: (err) => this.ms.error(this.getErrorMessage(err))
     });
   }
 }

@@ -62,12 +62,12 @@ namespace Application.Features.QORT01.Query
                                          select new DetailGoodsServiceDTO
                                          {
                                              PLDetId = item.PlDetailId,
-                                             EditTypeCode = item.RevisionFlag == true ? EditType.PriceChange : EditType.Unchange,
-                                             EditTypeName = item.RevisionFlag == true ? EditType.PriceChange.GetDescription() : EditType.Unchange.GetDescription(),
+                                             EditTypeCode = item.RevisionFlag == "E" ? EditType.PriceChange : EditType.Unchange,
+                                             EditTypeName = item.RevisionFlag == "E" ? EditType.PriceChange.GetDescription() : EditType.Unchange.GetDescription(),
                                              ItemId = item.ItemId,
                                              ItemName = g != null ? $"{g.ItemCode} - {g.ItemName}" :
                                                         s != null ? $"{s.ItemCode} - {s.ItemName}" : "-",
-                                             UnitId = (decimal)item.RatioSetupId,
+                                             UnitId = (decimal?)item.RatioSetupId ?? 0,
                                              StandardPrice = item.ExfacPrice,
                                          }).ToListAsync(cancellationToken);
 

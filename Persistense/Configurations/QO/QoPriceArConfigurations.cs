@@ -14,6 +14,11 @@ namespace Persistense.Configurations.QO
 
             builder.Property(a => a.PlArId).HasColumnName("pl_ar_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
 
+            // FK -> qo_ar_master ผ่าน (ou_code, ar_code) composite (ไม่ใช้ ar_master_id แล้ว ตาม pattern เดียวกับ QoArContact/QoArCurrency/QoArDelivery/QoArInvoiceAddr)
+            builder.HasOne<QoArMaster>().WithMany().HasForeignKey(a => new { a.OuCode, a.ArCode }).HasPrincipalKey(m => new { m.OuCode, m.ArCode });
+
+            builder.Property(a => a.CustCond).HasColumnName("cust_cond").HasColumnType("character(1)").HasDefaultValue("1");
+
             // audit ตามคอลัมน์มาตรฐาน
             builder.Property(a => a.CreatedBy).HasColumnName("created_by");
             builder.Property(a => a.CreatedDate).HasColumnName("created_date");

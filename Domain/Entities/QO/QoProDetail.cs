@@ -24,6 +24,5 @@ namespace Domain.Entities.QO
         public bool? MainPack { get; set; }             // main_pack
         public string? InactiveBy { get; set; }         // inactive_by
         public DateTime? InactiveDate { get; set; }     // inactive_date
-        public string? RevisionAction { get; set; }     // revision_action — QORT11: N=คงเดิม, E=ปรับ, D=ยกเลิก, A=เพิ่ม
     }
 }

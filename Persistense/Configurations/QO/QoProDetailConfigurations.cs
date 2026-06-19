@@ -35,7 +35,6 @@ namespace Persistense.Configurations.QO
             builder.Property(a => a.MainPack).HasColumnName("main_pack");
             builder.Property(a => a.InactiveBy).HasColumnName("inactive_by");
             builder.Property(a => a.InactiveDate).HasColumnName("inactive_date");
-            builder.Property(a => a.RevisionAction).HasColumnName("revision_action");
 
             // 3. ปิดการใช้งาน Audit fields (จากฝั่ง Incoming)
             builder.Ignore(a => a.CreatedBy);

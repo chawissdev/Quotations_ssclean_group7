@@ -65,7 +65,7 @@ namespace Application.Features.QORT01.Command
                     ProductType = "F",
                     ExfacPrice = x.StandardPrice,
                     LineStatus = "N",
-                    RevisionFlag = false,
+                    RevisionFlag = "N",
                     MainPack = "Y",
                 }).ToList();
 

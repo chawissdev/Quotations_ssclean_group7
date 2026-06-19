@@ -112,7 +112,6 @@ namespace Application.Features.QORT11.Command
                         ExwPrice = detail.ExwPrice,
                         MaxQty = detail.MaxQty,
                         MainPack = detail.MainPack,
-                        RevisionAction = "N"       // ตั้งต้นเป็น N (No Change) ตามเงื่อนไขการตรวจจับความเปลี่ยนแปลง
                     };
                     await _context.Set<QoProDetail>().AddAsync(newDetail, cancellationToken);
                 }
@@ -152,8 +151,7 @@ namespace Application.Features.QORT11.Command
                         ProArId = Guid.NewGuid(),
                         ProId = newProId,
                         ArCode = ar.ArCode,
-                        RevisionFlag = ar.RevisionFlag,
-                        RevisionAction = "N"
+                        RevisionFlag = "N",       // ตั้งต้นเป็น N (No Change) ตามเงื่อนไขการตรวจจับความเปลี่ยนแปลง
                     };
                     await _context.Set<QoProAr>().AddAsync(newAr, cancellationToken);
                 }

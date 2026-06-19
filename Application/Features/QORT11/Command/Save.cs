@@ -65,7 +65,6 @@ namespace Application.Features.QORT11.Command
             [JsonPropertyName("revisionFlag")]
             public string RevisionAction { get; set; } // N=keep, E=edit, D=delete, A=add
             public string? ArCode { get; set; }
-            public bool? RevisionFlag { get; set; }
         }
 
         public class Handler : IRequestHandler<Command, Guid>
@@ -102,7 +101,7 @@ namespace Application.Features.QORT11.Command
                         if (detail.RevisionAction == "D" && existingDetail != null)
                         {
                             // Mark for deletion
-                            existingDetail.RevisionAction = "D";
+                            master.Details.Remove(existingDetail);
                         }
                         else if (detail.RevisionAction == "E" && existingDetail != null)
                         {
@@ -119,7 +118,6 @@ namespace Application.Features.QORT11.Command
                             existingDetail.ExwPrice = detail.ExwPrice;
                             existingDetail.MaxQty = detail.MaxQty;
                             existingDetail.MainPack = detail.MainPack;
-                            existingDetail.RevisionAction = "E";
                         }
                         else if (detail.RevisionAction == "A")
                         {
@@ -140,7 +138,6 @@ namespace Application.Features.QORT11.Command
                                 ExwPrice = detail.ExwPrice,
                                 MaxQty = detail.MaxQty,
                                 MainPack = detail.MainPack,
-                                RevisionAction = "A"
                             };
                             master.Details.Add(newDetail);
                         }
@@ -203,14 +200,13 @@ namespace Application.Features.QORT11.Command
                         if (ar.RevisionAction == "D" && existingAr != null)
                         {
                             // Mark for deletion
-                            existingAr.RevisionAction = "D";
+                            existingAr.RevisionFlag = "D";
                         }
                         else if (ar.RevisionAction == "E" && existingAr != null)
                         {
                             // Update existing AR
                             existingAr.ArCode = ar.ArCode;
-                            existingAr.RevisionFlag = ar.RevisionFlag;
-                            existingAr.RevisionAction = "E";
+                            existingAr.RevisionFlag = "E";
                         }
                         else if (ar.RevisionAction == "A")
                         {
@@ -220,8 +216,7 @@ namespace Application.Features.QORT11.Command
                                 ProArId = Guid.NewGuid(),
                                 ProId = master.ProId,
                                 ArCode = ar.ArCode,
-                                RevisionFlag = ar.RevisionFlag,
-                                RevisionAction = "A"
+                                RevisionFlag = "A"
                             };
                             master.Ars.Add(newAr);
                         }

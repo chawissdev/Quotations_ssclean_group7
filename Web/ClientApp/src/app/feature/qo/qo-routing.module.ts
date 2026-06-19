@@ -11,7 +11,7 @@ import { qoArList, qoArDetail, qoArMaster } from './qort03/qort03.resolver';
 import { Qort10Component } from './qort10/qort10.component';
 import { Qort11DetailComponent } from './qort11/qort11-detail/qort11-detail.component';
 import { proMaster11 } from './qort11/qort11.resolver';
-
+import { Qort11Component } from './qort11/qort11.component';
 import { Qort05Component } from './qort05/qort05.component';
 import { Qort05DetailComponent } from './qort05/qort05-detail/qort05-detail.component';
 import { Qort06Component } from './qort06/qort06.component';
@@ -82,6 +82,12 @@ const routes: Routes = [
   },
 
   // QORT11 — บันทึกขอเปลี่ยนแปลงโปรโมชัน
+  {
+    path: 'qort11',
+    component: Qort11Component,
+    title: 'บันทึกขอเปลี่ยนแปลงโปรโมชัน',
+    data: { code: 'qort11' },
+  },
   {
     path: 'qort11/detail',
     component: Qort11DetailComponent,

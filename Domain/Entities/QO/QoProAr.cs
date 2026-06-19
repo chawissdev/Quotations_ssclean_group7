@@ -10,7 +10,6 @@ namespace Domain.Entities.QO
         public Guid ProArId { get; set; }                // pro_ar_id
         public Guid ProId { get; set; }                  // pro_id (FK → qo_pro_master)
         public string ArCode { get; set; }              // ar_code
-        public bool? RevisionFlag { get; set; }         // revision_flag
-        public string? RevisionAction { get; set; }     // revision_action
+        public string? RevisionFlag { get; set; }       // revision_flag — char(1): N=คงเดิม, E=ปรับราคา, D=ยกเลิก, A=เพิ่ม (ตามที่เลือกบนจอ)
     }
 }

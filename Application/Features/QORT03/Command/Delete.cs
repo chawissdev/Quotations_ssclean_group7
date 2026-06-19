@@ -29,16 +29,8 @@ namespace Application.Features.QORT03.Command
                 if (ar.ArStatus != "N" && ar.ArStatus != "R")
                     throw new Exception("ลบได้เฉพาะสถานะบันทึกหรือส่งกลับเท่านั้น");
 
-                // ลบข้อมูลตารางลูกที่ผูกด้วย ArMasterId ก่อน
-                _context.Set<QoArContact>().RemoveRange(
-                    _context.Set<QoArContact>().Where(x => x.ArMasterId == ar.ArMasterId));
-                _context.Set<QoArCurrency>().RemoveRange(
-                    _context.Set<QoArCurrency>().Where(x => x.ArMasterId == ar.ArMasterId));
-                _context.Set<QoArDelivery>().RemoveRange(
-                    _context.Set<QoArDelivery>().Where(x => x.ArMasterId == ar.ArMasterId));
-                _context.Set<QoArInvoiceAddr>().RemoveRange(
-                    _context.Set<QoArInvoiceAddr>().Where(x => x.ArMasterId == ar.ArMasterId));
-
+                // child records (qo_ar_contact, qo_ar_currency, qo_ar_delivery, qo_ar_invoice_addr, qo_price_ar)
+                // ถูกลบอัตโนมัติด้วย ON DELETE CASCADE ที่ DB แล้ว ไม่ต้องลบเองที่นี่
                 _context.Set<QoArMaster>().Remove(ar);
 
                 await _context.SaveChangesAsync(cancellationToken);
