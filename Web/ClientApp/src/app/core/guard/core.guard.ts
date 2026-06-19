@@ -72,7 +72,8 @@ export class GuardService {
             "qort07",
             "qort09",
             "qort10",
-            "qort11"
+            "qort11",
+            "qodt01"
           ].map(m => m.toUpperCase())
 
           DEMO.forEach(f => {

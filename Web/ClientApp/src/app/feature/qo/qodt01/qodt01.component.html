@@ -1,0 +1,89 @@
+<div class="grid">
+  <div class="col-12">
+    <div class="card">
+      <h5>ค้นหา Quote Domestic</h5>
+
+      <div class="grid p-fluid mb-2">
+        <div class="col-12 lg:col-3">
+          <p-autoComplete [(ngModel)]="soSubtypeObj" [suggestions]="soSubtypeSuggestions" (completeMethod)="searchSoSubtype($event)" [dropdown]="true" field="label" placeholder="Qo Sub Type"></p-autoComplete>
+        </div>
+        <div class="col-12 lg:col-3">
+          <p-autoComplete [(ngModel)]="paymentObj" [suggestions]="paymentSuggestions" (completeMethod)="searchPayment($event)" [dropdown]="true" field="label" placeholder="Payment Code"></p-autoComplete>
+        </div>
+        <div class="col-12 lg:col-3">
+          <p-autoComplete [(ngModel)]="filter.arCodeFrom" [suggestions]="arCodeSuggestions" (completeMethod)="searchArCode($event)" [dropdown]="true" [minLength]="1" [delay]="200" placeholder="From AR Code"></p-autoComplete>
+        </div>
+        <div class="col-12 lg:col-3">
+          <p-autoComplete [(ngModel)]="filter.arCodeTo" [suggestions]="arCodeSuggestions" (completeMethod)="searchArCode($event)" [dropdown]="true" [minLength]="1" [delay]="200" placeholder="To AR Code"></p-autoComplete>
+        </div>
+      </div>
+
+      <div class="grid p-fluid mb-2">
+        <div class="col-12 lg:col-3">
+          <p-autoComplete [(ngModel)]="filter.salesIdFrom" [suggestions]="salesSuggestions" (completeMethod)="searchSales($event)" [dropdown]="true" [minLength]="1" [delay]="200" placeholder="From Sales ID"></p-autoComplete>
+        </div>
+        <div class="col-12 lg:col-3">
+          <p-autoComplete [(ngModel)]="filter.salesIdTo" [suggestions]="salesSuggestions" (completeMethod)="searchSales($event)" [dropdown]="true" [minLength]="1" [delay]="200" placeholder="To Sales ID"></p-autoComplete>
+        </div>
+        <div class="col-12 lg:col-3">
+          <p-autoComplete [(ngModel)]="statusFromObj" [suggestions]="statusFromSuggestions" (completeMethod)="searchStatusFrom($event)" [dropdown]="true" field="label" placeholder="From Status"></p-autoComplete>
+        </div>
+        <div class="col-12 lg:col-3">
+          <p-autoComplete [(ngModel)]="statusToObj" [suggestions]="statusToSuggestions" (completeMethod)="searchStatusTo($event)" [dropdown]="true" field="label" placeholder="To Status"></p-autoComplete>
+        </div>
+      </div>
+
+      <div class="grid p-fluid mb-3">
+        <div class="col-12 lg:col-4">
+          <p-autoComplete [(ngModel)]="filter.quoteNumber" [suggestions]="arCodeSuggestions" (completeMethod)="searchArCode($event)" [dropdown]="true" [minLength]="1" [delay]="200" placeholder="Quote Number"></p-autoComplete>
+        </div>
+        <div class="col-12 lg:col-4 flex align-items-center gap-2">
+          <p-checkbox [(ngModel)]="filter.onlyRevision" [binary]="true" inputId="onlyRevision"></p-checkbox>
+          <label for="onlyRevision">Revision</label>
+        </div>
+      </div>
+
+      <div class="flex gap-2 mb-3">
+        <button icon="pi pi-search" label="ค้นหา" (click)="search()"></button>
+        <button icon="pi pi-times" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
+      </div>
+
+      <datatable [rows]="list">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Quote No</th>
+            <th>Customer</th>
+            <th>Qo Sub Type</th>
+            <th>Payment</th>
+            <th>Sales ID</th>
+            <th class="text-center">Status</th>
+            <th class="text-center">Country</th>
+            <th class="text-center">Revision</th>
+            <th class="text-center">New Revision</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td>
+              <a href="javascript:void(0)" (click)="openDetail(row)">{{ row.arCode }}</a>
+            </td>
+            <td>{{ row.arNameTha }}</td>
+            <td>{{ row.soSubtypeId }}</td>
+            <td>{{ row.paymentCode }}</td>
+            <td>{{ row.salesId }}</td>
+            <td class="text-center">{{ row.arStatusName }}</td>
+            <td class="text-center">{{ row.countryFlag }}</td>
+            <td class="text-center">
+              <i *ngIf="row.isRevision" class="pi pi-refresh text-blue-600"></i>
+            </td>
+            <td class="text-center">
+              <a href="javascript:void(0)" (click)="openNewRevision(row)" title="New Revision">
+                <i class="pi pi-plus-circle text-green-600" style="font-size: 1.25rem;"></i>
+              </a>
+            </td>
+          </tr>
+        </ng-template>
+      </datatable>
+    </div>
+  </div>
+</div>

@@ -25,5 +25,12 @@ namespace Persistense
         public DbSet<QoProDetail> qoProDetails { get; set; }
         public DbSet<QoProCond> qoProConds { get; set; }
         public DbSet<QoProAr> qoProArs { get; set; }
+
+        // QO Quotation (QODT01 detail) — ตาราง qo_master, qo_detail, qo_detail_desc, qo_detail_pro, qo_content
+        public DbSet<QoMaster> qoMasters { get; set; }
+        public DbSet<QoDetailItem> qoDetailItems { get; set; }
+        public DbSet<QoDetailDesc> qoDetailDescs { get; set; }
+        public DbSet<QoDetailPro> qoDetailPros { get; set; }
+        public DbSet<QoContent> qoContents { get; set; }
     }
 }

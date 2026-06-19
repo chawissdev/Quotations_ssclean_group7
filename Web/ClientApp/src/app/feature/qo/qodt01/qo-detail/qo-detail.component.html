@@ -1,0 +1,193 @@
+<div class="grid" *ngIf="detail">
+  <div class="col-12">
+    <div class="card p-fluid">
+      <!-- Header Section -->
+      <div class="flex justify-content-between align-items-center mb-3 card-header">
+        <div>
+          <h4 class="m-0 flex align-items-center gap-2">
+            <i class="pi pi-file-edit text-primary" style="font-size: 1.5rem;"></i>
+            ข้อมูลใบเสนอราคา (Revision)
+          </h4>
+          <small class="text-secondary">ลูกค้า: {{ detail.arCode }} - {{ detail.arNameTha }}</small>
+        </div>
+        <div class="flex gap-2">
+          <button pButton label="ย้อนกลับ" icon="pi pi-chevron-left" class="p-button-secondary action-button w-auto" (click)="back()"></button>
+          <button pButton label="บันทึก" icon="pi pi-save" class="p-button-success action-button w-auto" (click)="openSaveDialog()"></button>
+        </div>
+      </div>
+
+      <!-- General Info Grid -->
+      <div class="grid formgrid p-fluid">
+        <div class="col-12 md:col-3 field">
+          <label class="font-semibold">เลขที่ใบเสนอราคา (Quote No)</label>
+          <input pInputText type="text" [value]="detail.qoNo || 'Auto Generated'" [disabled]="true" class="p-inputtext-sm font-bold text-primary" />
+        </div>
+        <div class="col-12 md:col-2 field">
+          <label class="font-semibold">Revision No</label>
+          <div class="p-inputgroup">
+            <span class="p-inputgroup-addon"><i class="pi pi-refresh"></i></span>
+            <input pInputText type="text" [value]="detail.revNo" [disabled]="true" class="p-inputtext-sm font-bold text-center" />
+          </div>
+        </div>
+        <div class="col-12 md:col-2 field">
+          <label class="font-semibold">สถานะ (Status)</label>
+          <input pInputText type="text" [value]="detail.statusName || 'บันทึก'" [disabled]="true" class="p-inputtext-sm font-bold text-center text-success" />
+        </div>
+        <div class="col-12 md:col-3 field">
+          <label class="font-semibold">ผู้เตรียมงาน (Staff)</label>
+          <input pInputText type="text" [value]="detail.staffCode || ''" [disabled]="true" class="p-inputtext-sm" />
+        </div>
+        <div class="col-12 md:col-2 field">
+          <label class="font-semibold">เงื่อนไขการชำระเงิน</label>
+          <input pInputText type="text" [value]="detail.paymentCode || ''" [disabled]="true" class="p-inputtext-sm" />
+        </div>
+      </div>
+
+      <!-- Tabs Section -->
+      <p-tabView class="tabview-custom">
+        <!-- Tab 1: Promotions -->
+        <p-tabPanel header="ข้อมูลโปรโมชั่น" leftIcon="pi pi-tags">
+          <p-table [value]="detail.promotions" [responsiveLayout]="'scroll'" styleClass="p-datatable-striped p-datatable-gridlines p-datatable-sm">
+            <ng-template pTemplate="header">
+              <tr>
+                <th style="width: 3rem;" class="text-center">เลือก</th>
+                <th style="width: 15rem;">เลขที่โปรโมชั่น</th>
+                <th>ชื่อโปรโมชั่น (ไทย)</th>
+                <th style="width: 10rem;" class="text-center">วันเริ่มต้น</th>
+                <th style="width: 10rem;" class="text-center">วันสิ้นสุด</th>
+                <th style="width: 3rem;" class="text-center">Rev</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-pro>
+              <tr>
+                <td class="text-center">
+                  <p-checkbox [(ngModel)]="pro.selected" [binary]="true"></p-checkbox>
+                </td>
+                <td class="font-semibold">{{ pro.proNo }}</td>
+                <td>{{ pro.proDescTh }}</td>
+                <td class="text-center">{{ pro.startDate | date:'dd/MM/yyyy' }}</td>
+                <td class="text-center">{{ pro.endDate | date:'dd/MM/yyyy' }}</td>
+                <td class="text-center">
+                  <p-checkbox [(ngModel)]="pro.revisionFlag" [binary]="true" [disabled]="!pro.selected"></p-checkbox>
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="6" class="text-center p-4 text-secondary">ไม่พบรายการโปรโมชั่นสำหรับลูกค้ารายนี้</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </p-tabPanel>
+
+        <!-- Tab 2: Products/Services -->
+        <p-tabPanel header="ข้อมูลสินค้า/บริการ" leftIcon="pi pi-shopping-cart">
+          <p-table [value]="detail.items" [responsiveLayout]="'scroll'" styleClass="p-datatable-striped p-datatable-gridlines p-datatable-sm">
+            <ng-template pTemplate="header">
+              <tr>
+                <th style="width: 10rem;">รหัสสินค้า</th>
+                <th>ชื่อสินค้า/บริการ</th>
+                <th style="width: 10rem;" class="text-right">ราคาตั้ง (List Price)</th>
+                <th style="width: 10rem;" class="text-right">ราคาเสนอ (Offer Price)</th>
+                <th style="width: 8rem;" class="text-center">จำนวน</th>
+                <th>คำอธิบายเพิ่มเติม</th>
+                <th style="width: 3rem;" class="text-center">Rev</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-item>
+              <tr>
+                <td class="font-semibold">{{ item.itemCode }}</td>
+                <td>{{ item.itemName }}</td>
+                <td class="text-right font-semibold text-secondary">{{ item.uPriceList | number:'1.2-2' }}</td>
+                <td>
+                  <p-inputNumber [(ngModel)]="item.uPriceEx" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" (onBlur)="onPriceChange(item)" [inputStyleClass]="'text-right p-inputtext-sm font-bold'"></p-inputNumber>
+                </td>
+                <td>
+                  <p-inputNumber [(ngModel)]="item.qty" mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="2" [inputStyleClass]="'text-center p-inputtext-sm font-bold'"></p-inputNumber>
+                </td>
+                <td>
+                  <input pInputText type="text" [(ngModel)]="item.itemDesc" class="p-inputtext-sm" placeholder="ระบุคำอธิบาย..." />
+                </td>
+                <td class="text-center">
+                  <p-checkbox [(ngModel)]="item.revisionFlag" [binary]="true"></p-checkbox>
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="7" class="text-center p-4 text-secondary">ไม่พบรายการสินค้า/บริการในผังราคาของลูกค้ารายนี้</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </p-tabPanel>
+
+        <!-- Tab 3: Attachments -->
+        <p-tabPanel header="แนบเอกสาร" leftIcon="pi pi-paperclip">
+          <div class="flex justify-content-between align-items-center mb-3">
+            <span class="text-secondary">เอกสารแนบประกอบการเสนอราคา (ไฟล์ PDF, รูปภาพ หรือเอกสารทั่วไป)</span>
+            <div>
+              <input type="file" style="display:none" #fileInput (change)="onUpload($event)">
+              <button pButton label="อัปโหลดเอกสาร" icon="pi pi-upload" class="p-button-primary action-button w-auto" (click)="fileInput.click()"></button>
+            </div>
+          </div>
+
+          <p-table [value]="detail.contents" [responsiveLayout]="'scroll'" styleClass="p-datatable-striped p-datatable-gridlines p-datatable-sm">
+            <ng-template pTemplate="header">
+              <tr>
+                <th style="width: 5rem;" class="text-center">ลำดับ</th>
+                <th>ชื่อไฟล์</th>
+                <th>คำอธิบายรายละเอียดไฟล์</th>
+                <th style="width: 3rem;" class="text-center">Rev</th>
+                <th style="width: 5rem;" class="text-center">จัดการ</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-row let-i="rowIndex">
+              <tr>
+                <td class="text-center font-bold">{{ row.seq }}</td>
+                <td>
+                  <a *ngIf="row.filePath" [href]="row.filePath" target="_blank" class="font-semibold text-primary flex align-items-center gap-1">
+                    <i class="pi pi-external-link"></i>
+                    {{ row.fileName }}
+                  </a>
+                  <span *ngIf="!row.filePath" class="font-semibold text-secondary">{{ row.fileName }}</span>
+                </td>
+                <td>
+                  <input pInputText type="text" [(ngModel)]="row.contentDesc" class="p-inputtext-sm" placeholder="กรอกคำอธิบายไฟล์แนบ..." />
+                </td>
+                <td class="text-center">
+                  <p-checkbox [(ngModel)]="row.revisionFlag" [binary]="true"></p-checkbox>
+                </td>
+                <td class="text-center">
+                  <button pButton icon="pi pi-trash" class="p-button-danger p-button-text p-button-sm m-0 p-1" (click)="deleteContent(i)"></button>
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="5" class="text-center p-4 text-secondary">ยังไม่มีเอกสารแนบสำหรับใบเสนอราคานี้</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </p-tabPanel>
+      </p-tabView>
+
+      <!-- Save Revision Remark Dialog -->
+      <p-dialog header="หมายเหตุการเปลี่ยน Revision" [(visible)]="showRemarkDialog" [modal]="true" [style]="{ width: '450px' }" [draggable]="false" [resizable]="false">
+        <div class="grid p-fluid">
+          <div class="col-12 field">
+            <label for="remark" class="font-semibold mb-2">กรุณาระบุหมายเหตุการแก้ไข / เปลี่ยนแปลง Revision</label>
+            <textarea id="remark" pInputTextarea rows="4" [(ngModel)]="revisionRemark" placeholder="ตัวอย่าง: แก้ไขราคาเสนอขายพิเศษตามข้อตกลงร่วมกัน..." class="font-semibold"></textarea>
+          </div>
+        </div>
+        <ng-template pTemplate="footer">
+          <button pButton label="ยกเลิก" icon="pi pi-times" class="p-button-text" (click)="showRemarkDialog = false"></button>
+          <button pButton label="ยืนยันการบันทึก" icon="pi pi-check" class="p-button-success action-button" [disabled]="!revisionRemark.trim()" (click)="save()"></button>
+        </ng-template>
+      </p-dialog>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="loading" class="flex justify-content-center align-items-center position-fixed top-0 left-0 w-full h-full" style="background: rgba(0,0,0,0.15); z-index: 99999;">
+  <p-progressSpinner></p-progressSpinner>
+</div>
