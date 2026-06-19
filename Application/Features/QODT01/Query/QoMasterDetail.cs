@@ -137,7 +137,7 @@ namespace Application.Features.QODT01.Query
                             ItemCode = g?.ItemCode,
                             ItemName = g?.ItemName ?? g?.ItemCode,
                             ProductType = pd.ProductType,
-                            UnitId = (int)pd.UnitId,
+                            UnitId = (int)(pd.UnitId ?? 0),
                             UPriceList = pd.ExfacPrice ?? 0, // list price
                             UPriceEx = savedItem != null ? savedItem.UPriceEx : (pd.ExfacPrice ?? 0), // default to list price
                             Qty = savedItem != null ? savedItem.Qty : 0,

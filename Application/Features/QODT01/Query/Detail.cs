@@ -110,11 +110,11 @@ namespace Application.Features.QODT01.Query
                     throw new Exception("ไม่พบข้อมูล Quote");
 
                 detail.Contacts = await _context.Set<QoArContact>()
-                    .Where(x => x.OuCode == "1001" && x.ArMasterId == request.ArMasterId)
+                    .Where(x => x.OuCode == "1001" && x.ArCode == detail.ArCode)
                     .Select(c => new QoQodt01ContactDTO
                     {
                         ArContactId = c.ArContactId,
-                        ArMasterId = c.ArMasterId,
+                        ArMasterId = detail.ArMasterId,
                         OuCode = c.OuCode,
                         ArCode = c.ArCode,
                         ContactSeq = c.ContactSeq,
@@ -129,11 +129,11 @@ namespace Application.Features.QODT01.Query
                     .ToListAsync(cancellationToken);
 
                 detail.Deliveries = await _context.Set<QoArDelivery>()
-                    .Where(x => x.OuCode == "1001" && x.ArMasterId == request.ArMasterId)
+                    .Where(x => x.OuCode == "1001" && x.ArCode == detail.ArCode)
                     .Select(d => new QoQodt01DeliveryDTO
                     {
                         ArDeliveryId = d.ArDeliveryId,
-                        ArMasterId = d.ArMasterId,
+                        ArMasterId = detail.ArMasterId,
                         OuCode = d.OuCode,
                         ArCode = d.ArCode,
                         DeliverySeq = d.DeliverySeq,
@@ -159,11 +159,11 @@ namespace Application.Features.QODT01.Query
                     .ToListAsync(cancellationToken);
 
                 detail.InvoiceAddr = await _context.Set<QoArInvoiceAddr>()
-                    .Where(x => x.OuCode == "1001" && x.ArMasterId == request.ArMasterId)
+                    .Where(x => x.OuCode == "1001" && x.ArCode == detail.ArCode)
                     .Select(i => new QoQodt01InvoiceAddrDTO
                     {
                         ArInvoiceAddrId = i.ArInvoiceAddrId,
-                        ArMasterId = i.ArMasterId,
+                        ArMasterId = detail.ArMasterId,
                         OuCode = i.OuCode,
                         ArCode = i.ArCode,
                         AddrSeq = i.AddrSeq,
@@ -186,11 +186,11 @@ namespace Application.Features.QODT01.Query
                     .FirstOrDefaultAsync(cancellationToken);
 
                 detail.Currencies = await _context.Set<QoArCurrency>()
-                    .Where(x => x.OuCode == "1001" && x.ArMasterId == request.ArMasterId)
+                    .Where(x => x.OuCode == "1001" && x.ArCode == detail.ArCode)
                     .Select(c => new QoQodt01CurrencyDTO
                     {
                         ArCurrencyId = c.ArCurrencyId,
-                        ArMasterId = c.ArMasterId,
+                        ArMasterId = detail.ArMasterId,
                         OuCode = c.OuCode,
                         Seq = c.Seq,
                         ArCode = c.ArCode,
