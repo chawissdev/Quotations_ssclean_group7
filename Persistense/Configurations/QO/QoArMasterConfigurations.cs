@@ -29,6 +29,7 @@ namespace Persistense.Configurations.QO
             builder.Property(a => a.ReceiveTypeCode).HasColumnName("receive_type_code");
             builder.Property(a => a.Effective).HasColumnName("effective");
             builder.Property(a => a.RefDoctype).HasColumnName("ref_doctype");
+            builder.Property(a => a.PersonalType).HasColumnName("personal_type");
             builder.Property(a => a.TaxId).HasColumnName("tax_id");
             builder.Property(a => a.IdCard).HasColumnName("id_card");
             builder.Property(a => a.RegisterLimit).HasColumnName("register_limit");

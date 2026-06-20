@@ -49,6 +49,7 @@ namespace Application.Features.QORT04.Query
                                 ArNameTha = ar.ArNameTha,
                                 ArNameEng = ar.ArNameEng,
                                 RefDoctype = ar.RefDoctype,
+                                PersonalType = ar.PersonalType,
                                 TaxId = ar.TaxId,
                                 IdCard = ar.IdCard,
                                 PhoneNo = ar.PhoneNo,
@@ -77,7 +78,8 @@ namespace Application.Features.QORT04.Query
                 if (request.Active.HasValue)
                     query = query.Where(x => x.Active == request.Active);
 
-                var result = query.OrderBy(x => x.ArNameTha).ToList();
+                // เรียงตามรหัสลูกค้า (ar_code) น้อยไปมาก — pattern เดียวกับ QORT05 ที่เรียงด้วย pl_code
+                var result = query.OrderBy(x => x.ArCode).ToList();
 
                 // เติมชื่อพนักงานขาย (SalesName) — join ตาราง tm.employee ด้วย SalesId = employee_code
                 var salesIds = result.Where(x => !string.IsNullOrWhiteSpace(x.SalesId))

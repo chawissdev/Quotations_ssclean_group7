@@ -63,8 +63,10 @@ namespace Application.Features.QORT04.Command
                     .FirstOrDefaultAsync(x => x.ArMasterId == request.ArMasterId, cancellationToken)
                     ?? throw new Exception("ไม่พบข้อมูลลูกค้า");
 
-                if (ar.ArStatus != "W" && ar.ArStatus != "S")
-                    throw new Exception("สถานะปัจจุบันไม่สามารถส่งกลับได้");
+                // QORT04 = หน้าอนุมัติ ผู้อนุมัติทำงานกับสถานะ W (รออนุมัติ) เท่านั้น
+                // การส่งกลับจากสถานะ S (รอตรวจสอบ) เป็นหน้าที่ของผู้ตรวจสอบในหน้า QORT03
+                if (ar.ArStatus != "W")
+                    throw new Exception("สถานะปัจจุบันไม่สามารถส่งกลับได้ (ต้องอยู่ในสถานะรออนุมัติ)");
 
                 ar.ArStatus = "R";
                 ar.SalesRejectBy = "current_user";

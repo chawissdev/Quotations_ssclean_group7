@@ -23,6 +23,7 @@ export interface QoArListDTO {
   active?: boolean;
   soMaintypeName?: string;
   refDoctype?: string;
+  personalType?: string;
   taxId?: string;
   idCard?: string;
   phoneNo?: string;

@@ -20,6 +20,7 @@ namespace Domain.Entities.QO
         public string? ReceiveTypeCode { get; set; }
         public DateTime? Effective { get; set; }
         public string? RefDoctype { get; set; }
+        public string? PersonalType { get; set; }
         public string? TaxId { get; set; }
         public string? IdCard { get; set; }
         public decimal? RegisterLimit { get; set; }

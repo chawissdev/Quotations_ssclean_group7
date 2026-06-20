@@ -10,6 +10,7 @@ namespace Application.Features.QORT03.DTO
         public string? ArNameTha { get; set; }
         public string? ArNameEng { get; set; }
         public string? RefDoctype { get; set; }
+        public string? PersonalType { get; set; }
         public string? TaxId { get; set; }
         public string? IdCard { get; set; }
         public string? PhoneNo { get; set; }
