@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ModalService } from '@app/shared/components/modal/modal.service';
 import { NotifyService } from '@app/core/services/notify.service';
-import { QoPriceListDTO } from '@app/models/qo/qo-price.model';
+import { QoPriceListDTO, priceStatusLabelKey, priceStatusSeverity, PTagSeverity } from '@app/models/qo/qo-price.model';
 import { Qort07Service, Qort07ListQuery } from './qort07.service';
 import { filter, switchMap } from 'rxjs';
 
@@ -12,7 +12,12 @@ import { filter, switchMap } from 'rxjs';
 })
 export class Qort07Component implements OnInit {
   priceList: QoPriceListDTO[] = [];
-  filterQuery: Qort07ListQuery = {};
+  // default ดึงเฉพาะ Revision ล่าสุด (เหมือน QORT05) — สร้าง revision ใหม่ทำได้แค่ rev ล่าสุดอยู่แล้ว
+  filterQuery: Qort07ListQuery = { onlyMaxRev: true };
+
+  // p-tag สถานะ — translate key จาก su.program_label (QORT07 ใช้ key ของ QORT05)
+  statusKey = (status?: string): string => priceStatusLabelKey(status, 'QORT07');
+  statusSeverity = (status?: string): PTagSeverity => priceStatusSeverity(status);
 
   plTypeOptions = [
     { value: 'S', text: 'Standard Price' },
@@ -43,7 +48,7 @@ export class Qort07Component implements OnInit {
   }
 
   clearFilter(): void {
-    this.filterQuery = {};
+    this.filterQuery = { onlyMaxRev: true };
     this.search();
   }
 

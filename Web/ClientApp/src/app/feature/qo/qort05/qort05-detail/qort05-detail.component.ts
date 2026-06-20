@@ -6,7 +6,10 @@ import {
   QoPriceDetailHeaderDTO,
   QoPriceItemDTO,
   QoPriceArDTO,
-  QoPriceMasterData
+  QoPriceMasterData,
+  priceStatusLabelKey,
+  priceStatusSeverity,
+  PTagSeverity
 } from '@app/models/qo/qo-price.model';
 import { Qort05Service } from '../qort05.service';
 import { filter, Subject, switchMap, of } from 'rxjs';
@@ -32,15 +35,42 @@ export class Qort05DetailComponent implements OnInit {
   private productChange$ = new Subject<{ itemId?: number; productType?: string }>();
 
   get isNew(): boolean { return !this.detail.plId; }
+  get isExisting(): boolean { return !!this.detail.plId; }
+  // แก้ไข field ได้เมื่อ: เอกสารใหม่ หรือ สถานะ N(บันทึก)/R(ส่งกลับ) — ตาม requirement QORT05 (Process)
   get isEditable(): boolean {
     return !this.detail.status || this.detail.status === 'N' || this.detail.status === 'R';
   }
+  // ปุ่ม action (pattern เดียวกับ QORT03/04): ยืนยัน/ยกเลิก ทำได้เฉพาะเอกสารที่บันทึกแล้วและยังแก้ไขได้
+  get canSubmit(): boolean { return this.isExisting && this.isEditable; }
+  get canCancel(): boolean { return this.isExisting && this.isEditable; }
   get isSpecific(): boolean { return this.detail.plType === 'N'; }
   get visibleItems(): QoPriceItemDTO[] {
     return this.detail.items.filter(i => i.rowState !== 3);
   }
   get visibleCustomers(): QoPriceArDTO[] {
     return this.detail.customers.filter(c => c.rowState !== 3);
+  }
+  // ลูกค้าที่ยังเลือกได้ใน dropdown = ตัด ar_code ที่ถูกเพิ่มไว้แล้ว (rowState !== 3) ออก
+  // ลูกค้าที่กดลบ (rowState === 3) จะกลับมาเลือกได้อีก
+  get availableCustomers(): { value: string; text: string }[] {
+    const usedArCodes = new Set(
+      this.detail.customers.filter(c => c.rowState !== 3).map(c => c.arCode)
+    );
+    return (this.master?.ddlCustomer ?? []).filter(c => !usedArCodes.has(c.value));
+  }
+
+  // p-tag สถานะ — translate key จาก su.program_label (หน้า detail ใช้ร่วม QORT05/06/07 → ใช้ key QORT05)
+  get statusKey(): string { return priceStatusLabelKey(this.detail.status, 'QORT05'); }
+  get statusSeverity(): PTagSeverity { return priceStatusSeverity(this.detail.status); }
+  // p-tag สถานะรายบรรทัด (line_status ของ qo_price_detail) — ใช้ชุดสถานะเดียวกับ master
+  statusKeyFor = (status?: string): string => priceStatusLabelKey(status, 'QORT05');
+  statusSeverityFor = (status?: string): PTagSeverity => priceStatusSeverity(status);
+
+  // p-calendar ต้องการ Date object — แปลงจาก ISO string ที่ backend ส่งมา
+  // ต้องเรียกทุกครั้งที่ this.detail ถูกแทนที่ด้วยข้อมูลใหม่จาก backend (ทั้งตอนโหลดและตอน save แล้ว reload)
+  private coerceDates(): void {
+    if (this.detail.startDate) this.detail.startDate = new Date(this.detail.startDate) as any;
+    if (this.detail.endDate) this.detail.endDate = new Date(this.detail.endDate) as any;
   }
 
   constructor(
@@ -54,9 +84,7 @@ export class Qort05DetailComponent implements OnInit {
   ngOnInit(): void {
     this.activatedRoute.data.subscribe(({ priceDetail, master }) => {
       this.detail = priceDetail ?? { plId: '', items: [], customers: [] };
-      // แปลง string จาก JSON เป็น Date object ให้ p-calendar แสดงค่าได้
-      if (this.detail.startDate) this.detail.startDate = new Date(this.detail.startDate) as any;
-      if (this.detail.endDate) this.detail.endDate = new Date(this.detail.endDate) as any;
+      this.coerceDates();
       this.master = master;
     });
     this.sv.products().subscribe(p => this.products = p);
@@ -110,7 +138,11 @@ export class Qort05DetailComponent implements OnInit {
     }).subscribe({
       next: (plId) => {
         this.ms.success('บันทึกเรียบร้อย');
-        this.sv.detail(plId).subscribe(d => this.detail = d);
+        // reload detail จาก backend แล้วแปลงวันที่ให้ p-calendar แสดงได้ (ไม่งั้น startDate/endDate ที่กรอกจะหาย)
+        this.sv.detail(plId).subscribe(d => {
+          this.detail = d;
+          this.coerceDates();
+        });
       },
       error: (err) => {
         const msg: string = err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด';
@@ -220,6 +252,11 @@ export class Qort05DetailComponent implements OnInit {
 
   addCustomer(): void {
     if (!this.newArCode.trim()) { this.ms.warning('กรุณาเลือกลูกค้า'); return; }
+
+    // กันเพิ่มลูกค้าคนเดิมซ้ำ — เทียบเฉพาะแถวที่ยังไม่ถูกลบ (rowState !== 3)
+    const dup = this.detail.customers.some(c => c.rowState !== 3 && c.arCode === this.newArCode);
+    if (dup) { this.ms.warning('ลูกค้ารายนี้ถูกเพิ่มไว้แล้ว'); return; }
+
     const found = this.master?.ddlCustomer?.find(c => c.value === this.newArCode);
     this.detail.customers.push({
       plArId: '',
@@ -247,7 +284,10 @@ export class Qort05DetailComponent implements OnInit {
 
   private reload(): void {
     if (this.detail.plId) {
-      this.sv.detail(this.detail.plId).subscribe(d => this.detail = d);
+      this.sv.detail(this.detail.plId).subscribe(d => {
+        this.detail = d;
+        this.coerceDates();
+      });
     }
   }
 }

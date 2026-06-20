@@ -15,6 +15,7 @@ namespace Application.Features.QORT07.Query
         public class Query : IRequest<List<QoPriceListDTO>>
         {
             public string? SearchText { get; set; }
+            public string? Status { get; set; }        // N/W/A/C/R/null=ทั้งหมด
             public string? PlType { get; set; }
             public DateTimeOffset? StartDate { get; set; }
             public string? CurrCode { get; set; }
@@ -71,6 +72,13 @@ namespace Application.Features.QORT07.Query
                         (x.PlNameTha != null && x.PlNameTha.Contains(request.SearchText)) ||
                         (x.PlNameEng != null && x.PlNameEng.Contains(request.SearchText)));
 
+                if (!string.IsNullOrWhiteSpace(request.Status))
+                    query = query.Where(x => x.Status == request.Status);
+                else
+                    // default ซ่อนแฟ้มราคาที่ยกเลิกแล้ว (C) — หน้านี้ไว้สร้าง revision แฟ้มที่ Cancelled ทำอะไรต่อไม่ได้
+                    // ผู้ใช้ที่อยากดูเฉพาะ Cancelled ยังเลือก dropdown สถานะ = ยกเลิก เองได้
+                    query = query.Where(x => x.Status != "C");
+
                 if (!string.IsNullOrWhiteSpace(request.PlType))
                     query = query.Where(x => x.PlType == request.PlType);
 
@@ -86,8 +94,16 @@ namespace Application.Features.QORT07.Query
                 if (request.RevNo.HasValue)
                     query = query.Where(x => x.RevNo == request.RevNo.Value);
 
+                // ดึงเฉพาะ Revision ล่าสุด = rev_no สูงสุดต่อ pl_code (pattern เดียวกับ QORT05)
+                // ใช้ max(rev_no) แทน is_max_rev flag เพราะระหว่างที่ revision ใหม่ยังไม่อนุมัติ อาจไม่มีแถวไหน is_max_rev=true เลย
+                // query ถูก project เป็น QoPriceListDTO แล้ว (ไม่มี OuCode) — ou_code ของหน้านี้ fix = "1001"
                 if (request.OnlyMaxRev == true)
-                    query = query.Where(x => x.IsMaxRev);
+                {
+                    query = query.Where(x =>
+                        x.RevNo == _context.Set<QoPriceMaster>()
+                            .Where(m => m.OuCode == "1001" && m.PlCode == x.PlCode)
+                            .Max(m => m.RevNo));
+                }
 
                 if (request.StartDate.HasValue)
                     query = query.Where(x => x.StartDate >= request.StartDate.Value);

@@ -4,11 +4,14 @@ import { Observable } from 'rxjs';
 import { QoPriceListDTO } from '@app/models/qo/qo-price.model';
 
 export interface Qort07ListQuery {
-  keywords?: string;
+  // ชื่อฟิลด์ต้องตรงกับ QORT07.Query.List.Query ฝั่ง backend
+  searchText?: string;
   plType?: string;
   plCode?: string;
-  status?: string;
+  status?: string;       // N/W/A/C/R
   currCode?: string;
+  vatType?: string;
+  onlyMaxRev?: boolean;  // ดึงเฉพาะ Revision ล่าสุด
 }
 
 @Injectable({ providedIn: 'root' })

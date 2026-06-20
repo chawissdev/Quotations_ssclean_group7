@@ -165,6 +165,12 @@ namespace Application.Features.QORT05.Command
             {
                 if (master.StartDate == null || master.EndDate == null) return;
 
+                // requirement QORT05 (ส่วน "การเช็คเวลา overlapping"):
+                //   1) standard price (S) -> เช็ค overlap ตามวันที่/เวลา/สินค้า แล้วแจ้งเตือนให้ผู้ใช้ยืนยัน (confirm แล้วบันทึกต่อได้)
+                //   2) specific price (N) -> เช็คยากมาก ปล่อยให้ชั้น transaction เช็คต่ออีกชั้น (ข้ามการเช็คตรงนี้)
+                // ถ้า user กด confirm แล้ว (forceOverlap=true) ไม่ต้องเช็คซ้ำ
+                if (master.PlType != "S" || forceOverlap) return;
+
                 foreach (var item in items.Where(i => i.RowState != PriceRowState.Delete))
                 {
                     // Find overlapping price lists for the same item
@@ -182,16 +188,8 @@ namespace Application.Features.QORT05.Command
                     ).FirstOrDefaultAsync(token);
 
                     if (overlap != null)
-                    {
-                        if (master.PlType == "S")
-                            throw new Exception(
-                                $"วันที่เริ่มต้น - สิ้นสุดซ้ำซ้อนกับแฟ้มราคา {overlap.PlCode}:{overlap.RevNo} ต้องการดำเนินการต่อหรือไม่?");
-
-                        // Specific price — only warn if not forced
-                        if (!forceOverlap)
-                            throw new Exception(
-                                $"CONFIRM:วันที่เริ่มต้น - สิ้นสุดซ้ำซ้อนกับแฟ้มราคา {overlap.PlCode}:{overlap.RevNo} ต้องการดำเนินการต่อหรือไม่?");
-                    }
+                        throw new Exception(
+                            $"CONFIRM:วันที่เริ่มต้น - สิ้นสุดซ้ำซ้อนกับแฟ้มราคา {overlap.PlCode}:{overlap.RevNo} ต้องการดำเนินการต่อหรือไม่?");
                 }
             }
 
@@ -246,10 +244,21 @@ namespace Application.Features.QORT05.Command
                 // ไม่ snapshot ค่าตอนเพิ่มแถว เพราะผู้ใช้อาจเปลี่ยนโหมดหลังเพิ่มแถวไปแล้ว
                 var custCond = masterCustomerCond ?? "1";
 
+                // ลูกค้าที่มีอยู่แล้วใน DB ของแฟ้มราคานี้ (กันเพิ่มซ้ำกรณียิง API ตรง/บันทึกซ้ำ)
+                var existingArCodes = await _context.Set<QoPriceAr>()
+                    .Where(x => x.PlId == plId)
+                    .Select(x => x.ArCode)
+                    .ToListAsync(token);
+                var seenArCodes = new HashSet<string?>(existingArCodes);
+
                 foreach (var c in customers)
                 {
                     if (c.RowState == PriceRowState.Add)
                     {
+                        // ข้ามถ้า ar_code นี้ถูกเพิ่ม/มีอยู่แล้ว — ป้องกัน qo_price_ar ซ้ำลูกค้าคนเดิม
+                        if (!seenArCodes.Add(c.ArCode))
+                            continue;
+
                         await _context.Set<QoPriceAr>().AddAsync(new QoPriceAr
                         {
                             PlId = plId,

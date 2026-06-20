@@ -10,16 +10,17 @@ import {
 } from '@app/models/qo/qo-price.model';
 
 export interface Qort05ListQuery {
-  keywords?: string;
+  // ชื่อฟิลด์ต้องตรงกับ QORT05.Query.List.Query ฝั่ง backend (deserialize แบบ case-insensitive)
+  searchText?: string;   // รหัส/ชื่อแฟ้มราคา/สกุลเงิน
   plType?: string;
   plCode?: string;
-  status?: string;
+  status?: string;       // N/W/A/C/R
   currCode?: string;
+  vatType?: string;
   arCode?: string;
-  startDateFrom?: string;
-  startDateTo?: string;
-  endDateFrom?: string;
-  endDateTo?: string;
+  startDate?: string;
+  revNo?: number;
+  onlyMaxRev?: boolean;
 }
 
 export interface Qort05SaveCommand {

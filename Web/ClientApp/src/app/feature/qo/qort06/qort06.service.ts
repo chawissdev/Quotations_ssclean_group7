@@ -4,11 +4,13 @@ import { Observable } from 'rxjs';
 import { QoPriceListDTO } from '@app/models/qo/qo-price.model';
 
 export interface Qort06ListQuery {
-  keywords?: string;
+  // ชื่อฟิลด์ต้องตรงกับ QORT06.Query.List.Query ฝั่ง backend
+  searchText?: string;
   plType?: string;
   plCode?: string;
-  status?: string;
-  currCode?: string;
+  status?: string;       // W/A/C (default W)
+  vatType?: string;
+  currCode?: string;     // backend QORT06 ยังไม่รองรับ filter สกุลเงิน — ส่งไปก็ถูก ignore (ไม่ error)
 }
 
 @Injectable({ providedIn: 'root' })

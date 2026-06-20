@@ -15,6 +15,7 @@ namespace Application.Features.QORT06.Query
         public class Query : IRequest<List<QoPriceListDTO>>
         {
             public string? Status { get; set; }        // W/A/C, default=W
+            public string? SearchText { get; set; }     // รหัส/ชื่อแฟ้มราคา
             public string? PlType { get; set; }
             public DateTimeOffset? StartDateFrom { get; set; }
             public DateTimeOffset? StartDateTo { get; set; }
@@ -61,6 +62,12 @@ namespace Application.Features.QORT06.Query
                                 IsMaxRev = m.IsMaxRev,
                                 CanNewRevision = m.Status == "A" && m.IsMaxRev,
                             };
+
+                if (!string.IsNullOrWhiteSpace(request.SearchText))
+                    query = query.Where(x =>
+                        x.PlCode.Contains(request.SearchText) ||
+                        (x.PlNameTha != null && x.PlNameTha.Contains(request.SearchText)) ||
+                        (x.PlNameEng != null && x.PlNameEng.Contains(request.SearchText)));
 
                 if (!string.IsNullOrWhiteSpace(request.PlType))
                     query = query.Where(x => x.PlType == request.PlType);

@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ModalService } from '@app/shared/components/modal/modal.service';
 import { NotifyService } from '@app/core/services/notify.service';
-import { QoPriceListDTO } from '@app/models/qo/qo-price.model';
+import { QoPriceListDTO, priceStatusLabelKey, priceStatusSeverity, PTagSeverity } from '@app/models/qo/qo-price.model';
 import { Qort06Service, Qort06ListQuery } from './qort06.service';
 import { filter, switchMap } from 'rxjs';
 
@@ -14,6 +14,22 @@ export class Qort06Component implements OnInit {
   priceList: QoPriceListDTO[] = [];
   selectedRows: QoPriceListDTO[] = [];
   filterQuery: Qort06ListQuery = { status: 'W' };
+
+  // p-tag สถานะ — translate key จาก su.program_label
+  statusKey = (status?: string): string => priceStatusLabelKey(status, 'QORT06');
+  statusSeverity = (status?: string): PTagSeverity => priceStatusSeverity(status);
+
+  // สถานะที่ "ค้นหาไปแล้วจริง" (ใช้คุมการแสดงปุ่ม) — แยกจาก filterQuery.status ที่ผู้ใช้อาจเปลี่ยน dropdown ก่อนกดค้นหา
+  // ตาม requirement QORT06: W -> ปุ่มอนุมัติ/ส่งกลับ, A -> ปุ่มเพิกถอนการอนุมัติและส่งกลับ, C -> ไม่มีปุ่ม
+  currentStatus: string = 'W';
+  get canApprove(): boolean { return this.currentStatus === 'W'; }
+  get canReject(): boolean { return this.currentStatus === 'W'; }
+  get canRevokeApprove(): boolean { return this.currentStatus === 'A'; }
+  get canCancel(): boolean { return this.currentStatus === 'W' || this.currentStatus === 'A'; }
+  get hasAnyAction(): boolean {
+    return this.priceList.length > 0 &&
+      (this.canApprove || this.canReject || this.canRevokeApprove || this.canCancel);
+  }
 
   plTypeOptions = [
     { value: 'S', text: 'Standard Price' },
@@ -39,6 +55,8 @@ export class Qort06Component implements OnInit {
   }
 
   search(): void {
+    // backend default = 'W' เมื่อไม่ระบุ — ฝั่ง UI ต้อง sync ให้ตรงเพื่อคุมปุ่มให้ถูก
+    this.currentStatus = this.filterQuery.status || 'W';
     this.sv.list(this.filterQuery).subscribe(list => {
       this.priceList = list;
       this.selectedRows = [];

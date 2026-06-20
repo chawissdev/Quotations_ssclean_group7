@@ -4,7 +4,7 @@ import { QoPriceListDTO, QoPriceDetailHeaderDTO, QoPriceMasterData } from '@app/
 import { Qort05Service } from './qort05.service';
 
 export const qoPriceList: ResolveFn<QoPriceListDTO[]> =
-  () => inject(Qort05Service).list();
+  () => inject(Qort05Service).list({ onlyMaxRev: true });  // โหลดครั้งแรก: เฉพาะ Revision ล่าสุด
 
 export const qoPriceDetail: ResolveFn<QoPriceDetailHeaderDTO> =
   (route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => {

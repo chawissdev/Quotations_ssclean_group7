@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { QoPriceListDTO } from '@app/models/qo/qo-price.model';
+import { QoPriceListDTO, priceStatusLabelKey, priceStatusSeverity, PTagSeverity } from '@app/models/qo/qo-price.model';
 import { Qort05Service, Qort05ListQuery } from './qort05.service';
 
 @Component({
@@ -9,7 +9,12 @@ import { Qort05Service, Qort05ListQuery } from './qort05.service';
 })
 export class Qort05Component implements OnInit {
   priceList: QoPriceListDTO[] = [];
-  filter: Qort05ListQuery = {};
+  // default ดึงเฉพาะ Revision ล่าสุด (is_max_rev) ตาม requirement QORT05 — ผู้ใช้ปลด checkbox เพื่อดูทุก revision ได้
+  filter: Qort05ListQuery = { onlyMaxRev: true };
+
+  // p-tag สถานะ — ใช้ translate key จาก su.program_label (เหมือน QORT03)
+  statusKey = (status?: string): string => priceStatusLabelKey(status, 'QORT05');
+  statusSeverity = (status?: string): PTagSeverity => priceStatusSeverity(status);
 
   plTypeOptions = [
     { value: 'S', text: 'Standard Price' },
@@ -39,7 +44,7 @@ export class Qort05Component implements OnInit {
   }
 
   clearFilter(): void {
-    this.filter = {};
+    this.filter = { onlyMaxRev: true };
     this.search();
   }
 

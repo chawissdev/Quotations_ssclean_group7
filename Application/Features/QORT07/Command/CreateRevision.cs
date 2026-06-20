@@ -41,12 +41,18 @@ namespace Application.Features.QORT07.Command
                     .FirstOrDefaultAsync(x => x.PlId == request.SourcePlId, cancellationToken)
                     ?? throw new Exception("ไม่พบข้อมูลแฟ้มราคาต้นฉบับ");
 
+                // CanNewRevision (requirement QORT07): สร้าง revision ใหม่ได้เฉพาะ status='A' && is_max_rev && end_date > now
+                // ต้อง validate ที่ backend ด้วย ไม่พึ่งแค่การซ่อนปุ่มฝั่ง UI (Architecture Guideline 4.4)
                 if (source.Status != "A")
                     throw new Exception("แฟ้มราคาต้นฉบับต้องมีสถานะอนุมัติเท่านั้น");
 
                 // Concurrency check: is_max_rev must still be true
                 if (!source.IsMaxRev)
                     throw new Exception("มีผู้บันทึกการเปลี่ยนแปลงแฟ้มราคานี้ไปก่อนแล้ว");
+
+                // ราคาต้องยังมีผลอยู่ (ยังไม่หมดอายุ) ถึงจะสร้าง revision ใหม่ได้
+                if (source.EndDate.HasValue && source.EndDate.Value <= DateTimeOffset.Now)
+                    throw new Exception("แฟ้มราคานี้สิ้นสุดการใช้งานแล้ว ไม่สามารถสร้าง Revision ใหม่ได้");
 
                 // Validate end_date
                 if (request.EndDate.HasValue && request.EndDate.Value < DateTimeOffset.Now)
@@ -163,8 +169,14 @@ namespace Application.Features.QORT07.Command
             private async Task CreateCustomersAsync(QoPriceMaster newMaster, List<QoPriceArDTO> customers,
                 CancellationToken token)
             {
+                // กันลูกค้าซ้ำใน revision ใหม่ (กรณี frontend ส่ง customers ที่มี ar_code ซ้ำกันมา)
+                var seenArCodes = new HashSet<string?>();
+
                 foreach (var c in customers)
                 {
+                    if (!seenArCodes.Add(c.ArCode))
+                        continue;
+
                     await _context.Set<QoPriceAr>().AddAsync(new QoPriceAr
                     {
                         PlId = newMaster.PlId,
