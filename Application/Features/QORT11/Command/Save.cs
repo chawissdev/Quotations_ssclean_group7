@@ -18,8 +18,12 @@ namespace Application.Features.QORT11.Command
         {
             public Guid ProId { get; set; }
             public string? Remark { get; set; }
+            // JSON name ตรงกับ frontend (details/conditions/customers)
+            [JsonPropertyName("details")]
             public List<ProDetailRevisionDTO> Details { get; set; } = new();
+            [JsonPropertyName("conditions")]
             public List<ProCondRevisionDTO> Conds { get; set; } = new();
+            [JsonPropertyName("customers")]
             public List<ProArRevisionDTO> Ars { get; set; } = new();
         }
 

@@ -4,7 +4,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ModalService } from '@app/shared/components/modal/modal.service';
 import { NotifyService } from '@app/core/services/notify.service';
-import { QoProMasterListDTO, QoProType } from '@app/models/qo/qo-promotion.model';
+import { QoProMasterListDTO, QoProType, promoStatusLabel, promoStatusSeverity, PTagSeverity } from '@app/models/qo/qo-promotion.model';
 import { Qort09Service, ListQuery } from './qort09.service';
 
 @Component({
@@ -17,6 +17,10 @@ export class Qort09Component implements OnInit {
   masterData: any = null;
 
   filter: ListQuery = {};
+
+  // p-tag สถานะ — pattern เดียวกับ QORT05/06/07
+  statusLabel = (status?: string): string => promoStatusLabel(status);
+  statusSeverity = (status?: string): PTagSeverity => promoStatusSeverity(status);
 
   // ตัวแปรสำหรับ Autocomplete
   selectedCustomer: any = null;
@@ -80,7 +84,7 @@ export class Qort09Component implements OnInit {
   openDetail(pro?: QoProMasterListDTO): void {
     this.router.navigate(['qo/qort09/detail'], {
       state: {
-        proMasterId: pro?.proMasterId ?? '',
+        proId: pro?.proId ?? '',
         proTypeId: pro?.proTypeId ?? null
       }
     });
@@ -88,7 +92,7 @@ export class Qort09Component implements OnInit {
 
   openDetailWithType(proTypeId: string): void {
     this.router.navigate(['qo/qort09/detail'], {
-      state: { proMasterId: '', proTypeId }
+      state: { proId: '', proTypeId }
     });
   }
 }

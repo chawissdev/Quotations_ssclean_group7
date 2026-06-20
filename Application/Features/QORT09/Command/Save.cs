@@ -1,14 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
-using Application.Behaviors;         
+using Application.Behaviors;
 using Application.Features.QORT03.DTO;
 using Application.Features.QORT09.DTO;
-using Application.Interfaces;        
+using Application.Interfaces;
 using Domain.Entities.QO;
-using MediatR;                      
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.QORT09.Command
@@ -37,8 +38,12 @@ namespace Application.Features.QORT09.Command
             public string? Remark { get; set; }
             public bool? Active { get; set; }
 
+            // JSON name ตรงกับ frontend (details/conditions/customers)
+            [JsonPropertyName("details")]
             public List<QoProDetailItemDTO> Details { get; set; } = new();
+            [JsonPropertyName("conditions")]
             public List<QoProCondItemDTO> Conds { get; set; } = new();
+            [JsonPropertyName("customers")]
             public List<QoProArItemDTO> Ars { get; set; } = new();
         }
 
@@ -77,6 +82,10 @@ namespace Application.Features.QORT09.Command
                 PromotionValidationRules.ValidateArs(
                     request.Ars,
                     request.CustomerCond);
+
+                // qo_pro_ar ไม่มี FK ไป qo_ar_master (ต่างจาก qo_price_ar) — DB ไม่ช่วยเช็ค
+                // ต้อง validate ar_code ว่ามีอยู่จริงที่ application layer เอง (requirement: qo_pro_ar.ar_code = ar_master.ar_code)
+                await ValidateArCodesExistAsync(request.Ars, cancellationToken);
 
                 QoProMaster master;
 
@@ -165,6 +174,29 @@ namespace Application.Features.QORT09.Command
                     running = max + 1;
 
                 return $"{prefix}{running:D5}";
+            }
+
+            // เช็คว่า ar_code ที่ส่งมา (ที่ไม่ใช่แถวลบ) มีอยู่จริงใน qo_ar_master
+            // เพราะ qo_pro_ar ไม่มี FK ไป qo_ar_master DB จึงไม่ช่วย enforce ให้
+            private async Task ValidateArCodesExistAsync(List<QoProArItemDTO> ars, CancellationToken token)
+            {
+                if (ars == null) return;
+
+                var arCodes = ars
+                    .Where(a => a.RowState != RowState.Delete && !string.IsNullOrWhiteSpace(a.ArCode))
+                    .Select(a => a.ArCode)
+                    .Distinct()
+                    .ToList();
+                if (!arCodes.Any()) return;
+
+                var existing = await _context.Set<QoArMaster>()
+                    .Where(x => x.OuCode == "1001" && arCodes.Contains(x.ArCode))
+                    .Select(x => x.ArCode)
+                    .ToListAsync(token);
+
+                var missing = arCodes.Except(existing).ToList();
+                if (missing.Any())
+                    throw new Exception($"⚠️ ไม่พบรหัสลูกค้าในระบบ: {string.Join(", ", missing)}");
             }
 
             private async Task SaveDetailsAsync(Guid proId, List<QoProDetailItemDTO> items, CancellationToken token)

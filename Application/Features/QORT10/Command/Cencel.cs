@@ -11,12 +11,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.QORT10.Command
 {
-    public class Cancel
+    // ยกเลิกโดยผู้อนุมัติ (W/A → C) — pattern เดียวกับ QORT06.CancelByApprover
+    public class CancelByApprover
     {
         public class Command : ICommand<string>
         {
             public List<Guid> ProIds { get; set; } = new();
-            public string? Remark { get; set; } // เหตุผลการยกเลิก
+            public string Note { get; set; }   // required — เหตุผลการยกเลิก
         }
 
         public class Handler : IRequestHandler<Command, string>
@@ -32,35 +33,39 @@ namespace Application.Features.QORT10.Command
 
             public async Task<string> Handle(Command request, CancellationToken cancellationToken)
             {
-                if (!request.ProIds.Any())
-                    throw new Exception("กรุณาเลือกโปรโมชั่นที่ต้องการยกเลิก");
+                if (string.IsNullOrWhiteSpace(request.Note))
+                    throw new Exception("กรุณาระบุหมายเหตุการยกเลิก");
 
                 var records = await _context.Set<QoProMaster>()
                     .Where(x => request.ProIds.Contains(x.ProId) && x.OuCode == "1001")
                     .ToListAsync(cancellationToken);
 
-                if (!records.Any())
-                    throw new Exception("ไม่พบข้อมูลโปรโมชั่น");
-
-                foreach (var pro in records)
+                foreach (var master in records)
                 {
-                    // Business Rule: ตรวจสอบสถานะที่อนุญาตให้ยกเลิกได้ (เช่น ต้องเป็นตัวล่าสุดและไม่อยู่ในสถานะยกเลิกอยู่แล้ว)
-                    if (pro.Status == "C")
-                        throw new Exception($"โปรโมชั่น {pro.ProNo} ถูกยกเลิกไปก่อนหน้านี้แล้ว");
+                    if (master.Status != "W" && master.Status != "A")
+                        throw new Exception($"โปรโมชั่น {master.ProNo} ไม่สามารถยกเลิกได้ในสถานะปัจจุบัน");
 
-                    if (!pro.IsMaxRev)
-                        throw new Exception($"โปรโมชั่น {pro.ProNo} Rev: {pro.ProRev} ไม่ใช่เวอร์ชันล่าสุด ไม่สามารถยกเลิกได้");
+                    master.Status = "C";
+                    master.ExpiredBy = _currentUser.UserName ?? "system";
+                    master.ExpiredDate = DateTime.Now;
+                    master.ExpiredRemark = request.Note;
 
-                    // เปลี่ยนสถานะเป็น C (ยกเลิกการใช้งาน)
-                    pro.Status = "C";
-                    
-                    // บันทึกข้อมูลการยกเลิก (ล้อตามฟิลด์ในฟอร์มหน้าจอของคุณ)
-                    // pro.ExpiredBy = _currentUser.UserName ?? "system";
-                    // pro.ExpiredDate = DateTime.Now;
-                    
-                    if (!string.IsNullOrEmpty(request.Remark))
+                    // is_max_rev: ต้องมีแถวเดียวต่อ pro_no ที่เป็น true เสมอ
+                    // - ถ้ายกเลิก revision > 0 ที่เป็นตัวล่าสุด ให้คืน is_max_rev=true ให้ revision ก่อนหน้าที่อนุมัติไว้ แล้วตั้งตัวนี้เป็น false
+                    // - ถ้าเป็น revision 0 (โปรโมชันใหม่ทั้งใบ) ไม่มี revision ก่อนหน้า ปล่อย is_max_rev คงเดิม (true)
+                    if (master.ProRev > 0 && master.IsMaxRev)
                     {
-                        pro.Remark = $"[ยกเลิก]: {request.Remark} | {pro.Remark}";
+                        var prevMaster = await _context.Set<QoProMaster>()
+                            .Where(x => x.OuCode == master.OuCode
+                                     && x.ProNo == master.ProNo
+                                     && x.ProRev == master.ProRev - 1
+                                     && x.Status == "A")
+                            .FirstOrDefaultAsync(cancellationToken);
+
+                        if (prevMaster != null)
+                            prevMaster.IsMaxRev = true;
+
+                        master.IsMaxRev = false;
                     }
                 }
 

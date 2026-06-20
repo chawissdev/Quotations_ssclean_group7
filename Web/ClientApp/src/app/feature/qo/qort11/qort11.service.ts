@@ -9,19 +9,27 @@ import { QoProMasterListDTO, QoProMasterDetailDTO, QoProMasterData } from '@app/
 export class Qort11Service {
   constructor(private http: HttpClient) {}
 
-  // ดึง promotion ที่อนุมัติแล้ว ยังไม่สิ้นสุด และ is_max_rev = true
-  searchPromotion = (keyword: string): Observable<QoProMasterListDTO[]> =>
-    this.http.get<QoProMasterListDTO[]>('qort11/search-promotion', { params: { keyword } });
+  // ดึง promotion ที่อนุมัติแล้ว (status=A, is_max_rev=true) — backend ใช้ qort11/list (POST)
+  // backend Query รับ filter object ไม่ใช่ keyword ตัวเดียว
+  searchPromotion = (proDescTh?: string): Observable<QoProMasterListDTO[]> =>
+    this.http.post<QoProMasterListDTO[]>('qort11/list', { proDescTh, maxRevOnly: true });
 
-  detail = (proMasterId: string): Observable<QoProMasterDetailDTO> =>
-    this.http.get<QoProMasterDetailDTO>('qort11/detail', { params: { proMasterId } });
+  // backend ไม่มี qort11/detail — ใช้ qort09/detail ร่วมกัน (binds proId จาก query)
+  detail = (proId: string): Observable<QoProMasterDetailDTO> =>
+    this.http.get<QoProMasterDetailDTO>('qort09/detail', { params: { proId } });
 
   master = (): Observable<QoProMasterData> =>
     this.http.get<QoProMasterData>('qort09/master');
 
+  // 1) แตก revision ใหม่จากใบที่อนุมัติแล้ว → controller คืน Guid ใหม่ (plain)
+  revise = (proId: string): Observable<string> =>
+    this.http.post<string>('qort11/revise', { proId });
+
+  // 2) บันทึกการแก้ไขบนใบ revision (Save.Command ใช้ key 'proId') → controller คืน Guid (plain)
   save = (data: any): Observable<string> =>
     this.http.post<string>('qort11/save', data);
 
-  submit = (proMasterId: string): Observable<boolean> =>
-    this.http.post<boolean>('qort11/submit', { proMasterId });
+  // ยืนยันใบ revision (N→W) — controller คืน bool (plain)
+  submit = (proId: string): Observable<boolean> =>
+    this.http.post<boolean>('qort11/submit', { proId });
 }

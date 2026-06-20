@@ -41,8 +41,10 @@ namespace Application.Features.QORT11.Command
                 if (oldMaster.Status != "A")
                     throw new Exception("สามารถทำ Revision ได้เฉพาะโปรโมชั่นที่สถานะอนุมัติ (A) แล้วเท่านั้น");
 
-                if (!oldMaster.IsMaxRev)
-                    throw new Exception("สามารถทำ Revision ได้จากเอกสารเวอร์ชันล่าสุด (Latest Revision) เท่านั้น");
+                // NOTE: requirement QORT11 ระบุเงื่อนไขสร้าง revision ใหม่ของโปรโมชัน = status='A' เท่านั้น
+                // ("Only approved promotions can be changed") — *ไม่* เช็ค is_max_rev เหมือน price list QORT07
+                // (Query/List.cs กรอง is_max_rev=true ในขั้นเลือกอยู่แล้ว) จึงตัดบล็อก is_max_rev เดิมที่ copy
+                // ผิดมาจาก price list ออก
 
                 // 2. อัปเดตเอกสารเดิมให้สถานะ IsMaxRev = false
                 var currentMasterToUpdate = await _context.Set<QoProMaster>()

@@ -1,7 +1,7 @@
 // feature/qo/qort11/qort11.component.ts
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { QoProMasterListDTO, QoProType } from '@app/models/qo/qo-promotion.model';
+import { QoProMasterListDTO, QoProType, promoStatusLabel, promoStatusSeverity, PTagSeverity } from '@app/models/qo/qo-promotion.model';
 import { Qort11Service } from './qort11.service';
 import { Qort09Service } from '../qort09/qort09.service';
 
@@ -20,6 +20,10 @@ export class Qort11Component implements OnInit {
   filteredCurrencies: any[] = [];
 
   filter: any = {};
+
+  // p-tag สถานะ — pattern เดียวกับ QORT05/06/07
+  statusLabel = (status?: string): string => promoStatusLabel(status);
+  statusSeverity = (status?: string): PTagSeverity => promoStatusSeverity(status);
 
   statusOptions = [
     { value: 'N', text: 'บันทึก' },
@@ -77,7 +81,7 @@ export class Qort11Component implements OnInit {
   openDetail(pro?: QoProMasterListDTO): void {
     this.router.navigate(['qo/qort11/detail'], {
       state: {
-        proMasterId: pro?.proMasterId ?? '',
+        proId: pro?.proId ?? '',
         proTypeId: pro?.proTypeId ?? null
       }
     });
@@ -85,7 +89,7 @@ export class Qort11Component implements OnInit {
 
   openDetailWithType(proTypeId: string): void {
     this.router.navigate(['qo/qort11/detail'], {
-      state: { proMasterId: '', proTypeId }
+      state: { proId: '', proTypeId }
     });
   }
 }

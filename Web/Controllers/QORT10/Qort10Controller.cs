@@ -1,56 +1,42 @@
-//===Web/Controllers/QORT10/Qort10Controller.cs===
-using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
-using MediatR;
+using Application.Features.QORT09.DTO;
 using Application.Features.QORT10.Command;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
-// ใช้ Alias เพื่อป้องกันคำว่า List ไปชนกับ List ปกติของ C#
 using Q10Query = Application.Features.QORT10.Query;
 
-namespace Web.Controllers
+namespace Web.Controllers.QO
 {
-    [ApiController]
-    [AllowAnonymous]
-    [Route("api/[controller]")]
-    public class QORT10Controller : ControllerBase
+    // QORT10 อนุมัติโปรโมชัน — pattern เดียวกับ QORT06 (BaseController + Mediator + คืน plain result)
+    public class Qort10Controller : BaseController
     {
-        private readonly IMediator _mediator;
-
-        public QORT10Controller(IMediator mediator)
-        {
-            _mediator = mediator;
-        }
-
-        /// <summary>
-        /// ดึงรายการโปรโมชันที่รออนุมัติ (Status = 'W')
-        /// </summary>
+        [AllowAnonymous]
         [HttpPost("list")]
-        public async Task<IActionResult> ListApprovalPromotions([FromBody] Q10Query.List.Query query)
-        {
-            return Ok(await _mediator.Send(query));
-        }
+        public async Task<ActionResult<List<QoProListDTO>>> Post([FromBody] Q10Query.List.Query query)
+            => Ok(await Mediator.Send(query));
 
-        /// <summary>
-        /// กดอนุมัติโปรโมชันที่เลือก (เปลี่ยนสถานะเป็น 'A')
-        /// </summary>
+        // Detail ใช้ร่วมกับ QORT09 controller ได้เลย (เรียก qort09/detail)
+
+        [AllowAnonymous]
         [HttpPost("approve")]
-        public async Task<IActionResult> ApprovePromotions([FromBody] Approve.Command command)
-        {
-            var result = await _mediator.Send(command);
-            return Ok(new { Success = result, Message = "อนุมัติโปรโมชั่นเรียบร้อยแล้ว" });
-        }
+        public async Task<ActionResult<string>> Approve([FromBody] Approve.Command command)
+            => Ok(await Mediator.Send(command));
 
-        /// <summary>
-        /// กดยกเลิกโปรโมชันแบบกลุ่ม (เปลี่ยนสถานะเป็น 'C')
-        /// Request Body: { "proIds": ["guid-1", "guid-2"], "remark": "เหตุผล" }
-        /// </summary>
+        [AllowAnonymous]
+        [HttpPost("reject")]
+        public async Task<ActionResult<string>> Reject([FromBody] Reject.Command command)
+            => Ok(await Mediator.Send(command));
+
+        [AllowAnonymous]
+        [HttpPost("revoke-approve")]
+        public async Task<ActionResult<string>> RevokeApprove([FromBody] RevokeApprove.Command command)
+            => Ok(await Mediator.Send(command));
+
+        [AllowAnonymous]
         [HttpPost("cancel")]
-        public async Task<IActionResult> CancelPromotions([FromBody] Cancel.Command command)
-        {
-            var result = await _mediator.Send(command);
-            return Ok(new { Success = result, Message = "ยกเลิกโปรโมชันที่เลือกเรียบร้อยแล้ว" });
-        }
+        public async Task<ActionResult<string>> Cancel([FromBody] CancelByApprover.Command command)
+            => Ok(await Mediator.Send(command));
     }
 }

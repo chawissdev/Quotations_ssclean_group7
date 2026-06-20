@@ -20,7 +20,7 @@ import { Qort09Service } from '../qort09.service';
 })
 export class Qort09DetailComponent implements OnInit {
   data: QoProMasterDetailDTO = {
-    proMasterId: '',
+    proId: '',
     proNo: 'AUTO',
     proRev: 0,
     isMaxRev: true,
@@ -33,7 +33,7 @@ export class Qort09DetailComponent implements OnInit {
     details: [],
   };
 
-  master: QoProMasterData = { proTypes: [], currencies: [] };
+  master: QoProMasterData = { proTypes: [], currencies: [], customers: [] };
   isNew = true;
 
   // ประเภทโปรโมชันจาก state (แก้ไขไม่ได้ถ้าสร้างใหม่)
@@ -162,16 +162,16 @@ export class Qort09DetailComponent implements OnInit {
   }
 
   addBuyItem(): void {
-    this.data.details.push({ proDetailId: '', proItemType: 1, itemId: '', rowState: RowState.Add });
+    this.data.details.push({ proDetId: '', proItemType: 1, itemId: undefined, rowState: RowState.Add });
   }
 
   addFreeItem(): void {
-    this.data.details.push({ proDetailId: '', proItemType: 2, itemId: '', rowState: RowState.Add });
+    this.data.details.push({ proDetId: '', proItemType: 2, itemId: undefined, rowState: RowState.Add });
   }
 
   removeDetail(item: QoProDetailDTO): void {
     const i = this.data.details.indexOf(item);
-    if (item.proDetailId) {
+    if (item.proDetId) {
       this.data.details[i].rowState = RowState.Delete;
     } else {
       this.data.details.splice(i, 1);
@@ -194,7 +194,7 @@ export class Qort09DetailComponent implements OnInit {
     this.sv.save(this.data).subscribe(id => {
       this.ms.success('บันทึกสำเร็จ');
       if (this.isNew) {
-        this.data.proMasterId = id;
+        this.data.proId = id;
         this.isNew = false;
         this.data.status = 'N';
       }
@@ -204,7 +204,7 @@ export class Qort09DetailComponent implements OnInit {
   submit(): void {
     this.md.confirm('ต้องการส่งอนุมัติโปรโมชันนี้หรือไม่?').subscribe(confirmed => {
       if (!confirmed) return;
-      this.sv.submit(this.data.proMasterId).subscribe(() => {
+      this.sv.submit(this.data.proId).subscribe(() => {
         this.ms.success('ส่งอนุมัติสำเร็จ');
         this.data.status = 'W';
       });
@@ -214,9 +214,9 @@ export class Qort09DetailComponent implements OnInit {
   newRevision(): void {
     this.md.confirm('ต้องการสร้าง Revision ใหม่หรือไม่?').subscribe(confirmed => {
       if (!confirmed) return;
-      this.sv.newRevision(this.data.proMasterId).subscribe(newId => {
+      this.sv.newRevision(this.data.proId).subscribe(newId => {
         this.ms.success('สร้าง Revision ใหม่สำเร็จ');
-        this.router.navigate(['qo/qort09/detail'], { state: { proMasterId: newId } });
+        this.router.navigate(['qo/qort09/detail'], { state: { proId: newId } });
       });
     });
   }

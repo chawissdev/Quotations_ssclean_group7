@@ -197,9 +197,9 @@ namespace Application.Features.QORT09.Command
                 if (current.ToQty >= next.FromQty)
                     throw new Exception($"⚠️ เงื่อนไขมีการซ้อนทับ: {current.ToQty} >= {next.FromQty}");
 
-                // Check gap: should be continuous
-                if (current.ToQty + 1 != next.FromQty)
-                    throw new Exception($"⚠️ เงื่อนไขมีช่องว่าง: {current.ToQty} -> {next.FromQty}");
+                // NOTE: ไม่บังคับให้ช่วงต่อเนื่องแบบ +1 (qty เป็น decimal และ requirement ไม่ได้กำหนด
+                // ว่าต้องไม่มีช่องว่าง — เดิมใช้ current.ToQty + 1 != next.FromQty ซึ่งผิดสำหรับ
+                // ยอดทศนิยม และจะ throw error กับช่วงที่ถูกต้องตามสเปก)
             }
         }
 

@@ -1,56 +1,41 @@
-//===Web/Controllers/QORT11/Qort11Controller.cs===
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
-using MediatR;
+using Application.Features.QORT09.DTO;
 using Application.Features.QORT11.Command;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
-// ใช้ Alias เพื่อป้องกันคำว่า List ไปชนกับ List ปกติของ C#
 using Q11Query = Application.Features.QORT11.Query;
 
-namespace Web.Controllers
+namespace Web.Controllers.QO
 {
-    [ApiController]
-    [AllowAnonymous]
-    [Route("api/[controller]")]
-    public class QORT11Controller : ControllerBase
+    // QORT11 บันทึกขอเปลี่ยนแปลงโปรโมชัน — pattern เดียวกับ QORT07 (BaseController + Mediator + คืน plain result)
+    public class Qort11Controller : BaseController
     {
-        private readonly IMediator _mediator;
-
-        public QORT11Controller(IMediator mediator)
-        {
-            _mediator = mediator;
-        }
-
-        /// <summary>
-        /// ดึงรายการโปรโมชันที่อนุมัติแล้ว (Status = 'A') เพื่อนำมาเลือกทำ Revision
-        /// </summary>
+        [AllowAnonymous]
         [HttpPost("list")]
-        public async Task<IActionResult> ListApprovedPromotions([FromBody] Q11Query.List.Query query)
-        {
-            return Ok(await _mediator.Send(query));
-        }
+        public async Task<ActionResult<List<QoProListDTO>>> Post([FromBody] Q11Query.List.Query query)
+            => Ok(await Mediator.Send(query));
 
-        /// <summary>
-        /// กดแตกเวอร์ชันใหม่ (โคลน Master และตารางลูกแยก Memory พร้อมรันเลข Rev)
-        /// Request Body: { "proId": "guid-ของใบเดิมที่อนุมัติแล้ว" }
-        /// </summary>
+        // Detail ใช้ร่วมกับ QORT09 controller (เรียก qort09/detail)
+
+        // แตก revision ใหม่จากใบที่อนุมัติแล้ว (clone → ได้ proId ใหม่)
+        [AllowAnonymous]
         [HttpPost("revise")]
-        public async Task<IActionResult> RevisePromotion([FromBody] Revise.Command command)
-        {
-            var result = await _mediator.Send(command);
-            return Ok(new { ProId = result, Message = "สร้างเอกสาร Revision ใหม่เรียบร้อยแล้ว" });
-        }
+        public async Task<ActionResult<Guid>> Revise([FromBody] Revise.Command command)
+            => Ok(await Mediator.Send(command));
 
-        /// <summary>
-        /// บันทึกข้อมูลการแก้ไขบนใบ Revision ที่เพิ่งสร้างใหม่
-        /// </summary>
+        // บันทึกการแก้ไขบนใบ revision
+        [AllowAnonymous]
         [HttpPost("save")]
-        public async Task<IActionResult> SavePromotionRevision([FromBody] Save.Command command)
-        {
-            var result = await _mediator.Send(command);
-            return Ok(new { ProId = result, Message = "บันทึกการขอเปลี่ยนแปลงเรียบร้อยแล้ว" });
-        }
+        public async Task<ActionResult<Guid>> Save([FromBody] Save.Command command)
+            => Ok(await Mediator.Send(command));
+
+        // ยืนยันใบ revision (N → W)
+        [AllowAnonymous]
+        [HttpPost("submit")]
+        public async Task<ActionResult<bool>> Submit([FromBody] Submit.Command command)
+            => Ok(await Mediator.Send(command));
     }
 }

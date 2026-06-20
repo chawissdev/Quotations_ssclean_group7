@@ -15,7 +15,7 @@
           <p-autoComplete [(ngModel)]="selectedCustomer" [suggestions]="filteredCustomers"
             (completeMethod)="searchCustomer($event)" field="label"
             placeholder="ลูกค้า" [dropdown]="true" styleClass="w-full"
-            (onSelect)="filter.arCode = $any($event).value" 
+            (onSelect)="filter.arCode = $any($event).value"
             (onClear)="filter.arCode = undefined">
           </p-autoComplete>
         </div>
@@ -44,29 +44,26 @@
           <textbox [(ngModel)]="filter.proDescTh" [hasLabel]="false" placeholder="ชื่อโปรโมชัน"></textbox>
         </div>
 
-        <div class="col-12 lg:col-2">
+        <div class="col-12 lg:col-3">
           <p-calendar [(ngModel)]="filter.startDateFrom" placeholder="วันที่มีผล (จาก)"
-            dateFormat="dd/mm/yy" styleClass="w-full"></p-calendar>
+            dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true"></p-calendar>
         </div>
-        
-        <div class="col-12 lg:col-2">
+
+        <div class="col-12 lg:col-3">
           <p-calendar [(ngModel)]="filter.startDateTo" placeholder="วันที่มีผล (ถึง)"
-            dateFormat="dd/mm/yy" styleClass="w-full"></p-calendar>
+            dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true"></p-calendar>
         </div>
+      </div>
 
-        <div class="col-12 lg:col-2 flex gap-2">
-          <button icon="pi pi-search" label="ค้นหา" (click)="search()"></button>
-          <button icon="pi pi-refresh" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
-        </div>
-
-        <div class="col-12 flex justify-content-end gap-2 mt-2">
-          @for (type of proTypes; track type.proTypeId) {
-            <button icon="pi pi-plus" severity="success"
-              [label]="'+ เพิ่ม ' + type.proTypeName"
-              (click)="openDetailWithType(type.proTypeId)">
-            </button>
-          }
-        </div>
+      <div class="flex flex-wrap gap-2 mb-3">
+        <button icon="pi pi-search" label="ค้นหา" (click)="search()"></button>
+        <button icon="pi pi-times" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
+        @for (type of proTypes; track type.proTypeId) {
+          <button icon="pi pi-plus" severity="success"
+            [label]="'เพิ่ม ' + type.proTypeName"
+            (click)="openDetailWithType(type.proTypeId)">
+          </button>
+        }
       </div>
 
       <p-table [value]="proList" [rows]="10" [paginator]="true">
@@ -90,11 +87,11 @@
             <td class="text-center">{{ row.proRev }}</td>
             <td>{{ row.startDate | date:'dd/MM/yyyy' }} - {{ row.endDate | date:'dd/MM/yyyy' }}</td>
             <td>{{ row.proDescTh }}</td>
-            <td>{{ row.approvedBy }}</td>
-            <td class="text-center">{{ row.approvedDate | date:'dd/MM/yyyy' }}</td>
+            <td>{{ row.approveBy }}</td>
+            <td class="text-center">{{ row.approveDate | date:'dd/MM/yyyy' }}</td>
             <td>{{ row.proTypeName }}</td>
             <td class="text-center">
-              <span [class]="'badge status-' + row.status">{{ row.status }}</span>
+              <p-tag [value]="statusLabel(row.status)" [severity]="statusSeverity(row.status)"></p-tag>
             </td>
           </tr>
         </ng-template>

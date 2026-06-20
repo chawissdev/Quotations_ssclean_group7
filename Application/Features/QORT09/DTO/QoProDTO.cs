@@ -58,8 +58,12 @@ namespace Application.Features.QORT09.DTO
         public DateTime? ExpiredDate { get; set; }
         public string? ExpiredRemark { get; set; }
 
+        // JSON name ให้ตรงกับ frontend model (details/conditions/customers)
+        [JsonPropertyName("details")]
         public List<QoProDetailItemDTO> Details { get; set; } = new();
+        [JsonPropertyName("conditions")]
         public List<QoProCondItemDTO> Conds { get; set; } = new();
+        [JsonPropertyName("customers")]
         public List<QoProArItemDTO> Ars { get; set; } = new();
     }
 

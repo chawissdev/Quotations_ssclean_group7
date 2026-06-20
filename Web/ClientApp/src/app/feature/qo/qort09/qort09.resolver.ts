@@ -10,9 +10,9 @@ export const proList: ResolveFn<QoProMasterListDTO[]> = () =>
   inject(Qort09Service).list();
 
 export const proDetail: ResolveFn<QoProMasterDetailDTO | null> = () => {
-  const proMasterId = history.state?.proMasterId;
-  if (!proMasterId) return of(null);
-  return inject(Qort09Service).detail(proMasterId);
+  const proId = history.state?.proId;
+  if (!proId) return of(null);
+  return inject(Qort09Service).detail(proId);
 };
 
 export const proMaster: ResolveFn<QoProMasterData> = () =>

@@ -21,7 +21,7 @@ import { Qort11Service } from '../qort11.service';
 })
 export class Qort11DetailComponent implements OnInit {
   data: QoProMasterRevisionDTO = {
-    proMasterId: '',
+    proId: '',
     proNo: '',
     proRev: 0,
     isMaxRev: true,
@@ -35,7 +35,7 @@ export class Qort11DetailComponent implements OnInit {
     details: [],
   };
 
-  master: QoProMasterData = { proTypes: [], currencies: [] };
+  master: QoProMasterData = { proTypes: [], currencies: [], customers: [] };
   promotionSuggestions: QoProMasterListDTO[] = [];
   selectedPromotion: QoProMasterListDTO | null = null;
   isLoaded = false; // โปรแกรม default ข้อมูลแล้วหรือยัง
@@ -88,7 +88,7 @@ export class Qort11DetailComponent implements OnInit {
   onPromotionSelect(event: AutoCompleteSelectEvent): void {
     const pro = event.value as QoProMasterListDTO;
 
-    this.sv.detail(pro.proMasterId).subscribe(detail => {
+    this.sv.detail(pro.proId).subscribe(detail => {
       // map ข้อมูลเดิมใส่ revision model พร้อม default flag = N (คงเดิม)
       this.data = {
         ...detail,
@@ -195,21 +195,21 @@ export class Qort11DetailComponent implements OnInit {
 
   addBuyItem(): void {
     this.data.details.push({
-      proDetailId: '', proItemType: 1, itemId: '',
+      proDetId: '', proItemType: 1, itemId: undefined,
       rowState: 1, revisionFlag: RevisionFlag.Add
     });
   }
 
   addFreeItem(): void {
     this.data.details.push({
-      proDetailId: '', proItemType: 2, itemId: '',
+      proDetId: '', proItemType: 2, itemId: undefined,
       rowState: 1, revisionFlag: RevisionFlag.Add
     });
   }
 
   removeDetail(item: QoProDetailRevisionDTO): void {
     const i = this.data.details.indexOf(item);
-    if (item.proDetailId) {
+    if (item.proDetId) {
       this.data.details[i].revisionFlag = RevisionFlag.Delete;
     } else {
       this.data.details.splice(i, 1);
@@ -241,7 +241,7 @@ export class Qort11DetailComponent implements OnInit {
   save(): void {
     this.sv.save(this.data).subscribe(id => {
       this.ms.success('บันทึกสำเร็จ');
-      this.data.proMasterId = id;
+      this.data.proId = id;
       this.data.status = 'N';
     });
   }
@@ -249,7 +249,7 @@ export class Qort11DetailComponent implements OnInit {
   submit(): void {
     this.md.confirm('ต้องการส่งอนุมัติขอเปลี่ยนแปลงโปรโมชันนี้หรือไม่?').subscribe(confirmed => {
       if (!confirmed) return;
-      this.sv.submit(this.data.proMasterId).subscribe(() => {
+      this.sv.submit(this.data.proId).subscribe(() => {
         this.ms.success('ส่งอนุมัติสำเร็จ');
         this.data.status = 'W';
       });

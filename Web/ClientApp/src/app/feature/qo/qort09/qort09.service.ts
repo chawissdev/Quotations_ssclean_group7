@@ -27,18 +27,21 @@ export class Qort09Service {
   list = (query: ListQuery = {}): Observable<QoProMasterListDTO[]> =>
     this.http.post<QoProMasterListDTO[]>('qort09/list', query);
 
-  detail = (proMasterId: string): Observable<QoProMasterDetailDTO> =>
-    this.http.get<QoProMasterDetailDTO>('qort09/detail', { params: { proMasterId } });
+  detail = (proId: string): Observable<QoProMasterDetailDTO> =>
+    this.http.get<QoProMasterDetailDTO>('qort09/detail', { params: { proId } });
 
   master = (): Observable<QoProMasterData> =>
     this.http.get<QoProMasterData>('qort09/master');
 
+  // controller คืน Guid (plain) — pattern เดียวกับ QORT05
   save = (data: Partial<QoProMasterDetailDTO>): Observable<string> =>
     this.http.post<string>('qort09/save', data);
 
-  submit = (proMasterId: string): Observable<boolean> =>
-    this.http.post<boolean>('qort09/submit', { proMasterIds: [proMasterId] });
+  // controller คืน bool (plain)
+  submit = (proId: string): Observable<boolean> =>
+    this.http.post<boolean>('qort09/submit', { proId });
 
-  newRevision = (proMasterId: string): Observable<string> =>
-    this.http.post<string>('qort09/new-revision', { proMasterId });
+  // ไม่มี endpoint qort09/new-revision — แตก revision ที่ qort11/revise คืน Guid ใหม่ (plain)
+  newRevision = (proId: string): Observable<string> =>
+    this.http.post<string>('qort11/revise', { proId });
 }

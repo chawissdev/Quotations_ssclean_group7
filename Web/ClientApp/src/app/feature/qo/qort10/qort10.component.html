@@ -14,8 +14,8 @@
         <div class="col-12 lg:col-3">
           <p-autoComplete [(ngModel)]="selectedCustomer" [suggestions]="filteredCustomers"
             (completeMethod)="searchCustomer($event)" field="label"
-            placeholder="ลูกค้า (รหัส หรือ ชื่อ)" [dropdown]="true" styleClass="w-full"
-            (onSelect)="filterQuery.arCode = $any($event).value" 
+            placeholder="ลูกค้า" [dropdown]="true" styleClass="w-full"
+            (onSelect)="filterQuery.arCode = $any($event).value"
             (onClear)="filterQuery.arCode = undefined">
           </p-autoComplete>
         </div>
@@ -40,79 +40,95 @@
           <textbox [(ngModel)]="filterQuery.proNo" [hasLabel]="false" placeholder="เลขที่โปรโมชัน"></textbox>
         </div>
 
-        <div class="col-12 lg:col-2">
-          <p-inputNumber [(ngModel)]="filterQuery.proRev" [useGrouping]="false" placeholder="Revision"></p-inputNumber>
-        </div>
-
-        <div class="col-12 lg:col-2">
+        <div class="col-12 lg:col-3">
           <p-calendar [(ngModel)]="filterQuery.startDateFrom" placeholder="วันที่มีผล (จาก)"
-            dateFormat="dd/mm/yy" styleClass="w-full"></p-calendar>
+            dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true"></p-calendar>
         </div>
-        
-        <div class="col-12 lg:col-2">
+
+        <div class="col-12 lg:col-3">
           <p-calendar [(ngModel)]="filterQuery.startDateTo" placeholder="วันที่มีผล (ถึง)"
-            dateFormat="dd/mm/yy" styleClass="w-full"></p-calendar>
-        </div>
-
-        <div class="col-12 lg:col-3 flex gap-2">
-          <button icon="pi pi-search" label="ค้นหา" (click)="search()"></button>
-          <button icon="pi pi-refresh" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
+            dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true"></p-calendar>
         </div>
       </div>
 
-      <div class="flex align-items-center gap-2 mb-3">
-        <p-checkbox [(ngModel)]="filterQuery.isMaxRev" [binary]="true" inputId="isMaxRev"></p-checkbox>
-        <label for="isMaxRev">ดึงเฉพาะ Revision ล่าสุด</label>
+      <div class="flex align-items-center mb-3">
+        <p-checkbox [binary]="true" [(ngModel)]="filterQuery.isMaxRev" inputId="isMaxRev"></p-checkbox>
+        <label for="isMaxRev" class="ml-2">ดึงเฉพาะ Revision ล่าสุด</label>
       </div>
 
-      <p-table [value]="proList" [(selection)]="selectedRows" dataKey="proMasterId" [rows]="10" [paginator]="true">
+      <div class="flex gap-2 mb-3">
+        <button icon="pi pi-search" label="ค้นหา" (click)="search()"></button>
+        <button icon="pi pi-times" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
+      </div>
+
+      <p-table [value]="proList" [rows]="10" [paginator]="true">
         <ng-template pTemplate="header">
           <tr>
-            <th style="width: 4rem"><p-tableHeaderCheckbox></p-tableHeaderCheckbox></th>
-            <th>สถานะ</th>
-            <th>รหัสโปรโมชัน</th>
-            <th class="text-center">Revision</th>
-            <th>วันที่มีผลใช้งาน</th>
+            <th class="text-center" style="width:3rem">
+              <p-checkbox [binary]="true" [ngModel]="allSelected" (ngModelChange)="toggleAll($event)"></p-checkbox>
+            </th>
+            <th class="text-center">สถานะ</th>
+            <th>เลขที่โปรโมชัน</th>
+            <th class="text-center">Rev</th>
+            <th>วันที่มีผล</th>
             <th>ชื่อโปรโมชัน</th>
             <th>ประเภทโปรโมชัน</th>
+            <th>ยกเลิกโดย</th>
+            <th class="text-center">วันที่ยกเลิก</th>
+            <th>หมายเหตุ</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-row>
           <tr>
-            <td><p-tableCheckbox [value]="row"></p-tableCheckbox></td>
-            <td>
-              <span [class]="'badge status-' + row.status">{{ row.status }}</span>
+            <td class="text-center">
+              <p-checkbox [binary]="true"
+                [ngModel]="selectedRows.includes(row)"
+                (ngModelChange)="toggleRow(row, $event)">
+              </p-checkbox>
             </td>
-            <td>{{ row.proNo }}</td>
+            <td class="text-center">
+              <p-tag [value]="statusLabel(row.status)" [severity]="statusSeverity(row.status)"></p-tag>
+            </td>
+            <td>
+              <a href="javascript:void(0)" (click)="openDetail(row)">{{ row.proNo }}</a>
+            </td>
             <td class="text-center">{{ row.proRev }}</td>
             <td>{{ row.startDate | date:'dd/MM/yyyy' }} - {{ row.endDate | date:'dd/MM/yyyy' }}</td>
             <td>{{ row.proDescTh }}</td>
             <td>{{ row.proTypeName }}</td>
+            <td>{{ row.expiredBy }}</td>
+            <td class="text-center">{{ row.expiredDate | date:'dd/MM/yyyy' }}</td>
+            <td>{{ row.expiredRemark }}</td>
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="7" class="text-center">ไม่พบข้อมูลโปรโมชันที่รออนุมัติ</td>
+            <td colspan="10" class="text-center">ไม่พบข้อมูลโปรโมชัน</td>
           </tr>
         </ng-template>
       </p-table>
 
       <div class="flex justify-content-between align-items-center mt-3">
-        <div>จำนวนเอกสารทั้งหมด {{ proList.length }} รายการ</div>
+        <span>จำนวนเอกสารทั้งหมด <strong>{{ proList.length }}</strong> รายการ |
+          เลือก <strong>{{ selectedRows.length }}</strong> รายการ</span>
         <div class="flex gap-2">
-          <button icon="pi pi-check-circle" severity="success" label="อนุมัติรายการที่เลือก"
-            *ngIf="showApproveReject" [disabled]="!hasSelected" (click)="approveSelected()">
-          </button>
-          <button icon="pi pi-times-circle" severity="warning" label="ส่งกลับรายการที่เลือก"
-            *ngIf="showApproveReject" [disabled]="!hasSelected" (click)="rejectSelected()">
-          </button>
-          <button icon="pi pi-ban" severity="danger" label="ยกเลิกรายการที่เลือก"
-            *ngIf="showCancel" [disabled]="!hasSelected" (click)="openCancelDialog()">
-          </button>
-
-          <button icon="pi pi-undo" severity="danger" label="ยกเลิกการอนุมัติและส่งกลับรายการที่เลือก"
-            *ngIf="showCancelApproveReject" [disabled]="!hasSelected" (click)="cancelApproveAndReject()">
-          </button>
+          <!-- ปุ่มแสดงตามสถานะที่ค้นหา: W -> อนุมัติ/ส่งกลับ/ยกเลิก, A -> ยกเลิกอนุมัติและส่งกลับ/ยกเลิก, C -> ไม่มีปุ่ม -->
+          @if (canApprove) {
+            <button icon="pi pi-check" severity="success" label="อนุมัติรายการที่เลือก"
+              [disabled]="!hasSelected" (click)="approveSelected()"></button>
+          }
+          @if (canReject) {
+            <button icon="pi pi-reply" severity="warning" label="ส่งกลับรายการที่เลือก"
+              [disabled]="!hasSelected" (click)="rejectSelected()"></button>
+          }
+          @if (canRevokeApprove) {
+            <button icon="pi pi-undo" severity="secondary" label="ยกเลิกการอนุมัติและส่งกลับ"
+              [disabled]="!hasSelected" (click)="cancelApproveAndReject()"></button>
+          }
+          @if (canCancel) {
+            <button icon="pi pi-ban" severity="danger" label="ยกเลิกรายการที่เลือก"
+              [disabled]="!hasSelected" (click)="openCancelDialog()"></button>
+          }
         </div>
       </div>
 

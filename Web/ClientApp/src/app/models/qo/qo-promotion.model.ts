@@ -8,7 +8,7 @@ export interface QoProType {
 
 // Master (qo_pro_master)
 export interface QoProMasterListDTO {
-  proMasterId: string;
+  proId: string;          // ตรงกับ backend QoProListDTO.ProId
   proNo: string;
   proRev: number;
   isMaxRev: boolean;
@@ -20,14 +20,16 @@ export interface QoProMasterListDTO {
   endDate?: string;
   currCode?: string;
   status: string;         // N=บันทึก, W=รอยืนยัน, R=ส่งกลับ, C=ยกเลิก, A=อนุมัติ
-  preparedBy?: string;
-  preparedDate?: string;
-  approvedBy?: string;
-  approvedDate?: string;
+  active?: boolean;       // computed: status != 'C'
+  approveBy?: string;     // ตรงกับ backend ApproveBy
+  approveDate?: string;   // ApproveDate
+  expiredBy?: string;     // ExpiredBy
+  expiredDate?: string;   // ExpiredDate
+  expiredRemark?: string; // ExpiredRemark
 }
 
 export interface QoProMasterDetailDTO {
-  proMasterId: string;
+  proId: string;          // ตรงกับ backend QoProHeaderDTO.ProId
   proNo: string;
   proRev: number;
   isMaxRev: boolean;
@@ -40,11 +42,22 @@ export interface QoProMasterDetailDTO {
   currCode?: string;
   baseOn?: string;        // Q=ปริมาณ, A=มูลค่าสินค้า
   allFg?: boolean;        // ส่วนลดท้ายบิล
+  collectStatus?: boolean;// ประเภทการลด: false=ชั้นเดียว, true=สะสมขั้นบันได
+  itemCond?: number;      // 0=ทุกรายการ, 1=เฉพาะรายการ, 2=ยกเว้นรายการ
+  minBuyAmt?: number;
+  maxBuyAmt?: number;
+  maxProAmt?: number;
+  excceptProitem?: boolean;
+  freeLink?: boolean;
+  remark?: string;
   status: string;
-  preparedBy?: string;
-  preparedDate?: string;
-  approvedBy?: string;
-  approvedDate?: string;
+  active?: boolean;       // computed: status != 'C'
+  approveBy?: string;     // ตรงกับ backend ApproveBy
+  approveDate?: string;   // ApproveDate
+  expiredReason?: string;
+  expiredBy?: string;
+  expiredDate?: string;
+  expiredRemark?: string;
 
   // Tab ลูกค้า (qo_pro_ar)
   customerCond: number;   // 0=ทุกลูกค้า, 1=เฉพาะบางลูกค้า, 2=ยกเว้นลูกค้า
@@ -68,37 +81,45 @@ export interface QoProArDTO {
 // เงื่อนไขโปรโมชัน (qo_pro_cond)
 export interface QoProCondDTO {
   proCondId: string;
+  volumeUnit?: string;    // ฟิลด์ใหม่ (ตรงกับ backend VolumeUnit)
   fromQty: number;
   toQty: number;
   baseEvery?: number;
   discAmt: number;
   discType: number;       // 1=จำนวนเงิน, 2=Percent
-  baseMultiple?: boolean;
+  baseMultiple?: boolean; // map กับ backend [JsonPropertyName("baseMultiple")] BaseMulti
   condDescription?: string;
   // สำหรับ Card แถม
+  flagEvery?: boolean;    // "ทุก ๆ การซื้อ" (ตรงกับ backend FlagEvery)
   freeQty?: number;
-  baseMul?: number;
   rowState: RowState;
 }
 
 // รายการสินค้า (qo_pro_detail)
 export interface QoProDetailDTO {
-  proDetailId: string;
+  proDetId: string;       // ตรงกับ backend QoProDetailItemDTO.ProDetId
   proItemType: number;    // 1=สินค้าที่ซื้อ, 2=สินค้าแถม
-  itemId: string;
+  itemId?: number;        // backend int? — ห้ามเป็น string
   itemName?: string;
   umsCode?: string;
   packSizeId?: number;
+  // --- ฟิลด์ Promotion Price (ตรงกับ backend) ---
+  fobPrice?: number;
+  cifPrice?: number;
+  exwPrice?: number;
+  maxQty?: number;
+  // -----------------------------------------------
   qty?: number;
   active?: boolean;
   freeLinkSeq?: number;   // Link# สำหรับแถม 1:1
   rowState: RowState;
 }
 
-// Master data
+// Master data (ดึงจาก DB จริง — แหล่งเดียวกับ QORT05)
 export interface QoProMasterData {
   proTypes: QoProType[];
-  currencies: { currCode: string; currName: string }[];
+  currencies: { currCode: string; currNameTh: string }[];
+  customers: { customerCode: string; customerNameTh: string }[];
 }
 
 export enum RowState {
@@ -106,4 +127,30 @@ export enum RowState {
   Add = 1,
   Edit = 2,
   Delete = 3,
+}
+
+// ===== สถานะโปรโมชัน (p-tag) — pattern เดียวกับ qo-price.model =====
+export type PTagSeverity = 'success' | 'info' | 'warning' | 'danger' | 'secondary' | 'contrast';
+
+// คืน label สถานะโปรโมชัน (N/W/A/C/R)
+export function promoStatusLabel(status: string | undefined | null): string {
+  switch (status) {
+    case 'N': return 'บันทึก';
+    case 'W': return 'รออนุมัติ';
+    case 'A': return 'อนุมัติ';
+    case 'C': return 'ยกเลิก';
+    case 'R': return 'ส่งกลับ';
+    default:  return '';
+  }
+}
+
+export function promoStatusSeverity(status: string | undefined | null): PTagSeverity {
+  switch (status) {
+    case 'N': return 'secondary';   // บันทึก (Draft)
+    case 'W': return 'warning';     // รออนุมัติ
+    case 'A': return 'success';     // อนุมัติ
+    case 'C': return 'danger';      // ยกเลิก
+    case 'R': return 'danger';      // ส่งกลับ
+    default:  return 'secondary';
+  }
 }
