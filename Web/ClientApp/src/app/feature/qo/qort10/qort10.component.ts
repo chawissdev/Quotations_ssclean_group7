@@ -7,6 +7,7 @@ import { QoProMasterListDTO, QoProType, promoStatusLabel, promoStatusSeverity, P
 import { Qort10Service, Qort10ListQuery } from './qort10.service';
 import { Qort09Service } from '../qort09/qort09.service'; // ใช้สำหรับดึงข้อมูลลูกค้าร่วมกัน
 import { filter, switchMap } from 'rxjs';
+import { I18nService } from '@app/core/services/i18n.service';
 
 @Component({
   selector: 'x-qort10',
@@ -48,16 +49,22 @@ export class Qort10Component implements OnInit {
     private qort09Sv: Qort09Service,
     private router: Router,
     private md: ModalService,
-    private ms: NotifyService
+    private ms: NotifyService,
+    private i18n: I18nService
   ) {}
 
   ngOnInit(): void {
-    // ดึงข้อมูลประเภทโปรโมชัน และข้อมูลลูกค้า/สกุลเงินจากหน้า Master
+    this.loadMaster();
+    // โหลด master ใหม่เมื่อสลับภาษา เพื่อให้ชื่อประเภท/ลูกค้า/สกุลเงิน เปลี่ยนตามภาษา
+    this.i18n.onLangChanged.subscribe(() => this.loadMaster());
+    this.search();
+  }
+
+  private loadMaster(): void {
     this.qort09Sv.master().subscribe(master => {
       this.masterData = master;
       this.proTypes = master?.proTypes ?? [];
     });
-    this.search();
   }
 
   search(): void {

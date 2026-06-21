@@ -4,6 +4,14 @@
 export interface QoProType {
   proTypeId: string;
   proTypeName: string;
+  proType?: number;   // รหัสประเภท: 1=ส่วนลด, 2=แถม, 3=Promotion Price (ใช้คุม card ไม่ผูกกับชื่อ/ภาษา)
+}
+
+// รหัสประเภทโปรโมชัน (คงที่ ไม่ขึ้นกับภาษา)
+export enum PromoTypeCode {
+  Discount = 1,        // ส่วนลด
+  Free = 2,            // แถม
+  PromotionPrice = 3,  // Promotion Price
 }
 
 // Master (qo_pro_master)
@@ -118,7 +126,7 @@ export interface QoProDetailDTO {
 // Master data (ดึงจาก DB จริง — แหล่งเดียวกับ QORT05)
 export interface QoProMasterData {
   proTypes: QoProType[];
-  currencies: { currCode: string; currNameTh: string }[];
+  currencies: { currCode: string; currNameTh: string; currDisplay: string }[];
   customers: { customerCode: string; customerNameTh: string }[];
 }
 

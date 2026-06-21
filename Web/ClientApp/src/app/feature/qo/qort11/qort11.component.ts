@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { QoProMasterListDTO, QoProType, promoStatusLabel, promoStatusSeverity, PTagSeverity } from '@app/models/qo/qo-promotion.model';
 import { Qort11Service } from './qort11.service';
 import { Qort09Service } from '../qort09/qort09.service';
+import { I18nService } from '@app/core/services/i18n.service';
 
 @Component({
   selector: 'x-qort11',
@@ -36,16 +37,22 @@ export class Qort11Component implements OnInit {
   constructor(
     private sv: Qort11Service,
     private qort09Sv: Qort09Service,
-    private router: Router
+    private router: Router,
+    private i18n: I18nService
   ) {}
 
   ngOnInit(): void {
-    // ดึงข้อมูล Master ผ่าน Service ที่มีอยู่ร่วมกับ QORT09
+    this.loadMaster();
+    // โหลด master ใหม่เมื่อสลับภาษา เพื่อให้ชื่อประเภท/ลูกค้า/สกุลเงิน เปลี่ยนตามภาษา
+    this.i18n.onLangChanged.subscribe(() => this.loadMaster());
+    this.search();
+  }
+
+  private loadMaster(): void {
     this.qort09Sv.master().subscribe(master => {
       this.masterData = master;
       this.proTypes = master?.proTypes ?? [];
     });
-    this.search();
   }
 
   search(): void {

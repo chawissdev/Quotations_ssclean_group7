@@ -1,56 +1,58 @@
 <div class="grid">
   <div class="col-12">
     <div class="card">
-      <h5>QORT11 บันทึกขอเปลี่ยนแปลงโปรโมชัน</h5>
+      <h5>{{ 'label.QORT11.ProgramName' | translate }}</h5>
 
       <div class="grid p-fluid mb-2">
-        <div class="col-12 lg:col-3">
+        <div class="col-12 md:col-6 lg:col-3">
           <p-dropdown [(ngModel)]="filter.proTypeId" [options]="proTypes"
             optionLabel="proTypeName" optionValue="proTypeId"
-            placeholder="ประเภทโปรโมชัน" [showClear]="true" styleClass="w-full">
+            [placeholder]="'label.QORT11.ProTypeName' | translate" [showClear]="true" styleClass="w-full">
           </p-dropdown>
         </div>
 
-        <div class="col-12 lg:col-3">
+        <div class="col-12 md:col-6 lg:col-3">
           <p-autoComplete [(ngModel)]="selectedCustomer" [suggestions]="filteredCustomers"
             (completeMethod)="searchCustomer($event)" field="label"
-            placeholder="ลูกค้า" [dropdown]="true" styleClass="w-full"
+            [placeholder]="'label.QORT09.ArCode' | translate" [dropdown]="true" styleClass="w-full"
             (onSelect)="filter.arCode = $any($event).value"
             (onClear)="filter.arCode = undefined">
           </p-autoComplete>
         </div>
 
-        <div class="col-12 lg:col-3">
+        <div class="col-12 md:col-6 lg:col-3">
           <p-autoComplete [(ngModel)]="selectedCurrency" [suggestions]="filteredCurrencies"
             (completeMethod)="searchCurrency($event)" field="label"
-            placeholder="สกุลเงิน" [dropdown]="true" styleClass="w-full"
+            [placeholder]="'label.QORT09.CurrCode' | translate" [dropdown]="true" styleClass="w-full"
             (onSelect)="filter.currCode = $any($event).value"
             (onClear)="filter.currCode = undefined">
           </p-autoComplete>
         </div>
 
-        <div class="col-12 lg:col-3">
+        <div class="col-12 md:col-6 lg:col-3">
           <p-dropdown [(ngModel)]="filter.status" [options]="statusOptions"
             optionLabel="text" optionValue="value"
-            placeholder="สถานะโปรโมชัน" [showClear]="true" styleClass="w-full">
+            [placeholder]="'label.ALL.Status' | translate" [showClear]="true" styleClass="w-full">
           </p-dropdown>
         </div>
 
-        <div class="col-12 lg:col-3">
-          <textbox [(ngModel)]="filter.proNo" [hasLabel]="false" placeholder="เลขที่โปรโมชัน"></textbox>
+        <div class="col-12 md:col-6 lg:col-3">
+          <textbox [(ngModel)]="filter.proNo" [hasLabel]="false"
+            [placeholder]="'label.QORT11.ProNo' | translate"></textbox>
         </div>
 
-        <div class="col-12 lg:col-3">
-          <textbox [(ngModel)]="filter.proDescTh" [hasLabel]="false" placeholder="ชื่อโปรโมชัน"></textbox>
+        <div class="col-12 md:col-6 lg:col-3">
+          <textbox [(ngModel)]="filter.proDescTh" [hasLabel]="false"
+            [placeholder]="'label.QORT11.ProDescTh' | translate"></textbox>
         </div>
       </div>
 
       <div class="flex flex-wrap gap-2 mb-3">
-        <button icon="pi pi-search" label="ค้นหา" (click)="search()"></button>
-        <button icon="pi pi-times" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
+        <button icon="pi pi-search" [label]="'label.ALL.Search' | translate" (click)="search()"></button>
+        <button icon="pi pi-times" severity="secondary" [label]="'label.ALL.Clear' | translate" (click)="clearFilter()"></button>
         @for (type of proTypes; track type.proTypeId) {
           <button icon="pi pi-plus" severity="success"
-            [label]="'เพิ่ม ' + type.proTypeName"
+            [label]="('label.QORT11.AddPrefix' | translate) + ' ' + type.proTypeName"
             (click)="openDetailWithType(type.proTypeId)">
           </button>
         }
@@ -59,14 +61,14 @@
       <p-table [value]="proList" [rows]="10" [paginator]="true">
         <ng-template pTemplate="header">
           <tr>
-            <th>เลขที่รหัสโปรโมชัน</th>
-            <th class="text-center">Rev</th>
-            <th>วันที่มีผล</th>
-            <th>ชื่อโปรโมชัน</th>
-            <th>ผู้อนุมัติ</th>
-            <th class="text-center">วันที่อนุมัติ</th>
-            <th>ประเภทโปรโมชัน</th>
-            <th class="text-center">สถานะ</th>
+            <th>{{ 'label.QORT11.ProNo' | translate }}</th>
+            <th class="text-center">{{ 'label.QORT11.ProRev' | translate }}</th>
+            <th>{{ 'label.QORT11.EffectiveDate' | translate }}</th>
+            <th>{{ 'label.QORT11.ProDescTh' | translate }}</th>
+            <th>{{ 'label.QORT11.ApproveBy' | translate }}</th>
+            <th class="text-center">{{ 'label.QORT11.ApproveDate' | translate }}</th>
+            <th>{{ 'label.QORT11.ProTypeName' | translate }}</th>
+            <th class="text-center">{{ 'label.ALL.Status' | translate }}</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-row>
@@ -86,7 +88,7 @@
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="8" class="text-center">ไม่พบข้อมูลใบขอเปลี่ยนแปลงโปรโมชัน</td></tr>
+          <tr><td colspan="8" class="text-center">{{ 'label.QORT11.NoData' | translate }}</td></tr>
         </ng-template>
       </p-table>
 

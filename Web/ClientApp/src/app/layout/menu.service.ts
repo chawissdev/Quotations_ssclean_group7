@@ -90,7 +90,7 @@ export class MenuService {
                             { label: 'Standard Price / Price List', icon: 'pi pi-fw pi-pencil', routerLink: ['/qo/qort05'] },
                             { label: 'Approve Standard Price / Price List', icon: 'pi pi-fw pi-check-circle', routerLink: ['/qo/qort06'] },
                             { label: 'Request Price Change', icon: 'pi pi-fw pi-sync', routerLink: ['/qo/qort07'] },
-                            { label: 'QODT01 Quote Domestic', icon: 'pi pi-fw pi-file', routerLink: ['/qo/qodt01'] }
+                            
                         ]
                     },
                     {
@@ -100,6 +100,13 @@ export class MenuService {
                             { label: 'Create Promotion', icon: 'pi pi-fw pi-pencil', routerLink: ['/qo/qort09'] },
                             { label: 'Approve Promotion', icon: 'pi pi-fw pi-check-circle', routerLink: ['/qo/qort10'] },
                             { label: 'Request Promotion Change', icon: 'pi pi-fw pi-sync', routerLink: ['/qo/qort11/detail'] }
+                        ]
+                    },
+                    {
+                        label: 'Make Quotation',
+                        icon: "pi pi-file-edit",
+                        items: [
+                            { label: 'QODT01 Quote Domestic', icon: 'pi pi-fw pi-file', routerLink: ['/qo/qodt01'] }
                         ]
                     }
                 ]

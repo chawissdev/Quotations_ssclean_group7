@@ -48,12 +48,19 @@ namespace Application.Features.QORT09.Query
         public class Handler : IRequestHandler<Query, MasterDTO>
         {
             private readonly ICleanDbContext _context;
-            public Handler(ICleanDbContext context) => _context = context;
+            private readonly ICurrentUserAccessor _user;
+            public Handler(ICleanDbContext context, ICurrentUserAccessor user)
+            {
+                _context = context;
+                _user = user;
+            }
 
             public async Task<MasterDTO> Handle(Query request, CancellationToken cancellationToken)
             {
-                const string linId = "TH";
                 const string ouCode = "1001";
+                // ภาษาปัจจุบันของผู้ใช้ (normalize เป็น TH/EN) — ใช้เลือกชื่อ dropdown ให้สลับภาษาได้
+                var linId = string.Equals(_user.Language, "EN", StringComparison.OrdinalIgnoreCase) ? "EN" : "TH";
+                var isEn = linId == "EN";
 
                 var proTypes = await _context.Set<QoProType>()
                     .Where(x => x.OuCode == ouCode && x.Active)
@@ -62,14 +69,17 @@ namespace Application.Features.QORT09.Query
                     {
                         ProTypeId = x.ProTypeId,
                         ProType = x.ProType,
-                        Name = x.ProNameTha,
+                        // ชื่อประเภทตามภาษา — ถ้า EN ไม่มีให้ fallback เป็น TH
+                        Name = isEn ? (x.ProNameEng ?? x.ProNameTha) : x.ProNameTha,
                         Prefix = x.Prefix,
                     }).ToListAsync(cancellationToken);
 
-                // สกุลเงิน — db.db_currency (แหล่งเดียวกับ QORT05) — field ตรงกับที่ frontend ใช้ (currCode/currNameTh)
+                // สกุลเงิน — db.db_currency (แหล่งเดียวกับ QORT05)
+                // currNameTh = ชื่อตามภาษา (ใช้ filter), currDisplay = "[code] - ชื่อ" (แสดงใน dropdown แบบ QORT05)
                 var currencies = await _context.QueryAsync<dynamic>(
                     @"SELECT curr_code AS ""currCode"",
-                             get_name(@LinId, cur_name_tha, cur_name_eng) AS ""currNameTh""
+                             get_name(@LinId, cur_name_tha, cur_name_eng) AS ""currNameTh"",
+                             CONCAT(curr_code, ' - ', get_name(@LinId, cur_name_tha, cur_name_eng)) AS ""currDisplay""
                       FROM db.db_currency WHERE ou_code = @OuCode ORDER BY curr_code",
                     new { LinId = linId, OuCode = ouCode }, cancellationToken);
 

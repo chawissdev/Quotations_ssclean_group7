@@ -6,6 +6,7 @@ import { ModalService } from '@app/shared/components/modal/modal.service';
 import { NotifyService } from '@app/core/services/notify.service';
 import { QoProMasterListDTO, QoProType, promoStatusLabel, promoStatusSeverity, PTagSeverity } from '@app/models/qo/qo-promotion.model';
 import { Qort09Service, ListQuery } from './qort09.service';
+import { I18nService } from '@app/core/services/i18n.service';
 
 @Component({
   selector: 'x-qort09',
@@ -41,12 +42,23 @@ export class Qort09Component implements OnInit {
     private activatedRoute: ActivatedRoute,
     private router: Router,
     private md: ModalService,
-    private ms: NotifyService
+    private ms: NotifyService,
+    private i18n: I18nService
   ) {}
 
   ngOnInit(): void {
     this.activatedRoute.data.subscribe(({ proList, master }) => {
       this.proList = proList ?? [];
+      this.masterData = master;
+      this.proTypes = master?.proTypes ?? [];
+    });
+
+    // โหลด master ใหม่เมื่อสลับภาษา เพื่อให้ชื่อประเภท/ลูกค้า/สกุลเงิน เปลี่ยนตามภาษา
+    this.i18n.onLangChanged.subscribe(() => this.reloadMaster());
+  }
+
+  private reloadMaster(): void {
+    this.sv.master().subscribe(master => {
       this.masterData = master;
       this.proTypes = master?.proTypes ?? [];
     });

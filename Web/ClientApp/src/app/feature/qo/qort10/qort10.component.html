@@ -1,64 +1,65 @@
 <div class="grid">
   <div class="col-12">
     <div class="card">
-      <h5>QORT10 อนุมัติโปรโมชัน (ส่งเสริมการขาย)</h5>
+      <h5>{{ 'label.QORT10.ProgramName' | translate }}</h5>
 
       <div class="grid p-fluid mb-2">
-        <div class="col-12 lg:col-3">
+        <div class="col-12 md:col-6 lg:col-3">
           <p-dropdown [(ngModel)]="filterQuery.proTypeId" [options]="proTypes"
             optionLabel="proTypeName" optionValue="proTypeId"
-            placeholder="ประเภทโปรโมชัน" [showClear]="true" styleClass="w-full">
+            [placeholder]="'label.QORT10.ProTypeName' | translate" [showClear]="true" styleClass="w-full">
           </p-dropdown>
         </div>
 
-        <div class="col-12 lg:col-3">
+        <div class="col-12 md:col-6 lg:col-3">
           <p-autoComplete [(ngModel)]="selectedCustomer" [suggestions]="filteredCustomers"
             (completeMethod)="searchCustomer($event)" field="label"
-            placeholder="ลูกค้า" [dropdown]="true" styleClass="w-full"
+            [placeholder]="'label.QORT09.ArCode' | translate" [dropdown]="true" styleClass="w-full"
             (onSelect)="filterQuery.arCode = $any($event).value"
             (onClear)="filterQuery.arCode = undefined">
           </p-autoComplete>
         </div>
 
-        <div class="col-12 lg:col-3">
+        <div class="col-12 md:col-6 lg:col-3">
           <p-autoComplete [(ngModel)]="selectedCurrency" [suggestions]="filteredCurrencies"
             (completeMethod)="searchCurrency($event)" field="label"
-            placeholder="สกุลเงิน" [dropdown]="true" styleClass="w-full"
+            [placeholder]="'label.QORT09.CurrCode' | translate" [dropdown]="true" styleClass="w-full"
             (onSelect)="filterQuery.currCode = $any($event).value"
             (onClear)="filterQuery.currCode = undefined">
           </p-autoComplete>
         </div>
 
-        <div class="col-12 lg:col-3">
+        <div class="col-12 md:col-6 lg:col-3">
           <p-dropdown [(ngModel)]="filterQuery.status" [options]="statusOptions"
             optionLabel="text" optionValue="value"
-            placeholder="สถานะโปรโมชัน" [showClear]="true" styleClass="w-full">
+            [placeholder]="'label.ALL.Status' | translate" [showClear]="true" styleClass="w-full">
           </p-dropdown>
         </div>
 
-        <div class="col-12 lg:col-3">
-          <textbox [(ngModel)]="filterQuery.proNo" [hasLabel]="false" placeholder="เลขที่โปรโมชัน"></textbox>
+        <div class="col-12 md:col-6 lg:col-3">
+          <textbox [(ngModel)]="filterQuery.proNo" [hasLabel]="false"
+            [placeholder]="'label.QORT10.ProNo' | translate"></textbox>
         </div>
 
-        <div class="col-12 lg:col-3">
-          <p-calendar [(ngModel)]="filterQuery.startDateFrom" placeholder="วันที่มีผล (จาก)"
+        <div class="col-12 md:col-6 lg:col-3">
+          <p-calendar [(ngModel)]="filterQuery.startDateFrom" [placeholder]="'label.QORT09.StartDateFrom' | translate"
             dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true"></p-calendar>
         </div>
 
-        <div class="col-12 lg:col-3">
-          <p-calendar [(ngModel)]="filterQuery.startDateTo" placeholder="วันที่มีผล (ถึง)"
+        <div class="col-12 md:col-6 lg:col-3">
+          <p-calendar [(ngModel)]="filterQuery.startDateTo" [placeholder]="'label.QORT09.StartDateTo' | translate"
             dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true"></p-calendar>
         </div>
       </div>
 
       <div class="flex align-items-center mb-3">
         <p-checkbox [binary]="true" [(ngModel)]="filterQuery.isMaxRev" inputId="isMaxRev"></p-checkbox>
-        <label for="isMaxRev" class="ml-2">ดึงเฉพาะ Revision ล่าสุด</label>
+        <label for="isMaxRev" class="ml-2">{{ 'label.QORT05.LatestRevOnly' | translate }}</label>
       </div>
 
       <div class="flex gap-2 mb-3">
-        <button icon="pi pi-search" label="ค้นหา" (click)="search()"></button>
-        <button icon="pi pi-times" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
+        <button icon="pi pi-search" [label]="'label.ALL.Search' | translate" (click)="search()"></button>
+        <button icon="pi pi-times" severity="secondary" [label]="'label.ALL.Clear' | translate" (click)="clearFilter()"></button>
       </div>
 
       <p-table [value]="proList" [rows]="10" [paginator]="true">
@@ -67,15 +68,15 @@
             <th class="text-center" style="width:3rem">
               <p-checkbox [binary]="true" [ngModel]="allSelected" (ngModelChange)="toggleAll($event)"></p-checkbox>
             </th>
-            <th class="text-center">สถานะ</th>
-            <th>เลขที่โปรโมชัน</th>
-            <th class="text-center">Rev</th>
-            <th>วันที่มีผล</th>
-            <th>ชื่อโปรโมชัน</th>
-            <th>ประเภทโปรโมชัน</th>
-            <th>ยกเลิกโดย</th>
-            <th class="text-center">วันที่ยกเลิก</th>
-            <th>หมายเหตุ</th>
+            <th class="text-center">{{ 'label.ALL.Status' | translate }}</th>
+            <th>{{ 'label.QORT10.ProNo' | translate }}</th>
+            <th class="text-center">{{ 'label.QORT10.ProRev' | translate }}</th>
+            <th>{{ 'label.QORT10.EffectiveDate' | translate }}</th>
+            <th>{{ 'label.QORT10.ProDescTh' | translate }}</th>
+            <th>{{ 'label.QORT10.ProTypeName' | translate }}</th>
+            <th>{{ 'label.QORT10.ExpiredBy' | translate }}</th>
+            <th class="text-center">{{ 'label.QORT10.ExpiredDate' | translate }}</th>
+            <th>{{ 'label.QORT10.ExpiredRemark' | translate }}</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-row>
@@ -103,30 +104,29 @@
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="10" class="text-center">ไม่พบข้อมูลโปรโมชัน</td>
+            <td colspan="10" class="text-center">{{ 'label.QORT10.NoData' | translate }}</td>
           </tr>
         </ng-template>
       </p-table>
 
       <div class="flex justify-content-between align-items-center mt-3">
-        <span>จำนวนเอกสารทั้งหมด <strong>{{ proList.length }}</strong> รายการ |
-          เลือก <strong>{{ selectedRows.length }}</strong> รายการ</span>
+        <span>{{ 'label.QORT10.TotalRecords' | translate }} <strong>{{ proList.length }}</strong> {{ 'label.QORT10.Records' | translate }} |
+          {{ 'label.QORT10.Selected' | translate }} <strong>{{ selectedRows.length }}</strong> {{ 'label.QORT10.Records' | translate }}</span>
         <div class="flex gap-2">
-          <!-- ปุ่มแสดงตามสถานะที่ค้นหา: W -> อนุมัติ/ส่งกลับ/ยกเลิก, A -> ยกเลิกอนุมัติและส่งกลับ/ยกเลิก, C -> ไม่มีปุ่ม -->
           @if (canApprove) {
-            <button icon="pi pi-check" severity="success" label="อนุมัติรายการที่เลือก"
+            <button icon="pi pi-check" severity="success" [label]="'label.QORT10.BulkApprove' | translate"
               [disabled]="!hasSelected" (click)="approveSelected()"></button>
           }
           @if (canReject) {
-            <button icon="pi pi-reply" severity="warning" label="ส่งกลับรายการที่เลือก"
+            <button icon="pi pi-reply" severity="warning" [label]="'label.QORT10.BulkReturn' | translate"
               [disabled]="!hasSelected" (click)="rejectSelected()"></button>
           }
           @if (canRevokeApprove) {
-            <button icon="pi pi-undo" severity="secondary" label="ยกเลิกการอนุมัติและส่งกลับ"
+            <button icon="pi pi-undo" severity="secondary" [label]="'label.QORT10.BulkRevokeReturn' | translate"
               [disabled]="!hasSelected" (click)="cancelApproveAndReject()"></button>
           }
           @if (canCancel) {
-            <button icon="pi pi-ban" severity="danger" label="ยกเลิกรายการที่เลือก"
+            <button icon="pi pi-ban" severity="danger" [label]="'label.QORT10.BulkCancel' | translate"
               [disabled]="!hasSelected" (click)="openCancelDialog()"></button>
           }
         </div>
@@ -136,19 +136,19 @@
   </div>
 </div>
 
-<p-dialog header="เหตุผลการยกเลิก" [(visible)]="cancelDialogVisible" [style]="{width: '450px'}" [modal]="true">
+<p-dialog [header]="'label.QORT10.CancelReason' | translate" [(visible)]="cancelDialogVisible" [style]="{width: '450px'}" [modal]="true">
   <div class="grid p-fluid">
     <div class="col-12">
-      <label class="block mb-1 font-medium">เหตุผล *</label>
-      <textbox [(ngModel)]="expiredReason" [hasLabel]="false" placeholder="ระบุเหตุผลการยกเลิก"></textbox>
+      <label class="block mb-1 font-medium">{{ 'label.QORT10.CancelReason' | translate }} *</label>
+      <textbox [(ngModel)]="expiredReason" [hasLabel]="false" [placeholder]="'label.QORT10.CancelReason' | translate"></textbox>
     </div>
     <div class="col-12">
-      <label class="block mb-1 font-medium">หมายเหตุ</label>
-      <textbox [(ngModel)]="expiredRemark" [hasLabel]="false" placeholder="หมายเหตุ (ถ้ามี)"></textbox>
+      <label class="block mb-1 font-medium">{{ 'label.QORT10.CancelRemark' | translate }}</label>
+      <textbox [(ngModel)]="expiredRemark" [hasLabel]="false" [placeholder]="'label.QORT10.CancelRemark' | translate"></textbox>
     </div>
   </div>
   <ng-template pTemplate="footer">
-    <button icon="pi pi-times" severity="secondary" label="ยกเลิก" (click)="cancelDialogVisible = false"></button>
-    <button icon="pi pi-check" label="ยืนยันยกเลิกเอกสาร" (click)="confirmCancel()"></button>
+    <button icon="pi pi-times" severity="secondary" [label]="'label.ALL.Cancel' | translate" (click)="cancelDialogVisible = false"></button>
+    <button icon="pi pi-check" [label]="'label.ALL.Confirm' | translate" (click)="confirmCancel()"></button>
   </ng-template>
 </p-dialog>

@@ -7,10 +7,15 @@ import { ModalService } from '@app/shared/components/modal/modal.service';
 import {
   QoProMasterDetailDTO,
   QoProMasterData,
+  QoProType,
   QoProArDTO,
   QoProCondDTO,
   QoProDetailDTO,
-  RowState
+  RowState,
+  PromoTypeCode,
+  promoStatusLabel,
+  promoStatusSeverity,
+  PTagSeverity
 } from '@app/models/qo/qo-promotion.model';
 import { Qort09Service } from '../qort09.service';
 
@@ -21,7 +26,7 @@ import { Qort09Service } from '../qort09.service';
 export class Qort09DetailComponent implements OnInit {
   data: QoProMasterDetailDTO = {
     proId: '',
-    proNo: 'AUTO',
+    proNo: '',
     proRev: 0,
     isMaxRev: true,
     proDescTh: '',
@@ -36,19 +41,27 @@ export class Qort09DetailComponent implements OnInit {
   master: QoProMasterData = { proTypes: [], currencies: [], customers: [] };
   isNew = true;
 
+  // p-tag สถานะ — pattern เดียวกับ QORT05
+  statusLabel = (status?: string): string => promoStatusLabel(status);
+  statusSeverity = (status?: string): PTagSeverity => promoStatusSeverity(status);
+
   // ประเภทโปรโมชันจาก state (แก้ไขไม่ได้ถ้าสร้างใหม่)
   proTypeIdFromState: string | null = null;
 
-  // ชื่อประเภทโปรโมชันปัจจุบัน
-  get proTypeName(): string {
-    return this.master.proTypes.find(t => t.proTypeId === this.data.proTypeId)?.proTypeName ?? '';
+  // ประเภทโปรโมชันปัจจุบัน (object)
+  get currentProType(): QoProType | undefined {
+    return this.master.proTypes.find(t => t.proTypeId === this.data.proTypeId);
   }
 
-  // ควบคุม Card ที่แสดงตาม proTypeName
-  // ปรับตาม proTypeName จริงจาก DB
-  get isTypeDiscount(): boolean { return this.proTypeName?.includes('ส่วนลด'); }
-  get isTypeFree(): boolean { return this.proTypeName?.includes('แถม'); }
-  get isTypePromoPrice(): boolean { return this.proTypeName?.includes('Promotion Price'); }
+  // ชื่อประเภทโปรโมชันปัจจุบัน
+  get proTypeName(): string {
+    return this.currentProType?.proTypeName ?? '';
+  }
+
+  // ควบคุม Card ที่แสดง — ใช้ proType code (1/2/3) ไม่ผูกกับชื่อ/ภาษา
+  get isTypeDiscount(): boolean { return this.currentProType?.proType === PromoTypeCode.Discount; }
+  get isTypeFree(): boolean { return this.currentProType?.proType === PromoTypeCode.Free; }
+  get isTypePromoPrice(): boolean { return this.currentProType?.proType === PromoTypeCode.PromotionPrice; }
 
   // ส่วนลด: ประเภทส่วนลด
   discountTypeOptions = [
@@ -66,6 +79,12 @@ export class Qort09DetailComponent implements OnInit {
 
   // แถม 1:1
   freeLinkFlag = false;
+
+  // รายการสินค้า/บริการ (group) สำหรับ dropdown เลือกสินค้า — แหล่งเดียวกับ QORT05
+  products: any[] = [];
+  // ค่าที่เลือกใน dropdown เพิ่มสินค้า (productValue = "F1"/"S1")
+  newBuyItem: { productValue?: string | null } = { productValue: null };
+  newFreeItem: { productValue?: string | null } = { productValue: null };
 
   constructor(
     private sv: Qort09Service,
@@ -90,6 +109,47 @@ export class Qort09DetailComponent implements OnInit {
         this.data.proTypeId = this.proTypeIdFromState;
       }
     });
+
+    // โหลดรายการสินค้า/บริการ สำหรับ dropdown เลือกสินค้า
+    this.sv.products().subscribe(p => this.products = p ?? []);
+  }
+
+  // products มาเป็น group (สินค้า/บริการ) — flatten หาตัวจริงจาก value ("F1"/"S1")
+  private findProduct(value?: string | null): any {
+    if (!value) return undefined;
+    for (const group of this.products) {
+      const found = group.items?.find((p: any) => p.value === value);
+      if (found) return found;
+    }
+    return undefined;
+  }
+
+  // เพิ่มสินค้าที่เข้าร่วม (proItemType=1) จาก dropdown
+  addBuyItemFromDropdown(): void {
+    const product = this.findProduct(this.newBuyItem.productValue);
+    if (!product) { this.ms.warning('กรุณาเลือกสินค้า'); return; }
+    this.data.details.push({
+      proDetId: '', proItemType: 1,
+      itemId: product.itemId,
+      itemName: product.text,
+      active: true,
+      rowState: RowState.Add,
+    });
+    this.newBuyItem.productValue = null;
+  }
+
+  // เพิ่มสินค้าแถม (proItemType=2) จาก dropdown
+  addFreeItemFromDropdown(): void {
+    const product = this.findProduct(this.newFreeItem.productValue);
+    if (!product) { this.ms.warning('กรุณาเลือกสินค้าแถม'); return; }
+    this.data.details.push({
+      proDetId: '', proItemType: 2,
+      itemId: product.itemId,
+      itemName: product.text,
+      active: true,
+      rowState: RowState.Add,
+    });
+    this.newFreeItem.productValue = null;
   }
 
   get isReadonly(): boolean {

@@ -33,6 +33,10 @@ export class Qort09Service {
   master = (): Observable<QoProMasterData> =>
     this.http.get<QoProMasterData>('qort09/master');
 
+  // รายการสินค้า/บริการ (group สินค้า/บริการ) — ใช้แหล่งเดียวกับ QORT05 (in_goods + iv_service_item)
+  products = (): Observable<any[]> =>
+    this.http.get<any[]>('qort05/products');
+
   // controller คืน Guid (plain) — pattern เดียวกับ QORT05
   save = (data: Partial<QoProMasterDetailDTO>): Observable<string> =>
     this.http.post<string>('qort09/save', data);

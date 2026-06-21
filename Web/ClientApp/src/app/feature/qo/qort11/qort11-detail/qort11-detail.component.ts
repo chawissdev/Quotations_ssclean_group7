@@ -4,7 +4,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NotifyService } from '@app/core/services/notify.service';
 import { ModalService } from '@app/shared/components/modal/modal.service';
-import { QoProMasterListDTO, QoProMasterData } from '@app/models/qo/qo-promotion.model';
+import { QoProMasterListDTO, QoProMasterData, QoProType, PromoTypeCode } from '@app/models/qo/qo-promotion.model';
 import { AutoCompleteSelectEvent } from 'primeng/autocomplete';
 import {
   QoProMasterRevisionDTO,
@@ -102,13 +102,18 @@ export class Qort11DetailComponent implements OnInit {
     });
   }
 
-  get proTypeName(): string {
-    return this.master.proTypes.find(t => t.proTypeId === this.data.proTypeId)?.proTypeName ?? '';
+  get currentProType(): QoProType | undefined {
+    return this.master.proTypes.find(t => t.proTypeId === this.data.proTypeId);
   }
 
-  get isTypeDiscount(): boolean { return this.proTypeName?.includes('ส่วนลด'); }
-  get isTypeFree(): boolean { return this.proTypeName?.includes('แถม'); }
-  get isTypePromoPrice(): boolean { return this.proTypeName?.includes('Promotion Price'); }
+  get proTypeName(): string {
+    return this.currentProType?.proTypeName ?? '';
+  }
+
+  // ใช้ proType code (1/2/3) ไม่ผูกกับชื่อ/ภาษา
+  get isTypeDiscount(): boolean { return this.currentProType?.proType === PromoTypeCode.Discount; }
+  get isTypeFree(): boolean { return this.currentProType?.proType === PromoTypeCode.Free; }
+  get isTypePromoPrice(): boolean { return this.currentProType?.proType === PromoTypeCode.PromotionPrice; }
 
   get canSave(): boolean { return this.isLoaded && this.data.status === 'N'; }
   get canSubmit(): boolean { return this.isLoaded && this.data.status === 'N'; }
