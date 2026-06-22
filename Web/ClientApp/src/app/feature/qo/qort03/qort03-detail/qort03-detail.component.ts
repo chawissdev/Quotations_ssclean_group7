@@ -1,21 +1,23 @@
 // Angular/feature/qo/qort03/qort03-detail/qort03-detail.component.ts
 // Customer detail form shared by QORT03 and QORT04 approve mode
 
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NotifyService } from '@app/core/services/notify.service';
 import { ModalService } from '@app/shared/components/modal/modal.service';
+import { I18nService } from '@app/core/services/i18n.service';
+import { TranslateService } from '@ngx-translate/core';
 import { QoArDetailDTO, QoArMasterData, QoArContactDTO, QoArCurrencyDTO, QoArDeliveryDTO, QoArInvoiceAddrDTO } from '@app/models/qo/qo-ar.model';
 import { RowState } from '@app/shared/types/data.types';
 import { Qort03Service } from '../qort03.service';
 import { Qort04Service } from '../../qort04/qort04.service';
-import { filter, switchMap } from 'rxjs';
+import { filter, switchMap, Subscription } from 'rxjs';
 
 @Component({
   selector: 'x-qort03-detail',
   templateUrl: './qort03-detail.component.html'
 })
-export class Qort03DetailComponent implements OnInit {
+export class Qort03DetailComponent implements OnInit, OnDestroy {
   readonly RowState = RowState;
 
   ar!: QoArDetailDTO;
@@ -26,13 +28,17 @@ export class Qort03DetailComponent implements OnInit {
 
   activeTab = 0;
 
+  private langChangeSubscription?: Subscription;
+
   constructor(
     private sv03: Qort03Service,
     private sv04: Qort04Service,
     private activatedRoute: ActivatedRoute,
     private router: Router,
     private ms: NotifyService,
-    private md: ModalService
+    private md: ModalService,
+    private i18n: I18nService,
+    private translate: TranslateService
   ) {}
 
   ngOnInit(): void {
@@ -47,6 +53,22 @@ export class Qort03DetailComponent implements OnInit {
         this.ar.deliveries.push({ arDeliveryId: '', isDefault: true, rowState: RowState.Add });
       if (this.ar.invoiceAddresses.length === 0)
         this.ar.invoiceAddresses.push({ arInvoiceAddrId: '', isDefault: true, rowState: RowState.Add });
+    });
+
+    this.langChangeSubscription = this.i18n.onLangChanged.subscribe(() => {
+      this.reloadMaster();
+      // Force re-render
+      this.ar = { ...this.ar };
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.langChangeSubscription?.unsubscribe();
+  }
+
+  private reloadMaster(): void {
+    this.sv03.master().subscribe(master => {
+      this.master = master;
     });
   }
 
@@ -75,14 +97,15 @@ export class Qort03DetailComponent implements OnInit {
   get hasApproved() { return this.isExisting && this.ar.arStatus === 'A'; }
 
   get statusLabel(): string {
-    switch (this.ar.arStatus) {
-      case 'N': return 'label.QORT03.StatusNew';
-      case 'S': return 'label.QORT03.StatusSubmitted';
-      case 'W': return 'label.QORT03.StatusWaitingApprove';
-      case 'A': return 'label.QORT03.StatusApproved';
-      case 'R': return 'label.QORT03.StatusRejected';
-      default:  return '-';
-    }
+    const keyMap: { [key: string]: string } = {
+      'N': 'label.QORT03.StatusNew',
+      'S': 'label.QORT03.StatusSubmitted',
+      'W': 'label.QORT03.StatusWaitingApprove',
+      'A': 'label.QORT03.StatusApproved',
+      'R': 'label.QORT03.StatusRejected',
+    };
+    const key = keyMap[this.ar.arStatus || ''] || '-';
+    return this.translate.instant(key);
   }
 
   get statusSeverity(): 'success' | 'info' | 'warning' | 'danger' | 'secondary' | 'contrast' {
