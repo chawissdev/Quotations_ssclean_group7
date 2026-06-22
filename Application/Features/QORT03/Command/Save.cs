@@ -175,11 +175,13 @@ namespace Application.Features.QORT03.Command
 
             private async Task<string> GenerateArCodeAsync(CancellationToken token)
             {
+                // รูปแบบใหม่: ar_code เป็นเลข 5 หลัก เริ่มที่ 10001 (เดิมคือ C00001)
+                // running เริ่มที่ 1 แล้วบวก 10000 เพื่อให้ตัวแรกคือ 10001
                 int running = 1;
                 string newCode;
                 do
                 {
-                    newCode = $"C{running:D5}";
+                    newCode = (10000 + running).ToString();
                     bool exists = await _context.Set<QoArMaster>()
                         .AnyAsync(x => x.ArCode == newCode, token);
                     if (!exists) break;
