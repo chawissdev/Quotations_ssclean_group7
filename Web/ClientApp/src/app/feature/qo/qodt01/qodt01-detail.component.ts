@@ -12,7 +12,8 @@ export class Qodt01DetailComponent implements OnInit {
   detail?: QoQodt01DetailDTO;
   displayPrintDialog = false;
   showVat = false;
-  selectedVatType = 'E';
+  // default vat_type = 'I' (Include) ตาม default ลูกค้าในประเทศ (qo_ar_master.vat_type)
+  selectedVatType = 'I';
   vatTypes = [
     { value: 'E', text: 'Exclude VAT (แยกนอก)' },
     { value: 'I', text: 'Include VAT (รวมใน)' },
@@ -39,7 +40,7 @@ export class Qodt01DetailComponent implements OnInit {
   openPrintDialog(): void {
     if (!this.detail) return;
     this.showVat = false;
-    this.selectedVatType = this.detail.vatType ?? 'E';
+    this.selectedVatType = this.detail.vatType ?? 'I';
     this.displayPrintDialog = true;
   }
 
@@ -53,18 +54,47 @@ export class Qodt01DetailComponent implements OnInit {
     const d = this.detail;
     const today = new Date().toLocaleDateString('th-TH', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
+    // เลขที่/วันที่เอกสาร: ใช้ของใบเสนอราคาจริงถ้ามี ไม่งั้น fallback
+    const docNo = d.qoNo ? (d.revNo ? `${d.qoNo} (Rev.${d.revNo})` : d.qoNo) : (d.arCode ?? '-');
+    const docDate = d.qoDate
+      ? new Date(d.qoDate).toLocaleDateString('th-TH', { day: '2-digit', month: '2-digit', year: 'numeric' })
+      : today;
+
     // Build address string
     const addr = [d.addNumber, d.addMoo, d.addSoi, d.addRoad, d.addTumbon, d.addAmphur, d.provinceCode, d.postalCode]
       .filter(Boolean).join(' ');
 
-    // Primary contact
+    // ผู้ติดต่อ (เรียน): ใช้ contact_name ของใบเสนอราคาก่อน แล้วค่อย contact แรกของลูกค้า
     const contact = d.contacts?.[0];
-    const contactName = contact ? (contact.contactName ?? '').trim() || '-' : '-';
+    const contactName = (d.contactNameQo ?? '').trim()
+      || (contact ? (contact.contactName ?? '').trim() : '') || '-';
 
-    // Build price rows
+    // Build item rows — ใช้รายการที่ "save จริง" (qoItems) ก่อน ถ้าไม่มีค่อย fallback
+    // ไปแฟ้มราคา ตาม requirement sheet "รายงาน": ราคา = u_price_ex, จำนวน = qty
     let priceRows = '';
-    if (d.priceDetails && d.priceDetails.length > 0) {
+    let sumPrice = 0;
+    const hasSavedQuote = !!(d.qoItems && d.qoItems.length > 0);
+
+    if (hasSavedQuote) {
+      d.qoItems!.forEach((it, i) => {
+        const lineTotal = it.totalAmt ?? (it.uPriceEx * it.qty);
+        sumPrice += lineTotal;
+        const name = [it.itemCode, it.itemName].filter(Boolean).join(' ');
+        const desc = it.itemDesc ? `<br><span style="margin-left:16px;color:#555">${it.itemDesc}</span>` : '';
+        priceRows += `
+          <tr>
+            <td style="text-align:center;border:1px solid #aaa;padding:6px">${i + 1}</td>
+            <td style="border:1px solid #aaa;padding:6px">${name || '-'}${desc}</td>
+            <td style="text-align:right;border:1px solid #aaa;padding:6px">${it.uPriceEx.toLocaleString('th-TH', {minimumFractionDigits:2})}</td>
+            <td style="text-align:center;border:1px solid #aaa;padding:6px">${it.qty.toLocaleString('th-TH')}</td>
+            <td style="text-align:right;border:1px solid #aaa;padding:6px">${lineTotal.toLocaleString('th-TH', {minimumFractionDigits:2})}</td>
+          </tr>`;
+      });
+      // ถ้ามียอดรวมจาก qo_master ใช้ค่านั้น (รวมส่วนลดแล้ว) เป็นยอดสุทธิ
+      if (d.totalAmt != null) sumPrice = d.totalAmt;
+    } else if (d.priceDetails && d.priceDetails.length > 0) {
       d.priceDetails.forEach((p, i) => {
+        sumPrice += (p.exfacPrice ?? 0);
         priceRows += `
           <tr>
             <td style="text-align:center;border:1px solid #aaa;padding:6px">${i + 1}</td>
@@ -79,9 +109,6 @@ export class Qodt01DetailComponent implements OnInit {
     } else {
       priceRows = `<tr><td colspan="5" style="text-align:center;padding:12px;border:1px solid #aaa">ไม่มีข้อมูลราคา</td></tr>`;
     }
-
-    // Totals
-    const sumPrice = d.priceDetails?.reduce((s, p) => s + (p.exfacPrice ?? 0), 0) ?? 0;
     const vatRate = d.vatRate ?? 7;
     let totalPrice = sumPrice;
     let vat = 0;
@@ -205,10 +232,10 @@ export class Qodt01DetailComponent implements OnInit {
     <tr>
       <td class="label" style="width:14%">เลขที่</td>
       <td class="colon">:</td>
-      <td style="width:36%">${d.arCode ?? '-'}</td>
+      <td style="width:36%">${docNo}</td>
       <td class="label" style="width:14%">วันที่</td>
       <td class="colon">:</td>
-      <td>${today}</td>
+      <td>${docDate}</td>
     </tr>
     <tr class="divider-row">
       <td class="label">ชื่อลูกค้า</td>

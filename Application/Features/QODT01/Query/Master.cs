@@ -28,8 +28,9 @@ namespace Application.Features.QODT01.Query
             {
                 var q = _context.Set<QoArMaster>().AsQueryable();
 
-                // apply default filters similar to list (only domestic)
-                q = q.Where(x => x.OuCode == "1001" && x.CountryFlag == "D");
+                // apply default filters similar to list:
+                // only domestic (country_flag = 'D') and approved customers (ar_status = 'A')
+                q = q.Where(x => x.OuCode == "1001" && x.CountryFlag == "D" && x.ArStatus == "A");
 
                 var soSubtype = await q
                     .Where(x => x.SoSubtypeId != null)

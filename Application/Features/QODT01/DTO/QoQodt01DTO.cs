@@ -5,16 +5,26 @@ namespace Application.Features.QODT01.DTO
 {
     public class QoQodt01ListDTO
     {
+        // ── ข้อมูลใบเสนอราคา (qo_master) — รายแถว = 1 ใบเสนอราคา (revision ล่าสุด) ──
+        public Guid? QoId { get; set; }                 // null = ลูกค้ายังไม่มีใบเสนอราคา
+        public string? QoNo { get; set; }               // เลขที่ใบเสนอราคา (C18)
+        public int? RevNo { get; set; }                 // Revision (E18)
+        public string? QoSubType { get; set; }          // ประเภทเอกสารย่อย
+        public DateTime? EndDate { get; set; }          // ราคามีผลถึง (M18)
+        public string? ApprovedBy { get; set; }         // ผู้อนุมัติ (O18)
+        public DateTime? ApprovedDate { get; set; }     // วันที่อนุมัติ (Q18)
+        public string? Status { get; set; }             // สถานะใบเสนอราคา (S18) — N/W/A/R/O/C
+        public string? StatusName { get; set; }
+        public bool IsRevision { get; set; }            // มีการทำ revision (rev_no > 0)
+
+        // ── ข้อมูลลูกค้า (qo_ar_master) ──
         public Guid ArMasterId { get; set; }
-        public string ArCode { get; set; } = null!;
+        public string ArCode { get; set; } = null!;     // ลูกค้า (F18)
         public string? ArNameTha { get; set; }
-        public string? SoSubtypeId { get; set; }
+        public string? SalesId { get; set; }            // พนักงานขาย (J18)
         public string? PaymentCode { get; set; }
-        public string? SalesId { get; set; }
-        public string? ArStatus { get; set; }
-        public string? ArStatusName { get; set; }
+        public string? SoSubtypeId { get; set; }
         public string? CountryFlag { get; set; }
-        public bool IsRevision { get; set; }
     }
 
     public class QoQodt01DetailDTO
@@ -93,6 +103,36 @@ namespace Application.Features.QODT01.DTO
         public List<QoQodt01PriceDetailDTO> PriceDetails { get; set; } = new();
         public List<QoQodt01PromotionDTO> Promotions { get; set; } = new();
         public List<QoQodt01ContentDTO> Contents { get; set; } = new();
+
+        // ── ใบเสนอราคา revision ล่าสุด (qo_master/qo_detail) — ใช้สำหรับพิมพ์รายงาน ──
+        // ตาม requirement sheet "รายงาน": รายการ = item_desc, ราคา = u_price_ex,
+        // จำนวน = qty, total = qo_master.total_amt (ไม่ใช่ราคาตั้งจากแฟ้มราคา)
+        public string? QoNo { get; set; }
+        public int? RevNo { get; set; }
+        public DateTime? QoDate { get; set; }
+        public DateTime? EndDate { get; set; }
+        public int? LeadTime { get; set; }
+        public string? QoTitle { get; set; }
+        public string? QoRemark { get; set; }
+        public string? LetterClosing { get; set; }
+        public string? PaymentDetail { get; set; }
+        public string? ContactNameQo { get; set; }
+        public decimal? GrossAmt { get; set; }
+        public decimal? TotDiscAmt { get; set; }
+        public decimal? NetAmt { get; set; }
+        public decimal? TotalAmt { get; set; }
+        public List<QoQodt01QoItemDTO> QoItems { get; set; } = new();
+    }
+
+    public class QoQodt01QoItemDTO
+    {
+        public int ItemId { get; set; }
+        public string? ItemCode { get; set; }
+        public string? ItemName { get; set; }
+        public string? ItemDesc { get; set; }
+        public decimal UPriceEx { get; set; }   // ราคาเสนอ
+        public decimal Qty { get; set; }
+        public decimal TotalAmt { get; set; }
     }
 
     public class QoQodt01ContactDTO
@@ -237,6 +277,16 @@ namespace Application.Features.QODT01.DTO
         public bool? ShowVat { get; set; }
         public string? VatType { get; set; }
         public Guid? PlId { get; set; }
+
+        // ── Editable fields ตาม requirement หน้ารายละเอียด (B54-B80, B115) ──
+        public DateTime? QoDate { get; set; }          // วันที่เสนอราคา (M55)
+        public DateTime? EndDate { get; set; }         // ราคามีผลถึง (M57) — กรอกอย่างใดอย่างหนึ่งกับ LeadTime
+        public int? LeadTime { get; set; }             // จำนวนวันนับจากวันที่เสนอราคา (R57)
+        public string? PaymentDetail { get; set; }     // รายละเอียดการชำระเงิน (M63)
+        public string? DeliveryDetail { get; set; }    // รายละเอียดการส่งมอบ (M61)
+        public string? ContactName { get; set; }       // ผู้ที่ติดต่อด้วย (C71)
+        public string? QoTitle { get; set; }           // หัวเรื่อง (C73)
+        public string? LetterClosing { get; set; }     // คำลงท้าย (C79)
 
         // Items from price list, merged with any saved qo_detail rows
         public List<QoDetailItemDTO> Items { get; set; } = new();

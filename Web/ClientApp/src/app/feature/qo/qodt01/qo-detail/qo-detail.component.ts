@@ -9,13 +9,26 @@ import { MessageService } from 'primeng/api';
 @Component({
   selector: 'x-qo-detail',
   templateUrl: './qo-detail.component.html',
-  styleUrls: ['./qo-detail.component.css']
+  styleUrls: ['./qo-detail.component.css'],
+  providers: [MessageService]
 })
 export class QoDetailComponent implements OnInit {
   arMasterId = '';
   detail?: QoMasterDetailDTO;
   loading = false;
-  
+
+  // p-tag สถานะข้าง header (pattern เดียวกับ QORT05): map status -> severity
+  get statusSeverity(): 'success' | 'warning' | 'info' | 'danger' | undefined {
+    switch (this.detail?.status) {
+      case 'A': return 'success';   // อนุมัติ
+      case 'W': return 'warning';   // รออนุมัติ
+      case 'R': return 'danger';    // ส่งกลับ
+      case 'C': return 'danger';    // ยกเลิก
+      case 'O': return 'info';      // อ้างอิงใบสั่งขาย
+      default:  return 'info';      // N ปกติ
+    }
+  }
+
   // Save Revision Remark Dialog
   showRemarkDialog = false;
   revisionRemark = '';
@@ -110,7 +123,7 @@ export class QoDetailComponent implements OnInit {
   validateForm(): boolean {
     if (!this.detail) return false;
 
-    // Check if at least one promotion is selected or item has quantity
+    // Check if at least one item has quantity
     const hasActiveItems = this.detail.items.some(x => x.qty > 0);
     if (!hasActiveItems) {
       this.messageService.add({
@@ -121,13 +134,62 @@ export class QoDetailComponent implements OnInit {
       return false;
     }
 
+    const hasEndDate = !!this.detail.endDate;
+    const hasLeadTime = !!this.detail.leadTime && this.detail.leadTime > 0;
+
+    // requirement B115: ราคามีผลถึง (endDate) หรือ จำนวนวัน (leadTime)
+    // ต้องกรอกอย่างใดอย่างหนึ่ง
+    if (!hasEndDate && !hasLeadTime) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'คำเตือน',
+        detail: "กรุณาระบุ 'ราคามีผลถึง' หรือ 'จำนวนวันนับจากวันที่เสนอราคา' อย่างใดอย่างหนึ่ง"
+      });
+      return false;
+    }
+
+    // ต้องเลือกอย่างใดอย่างหนึ่ง — กรอกทั้งคู่พร้อมกันไม่ได้
+    if (hasEndDate && hasLeadTime) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'คำเตือน',
+        detail: "กรุณาระบุ 'ราคามีผลถึง' หรือ 'จำนวนวัน' อย่างใดอย่างหนึ่งเท่านั้น (ไม่กรอกทั้งสองช่อง)"
+      });
+      return false;
+    }
+
+    // ราคามีผลถึง ต้องเป็นวันที่หลังวันที่เสนอราคา
+    if (hasEndDate) {
+      const qoDate = this.detail.qoDate ? new Date(this.detail.qoDate) : new Date();
+      const endDate = new Date(this.detail.endDate!);
+      // เทียบเฉพาะวันที่ (ตัดเวลา)
+      qoDate.setHours(0, 0, 0, 0);
+      endDate.setHours(0, 0, 0, 0);
+      if (endDate <= qoDate) {
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'คำเตือน',
+          detail: "'ราคามีผลถึง' ต้องเป็นวันที่หลังวันที่เสนอราคา"
+        });
+        return false;
+      }
+    }
+
     return true;
   }
 
   openSaveDialog(): void {
-    if (this.validateForm()) {
+    if (!this.validateForm()) return;
+
+    // requirement C67/D124: หมายเหตุการเปลี่ยน Revision แสดงเฉพาะเอกสารที่ทำ revision
+    // ใบใหม่ (ยังไม่มี qoId = ยังไม่มีใบเสนอราคาของลูกค้านี้) บันทึกได้เลย ไม่ต้องกรอก remark
+    // ใบที่มีอยู่แล้ว (มี qoId) การบันทึก = ทำ revision ใหม่ → เด้ง popup ให้กรอกเหตุผล
+    if (this.detail?.qoId) {
       this.revisionRemark = '';
       this.showRemarkDialog = true;
+    } else {
+      this.revisionRemark = '';
+      this.save();
     }
   }
 

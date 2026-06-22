@@ -48,42 +48,69 @@
         <button icon="pi pi-times" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
       </div>
 
+      <div class="flex justify-content-end mb-2">
+        <button pButton label="เพิ่ม" icon="pi pi-plus" class="p-button-success w-auto" (click)="openAddDialog()"></button>
+      </div>
+
       <datatable [rows]="list">
         <ng-template pTemplate="header">
           <tr>
-            <th>Quote No</th>
-            <th>Customer</th>
-            <th>Qo Sub Type</th>
-            <th>Payment</th>
-            <th>Sales ID</th>
-            <th class="text-center">Status</th>
-            <th class="text-center">Country</th>
-            <th class="text-center">Revision</th>
+            <th>เลขที่ใบเสนอราคา</th>
+            <th class="text-center">Rev</th>
+            <th>ลูกค้า</th>
+            <th>พนักงานขาย</th>
+            <th class="text-center">ราคามีผลถึง</th>
+            <th>ผู้อนุมัติ</th>
+            <th class="text-center">วันที่อนุมัติ</th>
+            <th class="text-center">สถานะ</th>
             <th class="text-center">New Revision</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-row>
           <tr>
             <td>
-              <a href="javascript:void(0)" (click)="openDetail(row)">{{ row.arCode }}</a>
+              <a href="javascript:void(0)" (click)="openDetail(row)">{{ row.qoNo }}</a>
             </td>
-            <td>{{ row.arNameTha }}</td>
-            <td>{{ row.soSubtypeId }}</td>
-            <td>{{ row.paymentCode }}</td>
+            <td class="text-center">
+              {{ row.revNo }}
+              <i *ngIf="row.isRevision" class="pi pi-refresh text-blue-600 ml-1" title="มีการทำ revision"></i>
+            </td>
+            <td>{{ row.arCode }} - {{ row.arNameTha }}</td>
             <td>{{ row.salesId }}</td>
-            <td class="text-center">{{ row.arStatusName }}</td>
-            <td class="text-center">{{ row.countryFlag }}</td>
+            <td class="text-center">{{ row.endDate ? (row.endDate | date:'dd/MM/yyyy') : '-' }}</td>
+            <td>{{ row.approvedBy || '-' }}</td>
+            <td class="text-center">{{ row.approvedDate ? (row.approvedDate | date:'dd/MM/yyyy') : '-' }}</td>
+            <td class="text-center">{{ row.statusName }}</td>
             <td class="text-center">
-              <i *ngIf="row.isRevision" class="pi pi-refresh text-blue-600"></i>
-            </td>
-            <td class="text-center">
-              <a href="javascript:void(0)" (click)="openNewRevision(row)" title="New Revision">
+              <a href="javascript:void(0)" (click)="openNewRevision(row)" title="ทำ Revision ใหม่">
                 <i class="pi pi-plus-circle text-green-600" style="font-size: 1.25rem;"></i>
               </a>
             </td>
           </tr>
         </ng-template>
       </datatable>
+
+      <!-- Dialog เลือกลูกค้าเพื่อสร้างใบเสนอราคาใหม่ -->
+      <p-dialog header="สร้างใบเสนอราคาใหม่" [(visible)]="showAddDialog" [modal]="true"
+                [style]="{ width: '480px' }" [draggable]="false" [resizable]="false">
+        <div class="grid p-fluid">
+          <div class="col-12 field">
+            <label class="font-semibold mb-2">เลือกลูกค้า <span class="text-secondary">(เฉพาะลูกค้าที่อนุมัติแล้วและยังไม่มีใบเสนอราคา)</span></label>
+            <p-dropdown [options]="newQuoteCustomers" [(ngModel)]="selectedCustomerId"
+                        optionLabel="displayName" optionValue="arMasterId"
+                        [filter]="true" filterBy="displayName" appendTo="body"
+                        [style]="{ width: '100%' }" [autoDisplayFirst]="false"
+                        placeholder="ค้นหา / เลือกลูกค้า" [showClear]="true"
+                        [emptyMessage]="loadingCustomers ? 'กำลังโหลด...' : 'ไม่มีลูกค้าที่สร้างใบเสนอราคาใหม่ได้'">
+            </p-dropdown>
+          </div>
+        </div>
+        <ng-template pTemplate="footer">
+          <button pButton label="ยกเลิก" icon="pi pi-times" class="p-button-text" (click)="showAddDialog = false"></button>
+          <button pButton label="สร้างใบเสนอราคา" icon="pi pi-check" class="p-button-success"
+                  [disabled]="!selectedCustomerId" (click)="confirmAdd()"></button>
+        </ng-template>
+      </p-dialog>
     </div>
   </div>
 </div>

@@ -12,16 +12,25 @@ export interface Qodt01ListQuery {
 }
 
 export interface QoQodt01ListDTO {
+  // ข้อมูลใบเสนอราคา (qo_master)
+  qoId?: string;
+  qoNo?: string;
+  revNo?: number;
+  qoSubType?: string;
+  endDate?: Date | string;
+  approvedBy?: string;
+  approvedDate?: Date | string;
+  status?: string;
+  statusName?: string;
+  isRevision?: boolean;
+  // ข้อมูลลูกค้า (qo_ar_master)
   arMasterId: string;
   arCode: string;
   arNameTha?: string;
-  soSubtypeId?: string;
-  paymentCode?: string;
   salesId?: string;
-  arStatus?: string;
-  arStatusName?: string;
+  paymentCode?: string;
+  soSubtypeId?: string;
   countryFlag?: string;
-  isRevision?: boolean;
 }
 
 export interface QoQodt01DetailDTO {
@@ -99,6 +108,33 @@ export interface QoQodt01DetailDTO {
   priceDetails: QoQodt01PriceDetailDTO[];
   promotions: QoQodt01PromotionDTO[];
   contents: QoQodt01ContentDTO[];
+
+  // ใบเสนอราคา revision ล่าสุด (สำหรับพิมพ์รายงาน)
+  qoNo?: string;
+  revNo?: number;
+  qoDate?: Date | string;
+  endDate?: Date | string;
+  leadTime?: number;
+  qoTitle?: string;
+  qoRemark?: string;
+  letterClosing?: string;
+  paymentDetail?: string;
+  contactNameQo?: string;
+  grossAmt?: number;
+  totDiscAmt?: number;
+  netAmt?: number;
+  totalAmt?: number;
+  qoItems?: QoQodt01QoItemDTO[];
+}
+
+export interface QoQodt01QoItemDTO {
+  itemId: number;
+  itemCode?: string;
+  itemName?: string;
+  itemDesc?: string;
+  uPriceEx: number;
+  qty: number;
+  totalAmt: number;
 }
 
 export interface QoQodt01ContactDTO {
@@ -228,6 +264,15 @@ export interface QoMasterDetailDTO {
   showVat?: boolean;
   vatType?: string;
   plId?: string;
+  // editable fields ตาม requirement (B54-B80, B115)
+  qoDate?: Date | string;
+  endDate?: Date | string;
+  leadTime?: number;
+  paymentDetail?: string;
+  deliveryDetail?: string;
+  contactName?: string;
+  qoTitle?: string;
+  letterClosing?: string;
   items: QoDetailItemDTO[];
   promotions: QoDetailProDTO[];
   contents: QoDetailContentDTO[];
@@ -272,4 +317,11 @@ export interface QoDetailContentDTO {
   fileName?: string;
   filePath?: string;
   revisionFlag?: boolean;
+}
+
+export interface CustomerForNewQuote {
+  arMasterId: string;
+  arCode: string;
+  arNameTha?: string;
+  displayName: string;
 }

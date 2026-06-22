@@ -2,6 +2,7 @@ using Application.Features.QODT01.DTO;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -34,26 +35,47 @@ namespace Application.Features.QODT01.Query
 
             public async Task<List<QoQodt01ListDTO>> Handle(Query request, CancellationToken cancellationToken)
             {
-                var query = from ar in _context.Set<QoArMaster>()
-                            where ar.OuCode == "1001" && ar.CountryFlag == "D"
+                // หน้าสอบถาม QODT01: รายแถว = ใบเสนอราคา revision ล่าสุด (is_max_rev)
+                // ของลูกค้าในประเทศ (country_flag = 'D'). ลูกค้าที่ยังไม่มีใบเสนอราคา
+                // ก็แสดงด้วย (qo_* เป็น null) เพื่อให้กดปุ่ม "New Revision/สร้างใหม่" ได้
+                // จาก qo_master ใช้เฉพาะ is_max_rev = true ("ดึงเฉพาะ Revision ล่าสุด" N14)
+                // หน้านี้แสดง "เฉพาะใบเสนอราคาที่มีจริง" (revision ล่าสุด)
+                // ใช้ inner join qo_master — ลูกค้าที่ยังไม่มีใบจะไม่ขึ้น
+                // (การสร้างใบใหม่ใช้ปุ่ม "+ เพิ่ม" ที่เลือกลูกค้าเอง)
+                // เงื่อนไขลูกค้า: ou=1001, country_flag='D' (ในประเทศ, req D105),
+                // ar_status='A' (อนุมัติแล้ว — กันกรณีลูกค้าถูก reject ภายหลัง)
+                var query = from qo in _context.Set<QoMaster>()
+                            where qo.OuCode == "1001" && qo.IsMaxRev
+                            join ar in _context.Set<QoArMaster>()
+                                on qo.ArCode equals ar.ArCode
+                            where ar.OuCode == "1001" && ar.CountryFlag == "D" && ar.ArStatus == "A"
                             select new QoQodt01ListDTO
                             {
+                                QoId = qo.QoId,
+                                QoNo = qo.QoNo,
+                                RevNo = qo.RevNo,
+                                QoSubType = qo.QoSubType,
+                                EndDate = qo.EndDate,
+                                ApprovedBy = qo.ApprovedBy,
+                                ApprovedDate = qo.ApprovedDate,
+                                Status = qo.Status,
+                                StatusName = qo.Status == "N" ? "ปกติ" :
+                                             qo.Status == "W" ? "รออนุมัติ" :
+                                             qo.Status == "A" ? "อนุมัติ" :
+                                             qo.Status == "R" ? "ส่งกลับ" :
+                                             qo.Status == "O" ? "อ้างอิงใบสั่งขาย" :
+                                             qo.Status == "C" ? "ยกเลิก" : "-",
+                                IsRevision = qo.RevNo > 0,
                                 ArMasterId = ar.ArMasterId,
                                 ArCode = ar.ArCode,
                                 ArNameTha = ar.ArNameTha,
-                                SoSubtypeId = ar.SoSubtypeId,
-                                PaymentCode = ar.PaymentCode,
                                 SalesId = ar.SalesId,
-                                ArStatus = ar.ArStatus,
-                                ArStatusName = ar.ArStatus == "N" ? "บันทึก" :
-                                               ar.ArStatus == "W" ? "รอตรวจสอบ" :
-                                               ar.ArStatus == "A" ? "อนุมัติ" :
-                                               ar.ArStatus == "R" ? "ส่งกลับ" :
-                                               ar.ArStatus == "C" ? "ยกเลิก" : "-",
-                                CountryFlag = ar.CountryFlag,
-                                IsRevision = ar.ArStatus == "R"
+                                PaymentCode = ar.PaymentCode,
+                                SoSubtypeId = ar.SoSubtypeId,
+                                CountryFlag = ar.CountryFlag
                             };
 
+                // ── filter ลูกค้า ──
                 if (!string.IsNullOrWhiteSpace(request.SoSubtypeId))
                     query = query.Where(x => x.SoSubtypeId == request.SoSubtypeId);
 
@@ -72,20 +94,23 @@ namespace Application.Features.QODT01.Query
                 if (!string.IsNullOrWhiteSpace(request.SalesIdTo))
                     query = query.Where(x => x.SalesId != null && x.SalesId.CompareTo(request.SalesIdTo) <= 0);
 
+                // ── filter สถานะใบเสนอราคา (qo_master.status) ──
                 if (!string.IsNullOrWhiteSpace(request.StatusFrom) && !string.IsNullOrWhiteSpace(request.StatusTo))
-                    query = query.Where(x => x.ArStatus != null && x.ArStatus.CompareTo(request.StatusFrom) >= 0 && x.ArStatus.CompareTo(request.StatusTo) <= 0);
+                    query = query.Where(x => x.Status != null && x.Status.CompareTo(request.StatusFrom) >= 0 && x.Status.CompareTo(request.StatusTo) <= 0);
                 else if (!string.IsNullOrWhiteSpace(request.StatusFrom))
-                    query = query.Where(x => x.ArStatus == request.StatusFrom);
+                    query = query.Where(x => x.Status == request.StatusFrom);
                 else if (!string.IsNullOrWhiteSpace(request.StatusTo))
-                    query = query.Where(x => x.ArStatus == request.StatusTo);
+                    query = query.Where(x => x.Status == request.StatusTo);
 
+                // ── ค้นเลขที่ใบเสนอราคา (qo_no) ไม่ใช่ ar_code ──
                 if (!string.IsNullOrWhiteSpace(request.QuoteNumber))
-                    query = query.Where(x => x.ArCode.Contains(request.QuoteNumber));
+                    query = query.Where(x => x.QoNo != null && x.QoNo.Contains(request.QuoteNumber));
 
+                // แสดงเฉพาะใบที่มีการทำ revision จริง (rev_no > 0)
                 if (request.OnlyRevision)
-                    query = query.Where(x => x.ArStatus == "R");
+                    query = query.Where(x => x.QoId != null && x.RevNo > 0);
 
-                return query.OrderBy(x => x.ArCode).ToList();
+                return await query.OrderBy(x => x.ArCode).ToListAsync(cancellationToken);
             }
         }
     }

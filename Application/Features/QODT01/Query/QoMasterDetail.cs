@@ -75,6 +75,15 @@ namespace Application.Features.QODT01.Query
                     dto.ShowVat = qoMaster.ShowVat;
                     dto.VatType = qoMaster.VatType;
                     dto.PlId = qoMaster.PlId;
+                    // editable fields (readback)
+                    dto.QoDate = qoMaster.QoDate;
+                    dto.EndDate = qoMaster.EndDate;
+                    dto.LeadTime = qoMaster.LeadTime;
+                    dto.PaymentDetail = qoMaster.PaymentDetail;
+                    dto.DeliveryDetail = qoMaster.DeliveryDetail;
+                    dto.ContactName = qoMaster.ContactName;
+                    dto.QoTitle = qoMaster.QoTitle;
+                    dto.LetterClosing = qoMaster.LetterClosing;
 
                     // Load saved items, promotions, and contents
                     savedItems = await _context.Set<QoDetailItem>()

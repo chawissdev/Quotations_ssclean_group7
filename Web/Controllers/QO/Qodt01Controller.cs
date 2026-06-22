@@ -31,6 +31,15 @@ namespace Web.Controllers.QO
             return Ok(await Mediator.Send(new Application.Features.QODT01.Query.Master.Query()));
         }
 
+        // รายชื่อลูกค้าสำหรับปุ่ม "+ เพิ่ม" (approve + ยังไม่มีใบเสนอราคา)
+        // ใช้ POST แบบเดียวกับ list (GET path หลายคำคั่น '-' บางครั้งไม่ถูก route)
+        [AllowAnonymous]
+        [HttpPost("customers-for-new-quote")]
+        public async Task<ActionResult<object>> CustomersForNewQuote()
+        {
+            return Ok(await Mediator.Send(new Application.Features.QODT01.Query.CustomersForNewQuote.Query()));
+        }
+
         [AllowAnonymous]
         [HttpGet("qo-master/{arMasterId}")]
         public async Task<ActionResult<object>> GetQoMaster([FromRoute] Guid arMasterId)

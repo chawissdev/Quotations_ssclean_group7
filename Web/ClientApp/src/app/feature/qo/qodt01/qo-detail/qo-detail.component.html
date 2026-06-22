@@ -1,47 +1,140 @@
-<div class="grid" *ngIf="detail">
+<p-toast></p-toast>
+
+<div class="grid qo-detail-page" *ngIf="detail">
   <div class="col-12">
-    <div class="card p-fluid">
+    <div class="card p-fluid qo-detail-card">
       <!-- Header Section -->
-      <div class="flex justify-content-between align-items-center mb-3 card-header">
-        <div>
-          <h4 class="m-0 flex align-items-center gap-2">
-            <i class="pi pi-file-edit text-primary" style="font-size: 1.5rem;"></i>
-            ข้อมูลใบเสนอราคา (Revision)
-          </h4>
-          <small class="text-secondary">ลูกค้า: {{ detail.arCode }} - {{ detail.arNameTha }}</small>
+      <div class="qo-page-header">
+        <div class="qo-page-title">
+          <h5 class="m-0">ข้อมูลใบเสนอราคา</h5>
+          <p-tag [value]="detail.statusName || 'ปกติ'" [severity]="statusSeverity"></p-tag>
         </div>
-        <div class="flex gap-2">
-          <button pButton label="ย้อนกลับ" icon="pi pi-chevron-left" class="p-button-secondary action-button w-auto" (click)="back()"></button>
+        <div class="qo-page-actions">
           <button pButton label="บันทึก" icon="pi pi-save" class="p-button-success action-button w-auto" (click)="openSaveDialog()"></button>
+          <button pButton label="ย้อนกลับ" icon="pi pi-chevron-left" class="p-button-secondary action-button w-auto" (click)="back()"></button>
         </div>
+      </div>
+      <div class="qo-form-shell">
+        <div class="qo-master-grid">
+          <section class="qo-form-section">
+            <div class="qo-section-title">
+              <i class="pi pi-id-card"></i>
+              <span>ข้อมูลเอกสาร</span>
+            </div>
+            <div class="qo-field-grid">
+              <div class="field qo-field span-full">
+                <label>ประเภทเอกสารย่อย <span>*</span></label>
+                <input pInputText type="text" [(ngModel)]="detail.qoSubType" class="p-inputtext-sm" />
+              </div>
+
+              <div class="field qo-field span-2">
+                <label>เลขที่ใบเสนอราคา <span>*</span></label>
+                <input pInputText type="text" [value]="detail.qoNo || 'Auto Generated'" [disabled]="true" class="p-inputtext-sm font-bold text-primary" />
+              </div>
+
+              <div class="field qo-field">
+                <label>Revision</label>
+                <input pInputText type="text" [value]="detail.revNo" [disabled]="true" class="p-inputtext-sm font-bold text-center" />
+              </div>
+
+              <div class="field qo-field span-full">
+                <label>ลูกค้า <span>*</span></label>
+                <input pInputText type="text" [value]="detail.arCode + ' - ' + (detail.arNameTha || '')" [disabled]="true" class="p-inputtext-sm" />
+              </div>
+
+              <div class="field qo-field">
+                <label>แฟ้มราคา <span>*</span></label>
+                <input pInputText type="text" [value]="detail.plId || ''" [disabled]="true" class="p-inputtext-sm" />
+              </div>
+
+              <div class="field qo-field span-2">
+                <label>พนักงานขาย <span>*</span></label>
+                <input pInputText type="text" [(ngModel)]="detail.staffCode" class="p-inputtext-sm" />
+              </div>
+
+              <div class="field qo-field span-full">
+                <label>หมายเหตุ</label>
+                <textarea pInputTextarea rows="3" [(ngModel)]="detail.note" class="p-inputtext-sm"></textarea>
+              </div>
+            </div>
+          </section>
+
+          <section class="qo-form-section">
+            <div class="qo-section-title">
+              <i class="pi pi-calendar-clock"></i>
+              <span>เงื่อนไขและการชำระเงิน</span>
+            </div>
+            <div class="qo-field-grid qo-terms-grid">
+              <div class="field qo-field">
+                <label>วันที่เสนอราคา <span>*</span></label>
+                <p-calendar [(ngModel)]="detail.qoDate" dateFormat="dd/mm/yy" [showIcon]="true" inputStyleClass="p-inputtext-sm" styleClass="w-full"></p-calendar>
+              </div>
+
+              <div class="field qo-field qo-right-field">
+                <label>สถานะ</label>
+                <input pInputText type="text" [value]="detail.statusName || 'ปกติ'" [disabled]="true" class="p-inputtext-sm text-center" />
+              </div>
+
+              <div class="field qo-field">
+                <label>ราคามีผลถึง</label>
+                <p-calendar [(ngModel)]="detail.endDate" dateFormat="dd/mm/yy" [showIcon]="true" inputStyleClass="p-inputtext-sm" styleClass="w-full"></p-calendar>
+              </div>
+
+              <div class="qo-or-separator">หรือ</div>
+
+              <div class="field qo-field qo-right-field">
+                <label>จำนวนวันนับจากวันที่เสนอราคา</label>
+                <p-inputNumber [(ngModel)]="detail.leadTime" [min]="0" [showButtons]="true" inputStyleClass="p-inputtext-sm" styleClass="w-full"></p-inputNumber>
+              </div>
+
+              <div class="field qo-field span-full">
+                <label>การชำระเงิน</label>
+                <input pInputText type="text" [(ngModel)]="detail.paymentCode" class="p-inputtext-sm" />
+              </div>
+
+              <div class="field qo-field span-full">
+                <label>รายละเอียดการส่งมอบ</label>
+                <input pInputText type="text" [(ngModel)]="detail.deliveryDetail" class="p-inputtext-sm" />
+              </div>
+
+              <div class="field qo-field span-full">
+                <label>รายละเอียดการชำระเงิน</label>
+                <textarea pInputTextarea rows="3" [(ngModel)]="detail.paymentDetail" class="p-inputtext-sm"></textarea>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="qo-form-section qo-other-section">
+          <div class="qo-section-title">
+            <i class="pi pi-align-left"></i>
+            <span>รายละเอียดอื่น ๆ</span>
+          </div>
+          <div class="qo-other-grid">
+            <div class="field qo-field">
+              <label>ผู้ที่ติดต่อด้วย</label>
+              <input pInputText type="text" [(ngModel)]="detail.contactName" class="p-inputtext-sm" placeholder="ชื่อผู้ติดต่อ (เรียน...)" />
+            </div>
+
+            <div class="field qo-field span-2">
+              <label>หัวเรื่อง</label>
+              <input pInputText type="text" [(ngModel)]="detail.qoTitle" class="p-inputtext-sm" placeholder="เช่น Change Request 2/65" />
+            </div>
+
+            <div class="field qo-field span-full">
+              <label>คำลงท้าย (หมายเหตุ)</label>
+              <textarea pInputTextarea rows="3" [(ngModel)]="detail.qoRemark" class="p-inputtext-sm"></textarea>
+            </div>
+
+            <div class="field qo-field span-full">
+              <label>คำลงท้าย</label>
+              <textarea pInputTextarea rows="3" [(ngModel)]="detail.letterClosing" class="p-inputtext-sm"></textarea>
+            </div>
+          </div>
+        </section>
       </div>
 
-      <!-- General Info Grid -->
-      <div class="grid formgrid p-fluid">
-        <div class="col-12 md:col-3 field">
-          <label class="font-semibold">เลขที่ใบเสนอราคา (Quote No)</label>
-          <input pInputText type="text" [value]="detail.qoNo || 'Auto Generated'" [disabled]="true" class="p-inputtext-sm font-bold text-primary" />
-        </div>
-        <div class="col-12 md:col-2 field">
-          <label class="font-semibold">Revision No</label>
-          <div class="p-inputgroup">
-            <span class="p-inputgroup-addon"><i class="pi pi-refresh"></i></span>
-            <input pInputText type="text" [value]="detail.revNo" [disabled]="true" class="p-inputtext-sm font-bold text-center" />
-          </div>
-        </div>
-        <div class="col-12 md:col-2 field">
-          <label class="font-semibold">สถานะ (Status)</label>
-          <input pInputText type="text" [value]="detail.statusName || 'บันทึก'" [disabled]="true" class="p-inputtext-sm font-bold text-center text-success" />
-        </div>
-        <div class="col-12 md:col-3 field">
-          <label class="font-semibold">ผู้เตรียมงาน (Staff)</label>
-          <input pInputText type="text" [value]="detail.staffCode || ''" [disabled]="true" class="p-inputtext-sm" />
-        </div>
-        <div class="col-12 md:col-2 field">
-          <label class="font-semibold">เงื่อนไขการชำระเงิน</label>
-          <input pInputText type="text" [value]="detail.paymentCode || ''" [disabled]="true" class="p-inputtext-sm" />
-        </div>
-      </div>
+      <div class="qo-tabs-wrap">
 
       <!-- Tabs Section -->
       <p-tabView class="tabview-custom">
@@ -170,13 +263,14 @@
           </p-table>
         </p-tabPanel>
       </p-tabView>
+      </div>
 
       <!-- Save Revision Remark Dialog -->
-      <p-dialog header="หมายเหตุการเปลี่ยน Revision" [(visible)]="showRemarkDialog" [modal]="true" [style]="{ width: '450px' }" [draggable]="false" [resizable]="false">
-        <div class="grid p-fluid">
-          <div class="col-12 field">
-            <label for="remark" class="font-semibold mb-2">กรุณาระบุหมายเหตุการแก้ไข / เปลี่ยนแปลง Revision</label>
-            <textarea id="remark" pInputTextarea rows="4" [(ngModel)]="revisionRemark" placeholder="ตัวอย่าง: แก้ไขราคาเสนอขายพิเศษตามข้อตกลงร่วมกัน..." class="font-semibold"></textarea>
+      <p-dialog header="หมายเหตุการเปลี่ยน Revision" [(visible)]="showRemarkDialog" [modal]="true" [style]="{ width: '520px' }" styleClass="revision-remark-dialog" [draggable]="false" [resizable]="false">
+        <div class="revision-dialog-body">
+          <div class="field qo-field">
+            <label for="remark">กรุณาระบุหมายเหตุการแก้ไข / เปลี่ยนแปลง Revision</label>
+            <textarea id="remark" pInputTextarea rows="5" [(ngModel)]="revisionRemark" placeholder="ตัวอย่าง: แก้ไขราคาเสนอขายพิเศษตามข้อตกลงร่วมกัน..." class="font-semibold"></textarea>
           </div>
         </div>
         <ng-template pTemplate="footer">

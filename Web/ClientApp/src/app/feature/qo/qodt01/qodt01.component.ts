@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { QoQodt01ListDTO, Qodt01ListQuery } from '@app/models/qo/qo-qodt01.model';
+import { QoQodt01ListDTO, Qodt01ListQuery, CustomerForNewQuote } from '@app/models/qo/qo-qodt01.model';
 import { Qodt01Service } from './qodt01.service';
 
 @Component({
@@ -20,13 +20,16 @@ export class Qodt01Component implements OnInit {
   statusFromSuggestions: any[] = [];
   statusToSuggestions: any[] = [];
   paymentSuggestions: any[] = [];
+  // Status values per requirement QODT01 (C108-C113): N/W/A/R/O/C.
+  // "S" (Submitted) is not a valid qo_master.status and was removed.
   statusOptions = [
-    { label: 'All', value: '' },
-    { label: 'New', value: 'N' },
-    { label: 'Submitted', value: 'S' },
-    { label: 'Waiting', value: 'W' },
-    { label: 'Approved', value: 'A' },
-    { label: 'Revision', value: 'R' }
+    { label: 'ทั้งหมด', value: '' },
+    { label: 'ปกติ', value: 'N' },
+    { label: 'รออนุมัติ', value: 'W' },
+    { label: 'อนุมัติ', value: 'A' },
+    { label: 'ส่งกลับ', value: 'R' },
+    { label: 'อ้างอิงใบสั่งขาย', value: 'O' },
+    { label: 'ยกเลิก', value: 'C' }
   ];
 
   constructor(
@@ -37,15 +40,7 @@ export class Qodt01Component implements OnInit {
   ngOnInit(): void {
     // fetch master data and initial list
     this.sv.master().subscribe(m => {
-      this.statusOptions = [
-        { label: 'All', value: '' },
-        { label: 'New', value: 'N' },
-        { label: 'Submitted', value: 'S' },
-        { label: 'Waiting', value: 'W' },
-        { label: 'Approved', value: 'A' },
-        { label: 'Revision', value: 'R' }
-      ];
-
+      // statusOptions already initialised with the correct N/W/A/R/O/C values.
       this.soSubtypeOptions = (m.ddlSoSubtype ?? []).map(x => ({ label: x.text ?? x.value, value: x.value ? Number(x.value) : null }));
       this.paymentOptions = (m.ddlPaymentCode ?? []).map(x => ({ label: x.text ?? x.value, value: x.value }));
       this.allArCodes = (m.ddlArCode ?? []).map(x => x.value?.toString() ?? '');
@@ -79,6 +74,34 @@ export class Qodt01Component implements OnInit {
 
   openNewRevision(row: QoQodt01ListDTO): void {
     this.router.navigate(['qo/detail', row.arMasterId]);
+  }
+
+  // ── ปุ่ม "+ เพิ่ม": เลือกลูกค้า (approve + ยังไม่มีใบ) แล้วสร้างใบเสนอราคาใหม่ ──
+  showAddDialog = false;
+  newQuoteCustomers: CustomerForNewQuote[] = [];
+  selectedCustomerId: string | null = null;
+  loadingCustomers = false;
+
+  openAddDialog(): void {
+    this.selectedCustomerId = null;
+    this.loadingCustomers = true;
+    this.showAddDialog = true;
+    this.sv.customersForNewQuote().subscribe({
+      next: (list) => {
+        this.newQuoteCustomers = list ?? [];
+        this.loadingCustomers = false;
+      },
+      error: () => {
+        this.newQuoteCustomers = [];
+        this.loadingCustomers = false;
+      }
+    });
+  }
+
+  confirmAdd(): void {
+    if (!this.selectedCustomerId) return;
+    this.showAddDialog = false;
+    this.router.navigate(['qo/detail', this.selectedCustomerId]);
   }
 
   searchSales(event: any) {

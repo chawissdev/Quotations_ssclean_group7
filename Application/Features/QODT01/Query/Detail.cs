@@ -212,8 +212,11 @@ namespace Application.Features.QODT01.Query
                         .Where(x => plIds.Contains(x.PlId) && x.OuCode == "1001" && x.IsMaxRev)
                         .ToDictionaryAsync(x => x.PlId, cancellationToken);
 
+                    // แสดงเฉพาะรายการที่ active (line_status = 'A') — ตัดรายการที่ถูก
+                    // ยกเลิก/ปิดใช้งาน ('C') ออก ไม่ให้หลุดเข้าเอกสารที่ส่งลูกค้า
+                    // (มาตรฐานเดียวกับ QoMasterDetail.cs)
                     var priceDetails = await _context.Set<QoPriceDetail>()
-                        .Where(x => plIds.Contains(x.PlId) && x.OuCode == "1001")
+                        .Where(x => plIds.Contains(x.PlId) && x.OuCode == "1001" && x.LineStatus == "A")
                         .ToListAsync(cancellationToken);
 
                     var itemIds = priceDetails.Select(x => x.ItemId).Distinct().ToList();
@@ -286,6 +289,54 @@ namespace Application.Features.QODT01.Query
                     })
                     .OrderByDescending(x => x.Id)
                     .ToListAsync(cancellationToken);
+
+                // ── ใบเสนอราคา revision ล่าสุด (qo_master) + รายการที่ save จริง (qo_detail) ──
+                // ใช้สำหรับพิมพ์รายงานให้ตรงกับที่ผู้ใช้กรอก ไม่ใช่ราคาตั้งจากแฟ้มราคา
+                var qoMaster = await _context.Set<QoMaster>()
+                    .Where(x => x.OuCode == "1001" && x.ArCode == detail.ArCode && x.IsMaxRev)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                if (qoMaster != null)
+                {
+                    detail.QoNo = qoMaster.QoNo;
+                    detail.RevNo = qoMaster.RevNo;
+                    detail.QoDate = qoMaster.QoDate;
+                    detail.EndDate = qoMaster.EndDate;
+                    detail.LeadTime = qoMaster.LeadTime;
+                    detail.QoTitle = qoMaster.QoTitle;
+                    detail.QoRemark = qoMaster.QoRemark;
+                    detail.LetterClosing = qoMaster.LetterClosing;
+                    detail.PaymentDetail = qoMaster.PaymentDetail;
+                    detail.ContactNameQo = qoMaster.ContactName;
+                    detail.GrossAmt = qoMaster.GrossAmt;
+                    detail.TotDiscAmt = qoMaster.TotDiscAmt;
+                    detail.NetAmt = qoMaster.NetAmt;
+                    detail.TotalAmt = qoMaster.TotalAmt;
+
+                    var qoDetails = await _context.Set<QoDetailItem>()
+                        .Where(x => x.QoId == qoMaster.QoId)
+                        .ToListAsync(cancellationToken);
+
+                    var qoItemIds = qoDetails.Select(x => x.ItemId).Distinct().ToList();
+                    var qoGoods = await _context.Set<InGoods>()
+                        .Where(x => qoItemIds.Contains(x.ItemId) && x.OuCode == "1001")
+                        .ToDictionaryAsync(x => x.ItemId, cancellationToken);
+
+                    detail.QoItems = qoDetails.Select(d =>
+                    {
+                        qoGoods.TryGetValue(d.ItemId, out var g);
+                        return new QoQodt01QoItemDTO
+                        {
+                            ItemId = d.ItemId,
+                            ItemCode = g?.ItemCode,
+                            ItemName = g?.ItemName ?? g?.ItemCode,
+                            ItemDesc = d.ItemDesc,
+                            UPriceEx = d.UPriceEx,
+                            Qty = d.Qty,
+                            TotalAmt = d.TotalAmt
+                        };
+                    }).ToList();
+                }
 
                 return detail;
             }

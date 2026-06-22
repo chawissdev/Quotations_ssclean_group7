@@ -27,6 +27,16 @@ namespace Application.Features.QODT01.Command
             public string? VatType { get; set; }
             public Guid? PlId { get; set; }
 
+            // Editable fields ตาม requirement (B54-B80, B115)
+            public DateTime? QoDate { get; set; }
+            public DateTime? EndDate { get; set; }
+            public int? LeadTime { get; set; }
+            public string? PaymentDetail { get; set; }
+            public string? DeliveryDetail { get; set; }
+            public string? ContactName { get; set; }
+            public string? QoTitle { get; set; }
+            public string? LetterClosing { get; set; }
+
             public List<QoDetailItemDTO> Items { get; set; } = new();
             public List<QoDetailProDTO> Promotions { get; set; } = new();
             public List<QoDetailContentDTO> Contents { get; set; } = new();
@@ -48,6 +58,39 @@ namespace Application.Features.QODT01.Command
                 if (ar == null)
                     throw new Exception("ไม่พบข้อมูลลูกค้า");
 
+                // requirement B115: ราคามีผลถึง (end_date) กับจำนวนวัน (lead_time)
+                bool hasEndDate = request.EndDate != null;
+                bool hasLeadTime = request.LeadTime != null && request.LeadTime > 0;
+
+                // ต้องกรอกอย่างใดอย่างหนึ่ง
+                if (!hasEndDate && !hasLeadTime)
+                    throw new Exception("กรุณาระบุ 'ราคามีผลถึง' (วันที่) หรือ 'จำนวนวันนับจากวันที่เสนอราคา' อย่างใดอย่างหนึ่ง");
+
+                // กรอกทั้งคู่พร้อมกันไม่ได้ — ต้องเลือกอย่างใดอย่างหนึ่ง
+                if (hasEndDate && hasLeadTime)
+                    throw new Exception("กรุณาระบุ 'ราคามีผลถึง' หรือ 'จำนวนวัน' อย่างใดอย่างหนึ่งเท่านั้น");
+
+                // ราคามีผลถึง ต้องเป็นวันที่หลังวันที่เสนอราคา
+                if (hasEndDate)
+                {
+                    var qoDateVal = (request.QoDate ?? DateTime.Today).Date;
+                    if (request.EndDate!.Value.Date <= qoDateVal)
+                        throw new Exception("'ราคามีผลถึง' ต้องเป็นวันที่หลังวันที่เสนอราคา");
+                }
+
+                // Resolve a valid PlId. qo_master.pl_id is NOT NULL and has FK
+                // (qo_master_pl_fk) -> qo_price_master(pl_id). It must never be
+                // Guid.Empty, otherwise the INSERT fails with an FK violation.
+                Guid? resolvedPlId = request.PlId;
+                if (resolvedPlId == null || resolvedPlId == Guid.Empty)
+                {
+                    // Fall back to the customer's first price list (qo_price_ar)
+                    resolvedPlId = await _context.Set<QoPriceAr>()
+                        .Where(x => x.OuCode == "1001" && x.ArCode == ar.ArCode)
+                        .Select(x => (Guid?)x.PlId)
+                        .FirstOrDefaultAsync(cancellationToken);
+                }
+
                 // 2. Find the active (is_max_rev = true) QoMaster for this customer
                 var oldMaster = await _context.Set<QoMaster>()
                     .Where(x => x.OuCode == "1001" && x.ArCode == ar.ArCode && x.IsMaxRev)
@@ -67,29 +110,11 @@ namespace Application.Features.QODT01.Command
                 }
                 else
                 {
-                    // Generate new QoNo from database setup
-                    string plType = "S";
-                    if (request.PlId.HasValue)
-                    {
-                        var pm = await _context.Set<QoPriceMaster>()
-                            .Where(x => x.PlId == request.PlId.Value)
-                            .FirstOrDefaultAsync(cancellationToken);
-                        if (pm != null && !string.IsNullOrEmpty(pm.PlType))
-                            plType = pm.PlType;
-                    }
-
-                    string prefix = plType == "N" ? "NPP" : "SPP";
-                    int digit = 4;
-
-                    var setup = await _context.Set<QoSetup>()
-                        .Where(x => x.OuCode == "1001" && x.PlType == (plType == "N" ? "2" : "1") && x.Active)
-                        .FirstOrDefaultAsync(cancellationToken);
-
-                    if (setup != null)
-                    {
-                        if (!string.IsNullOrEmpty(setup.RunningNo)) prefix = setup.RunningNo;
-                        if (setup.Digit.HasValue) digit = (int)setup.Digit.Value;
-                    }
+                    // สร้างเลขที่ใบเสนอราคาใหม่: prefix "Q" + running 4 หลัก (Q0001, Q0002, ...)
+                    // หมายเหตุ: requirement ไม่ได้ระบุรูปแบบเลขชัด (qo_setup ที่มีเป็น config
+                    // ของแฟ้มราคา ไม่ใช่ใบเสนอราคา) จึงใช้ "Q" ไปก่อน รอ config QO จากทีม
+                    const string prefix = "Q";
+                    const int digit = 4;
 
                     var maxNo = await _context.Set<QoMaster>()
                         .Where(x => x.OuCode == "1001" && x.QoNo.StartsWith(prefix))
@@ -98,7 +123,7 @@ namespace Application.Features.QODT01.Command
                         .FirstOrDefaultAsync(cancellationToken);
 
                     int running = 1;
-                    if (maxNo != null && maxNo.Length > prefix.Length 
+                    if (maxNo != null && maxNo.Length > prefix.Length
                         && int.TryParse(maxNo.Substring(prefix.Length), out int max))
                     {
                         running = max + 1;
@@ -107,6 +132,14 @@ namespace Application.Features.QODT01.Command
                     qoNo = $"{prefix}{running.ToString().PadLeft(digit, '0')}";
                     newRevNo = 0;
                 }
+
+                // Final PlId for the new master (request -> resolved -> old master).
+                Guid finalPlId = (resolvedPlId.HasValue && resolvedPlId != Guid.Empty)
+                    ? resolvedPlId.Value
+                    : (oldMaster?.PlId ?? Guid.Empty);
+
+                if (finalPlId == Guid.Empty)
+                    throw new Exception("ไม่พบแฟ้มราคา (price list) ของลูกค้ารายนี้ ไม่สามารถบันทึกใบเสนอราคาได้");
 
                 // Create new QoMaster revision
                 var newMaster = new QoMaster
@@ -118,11 +151,19 @@ namespace Application.Features.QODT01.Command
                     RevNo = newRevNo,
                     IsMaxRev = true,
                     QoSubType = oldMaster?.QoSubType ?? ar.SoSubtypeId?.ToString() ?? "1",
-                    QoDate = DateTime.Today,
+                    // วันที่เสนอราคา: ใช้ค่าที่ผู้ใช้ระบุ ถ้าไม่ระบุ default = วันนี้
+                    QoDate = request.QoDate ?? DateTime.Today,
+                    EndDate = request.EndDate,                 // ราคามีผลถึง (B115)
+                    LeadTime = request.LeadTime,               // จำนวนวัน (B115)
                     ArCode = ar.ArCode,
-                    PlId = request.PlId ?? oldMaster?.PlId ?? Guid.Empty,
+                    PlId = finalPlId,
                     StaffCode = request.StaffCode ?? oldMaster?.StaffCode ?? ar.SalesId ?? "",
                     PaymentCode = request.PaymentCode ?? oldMaster?.PaymentCode ?? ar.PaymentCode,
+                    PaymentDetail = request.PaymentDetail ?? oldMaster?.PaymentDetail,   // M63
+                    DeliveryDetail = request.DeliveryDetail ?? oldMaster?.DeliveryDetail, // M61
+                    ContactName = request.ContactName ?? oldMaster?.ContactName,         // C71
+                    QoTitle = request.QoTitle ?? oldMaster?.QoTitle,                     // C73
+                    LetterClosing = request.LetterClosing ?? oldMaster?.LetterClosing,   // C79
                     Note = request.Note,
                     QoRemark = request.QoRemark,
                     RevisionRemark = request.RevisionRemark,
@@ -134,11 +175,20 @@ namespace Application.Features.QODT01.Command
                     CloseStatus = false
                 };
 
+                // Pattern เดียวกับ QORT05/Save.cs: save master (SaveChanges) ก่อน
+                // แล้วค่อย insert รายการลูก เพื่อกัน FK violation (qo_detail_qo_id_fkey)
+                // ระหว่าง loop จะ "เก็บ entity ลูกไว้ใน list" ยังไม่ add เข้า context
+                var detailItemsToAdd = new List<QoDetailItem>();
+
                 // Add detail items and accumulate totals
                 decimal grossAmtTotal = 0;
                 decimal netAmtTotal = 0;
                 decimal vatAmtTotal = 0;
                 decimal totalAmtTotal = 0;
+
+                // Roll-up flag: qo_master.revision_flag = true ถ้ามีรายการลูกใด
+                // (สินค้า/โปร/แนบ) ถูกแก้ไขจริง (revision_flag = true) อย่างน้อยหนึ่งรายการ
+                bool anyChildRevised = false;
 
                 foreach (var item in request.Items.Where(x => x.Qty > 0))
                 {
@@ -166,6 +216,9 @@ namespace Application.Features.QODT01.Command
                     vatAmtTotal += itemVat;
                     totalAmtTotal += itemTotal;
 
+                    bool itemRevised = item.RevisionFlag ?? (item.UPriceEx != item.UPriceList);
+                    if (itemRevised) anyChildRevised = true;
+
                     var detailItem = new QoDetailItem
                     {
                         QoDetId = Guid.NewGuid(),
@@ -182,54 +235,100 @@ namespace Application.Features.QODT01.Command
                         TotalAmt = itemTotal,
                         LocalAmt = itemTotal,
                         PlId = item.PlId,
-                        RevisionFlag = item.RevisionFlag ?? (item.UPriceEx != item.UPriceList)
+                        RevisionFlag = itemRevised
                     };
 
-                    await _context.Set<QoDetailItem>().AddAsync(detailItem, cancellationToken);
+                    detailItemsToAdd.Add(detailItem);
                 }
 
-                // Assign calculated totals to master
-                newMaster.GrossAmt = grossAmtTotal;
-                newMaster.NetAmt = netAmtTotal;
-                newMaster.TotalAmt = totalAmtTotal;
-                newMaster.LocalAmt = totalAmtTotal;
+                // ดึง "ประเภทโปรโมชัน" (ชื่อประเภทไทย) ของโปรที่ถูกเลือก เพื่อเก็บลง
+                // qo_detail_pro.pro_type ตาม requirement Q85/D127 ("แสดง description
+                // เป็นประเภทโปรโมชัน") — ก่อนหน้านี้เก็บ pro.Status (สถานะอนุมัติ) ผิด
+                var selectedProIds = request.Promotions.Where(x => x.Selected)
+                    .Select(x => x.ProId).Distinct().ToList();
 
-                await _context.Set<QoMaster>().AddAsync(newMaster, cancellationToken);
+                var proTypeByProId = new Dictionary<Guid, string?>();
+                if (selectedProIds.Any())
+                {
+                    // qo_pro_master.pro_type_id -> qo_pro_type.pro_name_tha
+                    var proMasters = await _context.Set<QoProMaster>()
+                        .Where(x => selectedProIds.Contains(x.ProId))
+                        .Select(x => new { x.ProId, x.ProTypeId })
+                        .ToListAsync(cancellationToken);
 
-                // Add selected promotions
+                    var typeIds = proMasters.Where(x => x.ProTypeId.HasValue)
+                        .Select(x => x.ProTypeId!.Value).Distinct().ToList();
+
+                    var typeNames = await _context.Set<QoProType>()
+                        .Where(x => typeIds.Contains(x.ProTypeId))
+                        .ToDictionaryAsync(x => x.ProTypeId, x => x.ProNameTha, cancellationToken);
+
+                    foreach (var pm in proMasters)
+                    {
+                        string? name = null;
+                        if (pm.ProTypeId.HasValue)
+                            typeNames.TryGetValue(pm.ProTypeId.Value, out name);
+                        proTypeByProId[pm.ProId] = name;
+                    }
+                }
+
+                // Collect selected promotions
+                var detailProsToAdd = new List<QoDetailPro>();
                 foreach (var pro in request.Promotions.Where(x => x.Selected))
                 {
-                    var detailPro = new QoDetailPro
+                    bool proRevised = pro.RevisionFlag ?? false;
+                    if (proRevised) anyChildRevised = true;
+
+                    proTypeByProId.TryGetValue(pro.ProId, out var proTypeName);
+
+                    detailProsToAdd.Add(new QoDetailPro
                     {
                         QoProId = Guid.NewGuid(),
                         QoId = newMaster.QoId,
                         ProId = pro.ProId,
                         EffectiveDate = pro.StartDate,
-                        ProType = pro.Status,
-                        RevisionFlag = pro.RevisionFlag ?? false
-                    };
-
-                    await _context.Set<QoDetailPro>().AddAsync(detailPro, cancellationToken);
+                        ProType = proTypeName,
+                        RevisionFlag = proRevised
+                    });
                 }
 
-                // Add attachments
+                // Collect attachments
+                var contentsToAdd = new List<QoContent>();
                 int seq = 1;
                 foreach (var content in request.Contents)
                 {
-                    var qoContent = new QoContent
+                    bool contentRevised = content.RevisionFlag ?? false;
+                    if (contentRevised) anyChildRevised = true;
+
+                    contentsToAdd.Add(new QoContent
                     {
                         QoContentId = Guid.NewGuid(),
                         QoId = newMaster.QoId,
                         Seq = seq++,
                         ContentId = content.ContentId,
                         ContentDesc = content.ContentDesc,
-                        RevisionFlag = content.RevisionFlag ?? false
-                    };
-
-                    await _context.Set<QoContent>().AddAsync(qoContent, cancellationToken);
+                        RevisionFlag = contentRevised
+                    });
                 }
 
-                // Save all changes
+                // ── Phase 1: บันทึก qo_master ลง DB ก่อน (ตาม pattern QORT05/Save.cs) ──
+                newMaster.GrossAmt = grossAmtTotal;
+                newMaster.NetAmt = netAmtTotal;
+                newMaster.TotalAmt = totalAmtTotal;
+                newMaster.LocalAmt = totalAmtTotal;
+                newMaster.RevisionFlag = anyChildRevised; // roll-up จากลูก
+
+                await _context.Set<QoMaster>().AddAsync(newMaster, cancellationToken);
+                await _context.SaveChangesAsync(cancellationToken);
+
+                // ── Phase 2: master มีใน DB แล้ว insert รายการลูกได้ FK ไม่ violate ──
+                if (detailItemsToAdd.Count > 0)
+                    await _context.Set<QoDetailItem>().AddRangeAsync(detailItemsToAdd, cancellationToken);
+                if (detailProsToAdd.Count > 0)
+                    await _context.Set<QoDetailPro>().AddRangeAsync(detailProsToAdd, cancellationToken);
+                if (contentsToAdd.Count > 0)
+                    await _context.Set<QoContent>().AddRangeAsync(contentsToAdd, cancellationToken);
+
                 await _context.SaveChangesAsync(cancellationToken);
 
                 return newMaster.QoId;
