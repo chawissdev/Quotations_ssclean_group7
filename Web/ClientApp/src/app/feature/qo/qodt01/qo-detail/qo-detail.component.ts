@@ -221,6 +221,127 @@ export class QoDetailComponent implements OnInit {
     });
   }
 
+  // Add Promotion Dialog
+  showAddPromotionDialog = false;
+  availablePromotionsList: any[] = [];
+  selectedPromotionToAdd: any = null;
+
+  // Add Product/Service Dialog
+  showAddProductDialog = false;
+  availableGoodsList: any[] = [];
+  selectedProductToAdd: any = null;
+
+  openAddPromotionDialog(): void {
+    this.loading = true;
+    this.sv.availablePromotions().subscribe({
+      next: (data) => {
+        this.availablePromotionsList = data.map(p => ({
+          ...p,
+          displayName: `${p.proNo} - ${p.proDescTh}`
+        }));
+        this.showAddPromotionDialog = true;
+        this.loading = false;
+      },
+      error: (err) => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'ดึงข้อมูลโปรโมชั่นล้มเหลว',
+          detail: err.message || 'ไม่สามารถโหลดรายการโปรโมชั่นได้'
+        });
+        this.loading = false;
+      }
+    });
+  }
+
+  addPromotion(): void {
+    if (!this.selectedPromotionToAdd || !this.detail) return;
+
+    const existing = this.detail.promotions.find(p => p.proId === this.selectedPromotionToAdd.proId);
+    if (existing) {
+      existing.selected = true;
+      existing.revisionFlag = true;
+    } else {
+      this.detail.promotions.push({
+        proId: this.selectedPromotionToAdd.proId,
+        proNo: this.selectedPromotionToAdd.proNo,
+        proDescTh: this.selectedPromotionToAdd.proDescTh,
+        proDescEn: this.selectedPromotionToAdd.proDescEn,
+        startDate: this.selectedPromotionToAdd.startDate,
+        endDate: this.selectedPromotionToAdd.endDate,
+        currCode: this.selectedPromotionToAdd.currCode,
+        status: this.selectedPromotionToAdd.status,
+        statusName: this.selectedPromotionToAdd.statusName || 'อนุมัติ',
+        selected: true,
+        revisionFlag: true
+      });
+    }
+
+    this.showAddPromotionDialog = false;
+    this.selectedPromotionToAdd = null;
+    this.messageService.add({
+      severity: 'success',
+      summary: 'เพิ่มโปรโมชั่นสำเร็จ',
+      detail: 'เพิ่มโปรโมชั่นในรายการแล้ว'
+    });
+  }
+
+  openAddProductDialog(): void {
+    this.loading = true;
+    this.sv.availableGoods().subscribe({
+      next: (data) => {
+        this.availableGoodsList = data;
+        this.showAddProductDialog = true;
+        this.loading = false;
+      },
+      error: (err) => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'ดึงข้อมูลสินค้า/บริการล้มเหลว',
+          detail: err.message || 'ไม่สามารถโหลดรายการสินค้า/บริการได้'
+        });
+        this.loading = false;
+      }
+    });
+  }
+
+  addProduct(): void {
+    if (!this.selectedProductToAdd || !this.detail) return;
+
+    const existing = this.detail.items.find(item => item.itemId === this.selectedProductToAdd.itemId);
+    if (existing) {
+      if (existing.qty === 0) {
+        existing.qty = 1;
+      } else {
+        existing.qty += 1;
+      }
+      existing.revisionFlag = true;
+      this.onPriceChange(existing);
+    } else {
+      this.detail.items.push({
+        itemId: this.selectedProductToAdd.itemId,
+        itemCode: this.selectedProductToAdd.itemCode,
+        itemName: this.selectedProductToAdd.itemName,
+        productType: this.selectedProductToAdd.productType,
+        unitId: this.selectedProductToAdd.unitId,
+        uPriceList: this.selectedProductToAdd.exfacPrice,
+        uPriceEx: this.selectedProductToAdd.exfacPrice,
+        qty: 1,
+        netAmt: this.selectedProductToAdd.exfacPrice,
+        itemDesc: this.selectedProductToAdd.itemName,
+        revisionFlag: true,
+        plId: this.selectedProductToAdd.plId
+      });
+    }
+
+    this.showAddProductDialog = false;
+    this.selectedProductToAdd = null;
+    this.messageService.add({
+      severity: 'success',
+      summary: 'เพิ่มสินค้า/บริการสำเร็จ',
+      detail: 'เพิ่มสินค้า/บริการในรายการแล้ว'
+    });
+  }
+
   back(): void {
     this.router.navigate(['qo/qodt01']);
   }

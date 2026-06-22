@@ -158,6 +158,61 @@ namespace Application.Features.QODT01.Query
                     }
                 }
 
+                // 3.5 Merging extra saved items not in the default price details list
+                var mappedItemIds = dto.Items.Select(x => x.ItemId).ToHashSet();
+                var extraItems = savedItems.Where(x => !mappedItemIds.Contains(x.ItemId)).ToList();
+                if (extraItems.Any())
+                {
+                    var extraItemIds = extraItems.Select(x => x.ItemId).Distinct().ToList();
+
+                    var extraGoodsList = await _context.Set<InGoods>()
+                        .Where(x => extraItemIds.Contains(x.ItemId) && x.OuCode == "1001")
+                        .ToListAsync(cancellationToken);
+                    var extraGoods = extraGoodsList.GroupBy(x => x.ItemId).ToDictionary(g => g.Key, g => g.First());
+
+                    var extraServicesList = await _context.Set<Domain.Entities.IV.IvServiceItem>()
+                        .Where(x => extraItemIds.Contains(x.ItemId) && x.OuCode == "1001")
+                        .ToListAsync(cancellationToken);
+                    var extraServices = extraServicesList.GroupBy(x => x.ItemId).ToDictionary(g => g.Key, g => g.First());
+
+                    foreach (var item in extraItems)
+                    {
+                        string? itemCode = null;
+                        string? itemName = null;
+                        string? productType = null;
+
+                        if (extraGoods.TryGetValue(item.ItemId, out var eg))
+                        {
+                            itemCode = eg.ItemCode;
+                            itemName = eg.ItemName;
+                            productType = "F";
+                        }
+                        else if (extraServices.TryGetValue(item.ItemId, out var es))
+                        {
+                            itemCode = es.ItemCode;
+                            itemName = es.ItemName;
+                            productType = "S";
+                        }
+
+                        dto.Items.Add(new QoDetailItemDTO
+                        {
+                            QoDetId = item.QoDetId,
+                            ItemId = item.ItemId,
+                            ItemCode = itemCode,
+                            ItemName = itemName ?? itemCode,
+                            ProductType = productType,
+                            UnitId = item.UnitId,
+                            UPriceList = item.UPriceList,
+                            UPriceEx = item.UPriceEx,
+                            Qty = item.Qty,
+                            NetAmt = item.NetAmt,
+                            ItemDesc = item.ItemDesc,
+                            RevisionFlag = item.RevisionFlag ?? false,
+                            PlId = item.PlId
+                        });
+                    }
+                }
+
                 // 4. Merging promotions
                 var proIds = await _context.Set<QoProAr>()
                     .Where(x => x.ArCode == arMaster.ArCode)
@@ -188,6 +243,40 @@ namespace Application.Features.QODT01.Query
                         Selected = savedPro != null,
                         RevisionFlag = savedPro?.RevisionFlag ?? false
                     });
+                }
+
+                // 4.5 Merging extra saved promotions not in the default promotions list
+                var mappedProIds = dto.Promotions.Select(x => x.ProId).ToHashSet();
+                var extraProIds = savedPros.Where(x => x.ProId.HasValue && !mappedProIds.Contains(x.ProId.Value))
+                    .Select(x => x.ProId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                if (extraProIds.Any())
+                {
+                    var extraPromotions = await _context.Set<QoProMaster>()
+                        .Where(x => x.OuCode == "1001" && x.IsMaxRev && extraProIds.Contains(x.ProId))
+                        .ToListAsync(cancellationToken);
+
+                    foreach (var p in extraPromotions)
+                    {
+                        var savedPro = savedPros.FirstOrDefault(x => x.ProId == p.ProId);
+                        dto.Promotions.Add(new QoDetailProDTO
+                        {
+                            QoProId = savedPro?.QoProId,
+                            ProId = p.ProId,
+                            ProNo = p.ProNo,
+                            ProDescTh = p.ProDescTh,
+                            ProDescEn = p.ProDescEn,
+                            StartDate = p.StartDate,
+                            EndDate = p.EndDate,
+                            CurrCode = p.CurrCode,
+                            Status = p.Status,
+                            StatusName = "อนุมัติ",
+                            Selected = true,
+                            RevisionFlag = savedPro?.RevisionFlag ?? false
+                        });
+                    }
                 }
 
                 // 5. Saved attachments (Contents)

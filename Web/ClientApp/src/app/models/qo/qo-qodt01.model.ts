@@ -325,3 +325,28 @@ export interface CustomerForNewQuote {
   arNameTha?: string;
   displayName: string;
 }
+
+export interface AvailableGood {
+  itemId: number;
+  itemCode?: string;
+  itemName?: string;
+  productType?: string;
+  unitId: number;
+  exfacPrice: number;
+  plId: string;
+  plCode?: string;
+  plNameTha?: string;
+  displayName: string;
+}
+
+export interface AvailablePromotion {
+  proId: string;
+  proNo?: string;
+  proDescTh?: string;
+  proDescEn?: string;
+  startDate: Date | string;
+  endDate: Date | string;
+  currCode?: string;
+  status?: string;
+  statusName?: string;
+}
