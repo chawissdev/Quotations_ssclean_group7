@@ -46,7 +46,7 @@ namespace Application.Features.QORT06.Query
                                 PlCode = m.PlCode,
                                 RevNo = m.RevNo,
                                 PlType = m.PlType,
-                                PlTypeName = m.PlType == "S" ? "Standard Price" : m.PlType == "N" ? "Specific Price" : "-",
+                                PlTypeName = m.PlType == "N" ? "Standard Price" : m.PlType == "S" ? "Specific Price" : "-",
                                 PlNameTha = m.PlNameTha,
                                 PlNameEng = m.PlNameEng,
                                 CurrCode = m.CurrCode,
@@ -93,6 +93,7 @@ namespace Application.Features.QORT06.Query
                 if (request.RevNo.HasValue)
                     query = query.Where(x => x.RevNo == request.RevNo.Value);
 
+                // ดึงเฉพาะ Revision ล่าสุด — เช็คตรงจาก flag is_max_rev ในตาราง qo_price_master
                 if (request.OnlyMaxRev == true)
                     query = query.Where(x => x.IsMaxRev);
 

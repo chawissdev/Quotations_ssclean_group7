@@ -11,6 +11,7 @@ export interface Qort06ListQuery {
   status?: string;       // W/A/C (default W)
   vatType?: string;
   currCode?: string;     // backend QORT06 ยังไม่รองรับ filter สกุลเงิน — ส่งไปก็ถูก ignore (ไม่ error)
+  onlyMaxRev?: boolean;  // ดึงเฉพาะ Revision ล่าสุด (is_max_rev)
 }
 
 @Injectable({ providedIn: 'root' })

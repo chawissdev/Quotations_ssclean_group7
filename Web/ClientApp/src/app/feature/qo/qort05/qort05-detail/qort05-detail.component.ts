@@ -43,7 +43,7 @@ export class Qort05DetailComponent implements OnInit {
   // ปุ่ม action (pattern เดียวกับ QORT03/04): ยืนยัน/ยกเลิก ทำได้เฉพาะเอกสารที่บันทึกแล้วและยังแก้ไขได้
   get canSubmit(): boolean { return this.isExisting && this.isEditable; }
   get canCancel(): boolean { return this.isExisting && this.isEditable; }
-  get isSpecific(): boolean { return this.detail.plType === 'N'; }
+  get isSpecific(): boolean { return this.detail.plType === 'S'; }
   get visibleItems(): QoPriceItemDTO[] {
     return this.detail.items.filter(i => i.rowState !== 3);
   }

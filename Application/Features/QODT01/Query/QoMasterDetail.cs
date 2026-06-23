@@ -31,7 +31,7 @@ namespace Application.Features.QODT01.Query
                 // 1. Fetch AR Master info
                 var arMaster = await _context.Set<QoArMaster>()
                     .Where(x => x.OuCode == "1001" && x.ArMasterId == request.ArMasterId)
-                    .Select(ar => new { ar.ArMasterId, ar.ArCode, ar.ArNameTha })
+                    .Select(ar => new { ar.ArMasterId, ar.ArCode, ar.ArNameTha, ar.SalesId })
                     .FirstOrDefaultAsync(cancellationToken);
 
                 if (arMaster == null)
@@ -85,6 +85,14 @@ namespace Application.Features.QODT01.Query
                     dto.QoTitle = qoMaster.QoTitle;
                     dto.LetterClosing = qoMaster.LetterClosing;
 
+                    // สรุปยอด/ส่วนลด (แสดงด้านล่างกล่องแท็บ)
+                    dto.GrossAmt = qoMaster.GrossAmt;
+                    dto.DiscRate = qoMaster.DiscRate;
+                    dto.DiscAmt = qoMaster.DiscAmt;
+                    dto.TotDiscAmt = qoMaster.TotDiscAmt;
+                    dto.NetAmt = qoMaster.NetAmt;
+                    dto.TotalAmt = qoMaster.TotalAmt;
+
                     // Load saved items, promotions, and contents
                     savedItems = await _context.Set<QoDetailItem>()
                         .Where(x => x.QoId == qoMaster.QoId)
@@ -100,21 +108,55 @@ namespace Application.Features.QODT01.Query
                 }
                 else
                 {
-                    // Fallback defaults for a blank form
+                    // Fallback defaults for a blank form (ใบใหม่ ยังไม่เคยมี qo_master)
                     dto.RevNo = 0;
                     dto.Status = "N";
                     dto.StatusName = "บันทึก";
                     dto.CurrCode = "THB";
                     dto.ShowVat = true;
                     dto.VatType = "I"; // default to Include VAT
+                    dto.GrossAmt = 0;
+                    dto.DiscRate = 0;
+                    dto.DiscAmt = 0;
+                    dto.TotDiscAmt = 0;
+                    dto.NetAmt = 0;
+                    dto.TotalAmt = 0;
+                    // auto-fill ค่าเริ่มต้น (B119/B120): พนักงานขาย default = sales_id ของลูกค้า,
+                    // แฟ้มราคา default = แฟ้มหลักที่ resolve ตาม customer_cond
+                    dto.StaffCode = arMaster.SalesId;
+                    dto.PlId = await PriceListResolver.ResolvePrimaryPlIdAsync(
+                        _context, arMaster.ArCode, DateTime.Today, cancellationToken);
+                }
+
+                // ── resolve ชื่อประกอบสำหรับแสดง (auto-fill display) ──
+                // พนักงานขาย: code -> "code - ชื่อ"
+                if (!string.IsNullOrEmpty(dto.StaffCode))
+                {
+                    dto.StaffName = await _context.Set<Domain.Entities.TM.Employee>()
+                        .Where(e => e.EmployeeCode == dto.StaffCode)
+                        .Select(e => e.EmployeeFirstnameTh)
+                        .FirstOrDefaultAsync(cancellationToken);
+                }
+                // แฟ้มราคา: pl_id -> pl_code / pl_name แทนการโชว์ GUID ดิบ
+                if (dto.PlId.HasValue && dto.PlId.Value != Guid.Empty)
+                {
+                    var pl = await _context.Set<QoPriceMaster>()
+                        .Where(m => m.PlId == dto.PlId.Value)
+                        .Select(m => new { m.PlCode, m.PlNameTha })
+                        .FirstOrDefaultAsync(cancellationToken);
+                    if (pl != null)
+                    {
+                        dto.PlCode = pl.PlCode;
+                        dto.PlNameTha = pl.PlNameTha;
+                    }
                 }
 
                 // 3. Merging price list items
-                // Find all price lists for this customer
-                var plIds = await _context.Set<QoPriceAr>()
-                    .Where(x => x.OuCode == "1001" && x.ArCode == arMaster.ArCode)
-                    .Select(x => x.PlId)
-                    .ToListAsync(cancellationToken);
+                // หาแฟ้มราคาทุกแฟ้มที่ลูกค้ารายนี้เข้าถึงได้ (รวม customer_cond=0 แฟ้มกลาง)
+                // เดิม query qo_price_ar ตรง ๆ เห็นแค่ cond=1 → ลูกค้าที่ใช้แฟ้มมาตรฐานกลาง
+                // จะเปิดฟอร์มมาแล้วไม่มีสินค้าให้เลือกเลย (ดู PriceListResolver)
+                var plIds = await PriceListResolver.GetAccessiblePlIdsAsync(
+                    _context, arMaster.ArCode, cancellationToken);
 
                 if (plIds.Any())
                 {
@@ -127,15 +169,37 @@ namespace Application.Features.QODT01.Query
                         .Where(x => itemIds.Contains(x.ItemId) && x.OuCode == "1001")
                         .ToDictionaryAsync(x => x.ItemId, cancellationToken);
 
+                    var services = await _context.Set<Domain.Entities.IV.IvServiceItem>()
+                        .Where(x => itemIds.Contains(x.ItemId) && x.OuCode == "1001")
+                        .ToDictionaryAsync(x => x.ItemId, cancellationToken);
+
                     // Fetch default item descriptions
                     var defaultDescs = await _context.Set<QoDetailDesc>()
                         .Where(x => x.OuCode == "1001" && itemIds.Contains(x.ItemId))
                         .ToDictionaryAsync(x => x.ItemId, cancellationToken);
 
+                    // Fetch unit master (db_unit) สำหรับ unit_code/unit_name
+                    var unitIds = priceDetails.Where(x => x.UnitId.HasValue).Select(x => (int)x.UnitId!.Value).Distinct().ToList();
+                    var units = await _context.Set<Domain.Entities.DB.DbUnit>()
+                        .Where(x => x.OuCode == "1001" && unitIds.Contains(x.UnitId))
+                        .ToDictionaryAsync(x => x.UnitId, cancellationToken);
+
+                    // Fetch ratio setup (อัตราบรรจุ/หน่วย) — ไม่มี EF entity, ใช้ raw SQL แบบเดียวกับ QORT05
+                    var ratioSetupIds = priceDetails.Where(x => x.RatioSetupId.HasValue).Select(x => x.RatioSetupId!.Value).Distinct().ToList();
+                    var ratioSetups = await FetchRatioSetupNamesAsync(ratioSetupIds, cancellationToken);
+
                     foreach (var pd in priceDetails)
                     {
                         goods.TryGetValue(pd.ItemId, out var g);
+                        services.TryGetValue(pd.ItemId, out var s);
                         defaultDescs.TryGetValue(pd.ItemId, out var dDesc);
+                        units.TryGetValue((int)(pd.UnitId ?? 0), out var u);
+                        string? ratioSetupName = pd.RatioSetupId.HasValue
+                            ? ratioSetups.GetValueOrDefault(pd.RatioSetupId.Value)
+                            : null;
+
+                        string? itemCode = pd.ProductType == "S" ? s?.ItemCode : g?.ItemCode;
+                        string? itemName = pd.ProductType == "S" ? (s?.ItemName ?? s?.ItemCode) : (g?.ItemName ?? g?.ItemCode);
 
                         var savedItem = savedItems.FirstOrDefault(x => x.ItemId == pd.ItemId);
 
@@ -143,10 +207,14 @@ namespace Application.Features.QODT01.Query
                         {
                             QoDetId = savedItem?.QoDetId,
                             ItemId = pd.ItemId,
-                            ItemCode = g?.ItemCode,
-                            ItemName = g?.ItemName ?? g?.ItemCode,
+                            ItemCode = itemCode,
+                            ItemName = itemName,
                             ProductType = pd.ProductType,
+                            RatioSetupId = pd.RatioSetupId,
+                            RatioSetupName = ratioSetupName,
                             UnitId = (int)(pd.UnitId ?? 0),
+                            UnitCode = u?.UnitCode,
+                            UnitName = u?.UnitName,
                             UPriceList = pd.ExfacPrice ?? 0, // list price
                             UPriceEx = savedItem != null ? savedItem.UPriceEx : (pd.ExfacPrice ?? 0), // default to list price
                             Qty = savedItem != null ? savedItem.Qty : 0,
@@ -175,6 +243,26 @@ namespace Application.Features.QODT01.Query
                         .ToListAsync(cancellationToken);
                     var extraServices = extraServicesList.GroupBy(x => x.ItemId).ToDictionary(g => g.Key, g => g.First());
 
+                    var extraUnitIds = extraItems.Select(x => x.UnitId).Distinct().ToList();
+                    var extraUnitsList = await _context.Set<Domain.Entities.DB.DbUnit>()
+                        .Where(x => x.OuCode == "1001" && extraUnitIds.Contains(x.UnitId))
+                        .ToListAsync(cancellationToken);
+                    var extraUnits = extraUnitsList.GroupBy(x => x.UnitId).ToDictionary(g => g.Key, g => g.First());
+
+                    // หา ratio_setup_id ของรายการเหล่านี้จาก qo_price_detail เดิม (match ด้วย pl_id + item_id)
+                    // เพราะ qo_detail_item ไม่ได้เก็บ ratio_setup_id ไว้ตรง ๆ
+                    var extraPlIds = extraItems.Select(x => x.PlId).Distinct().ToList();
+                    var extraPriceDetails = await _context.Set<QoPriceDetail>()
+                        .Where(x => extraPlIds.Contains(x.PlId) && extraItemIds.Contains(x.ItemId))
+                        .ToListAsync(cancellationToken);
+                    var extraPriceDetailMap = extraPriceDetails
+                        .GroupBy(x => (x.PlId, x.ItemId))
+                        .ToDictionary(g => g.Key, g => g.First());
+
+                    var extraRatioSetupIds = extraPriceDetails.Where(x => x.RatioSetupId.HasValue)
+                        .Select(x => x.RatioSetupId!.Value).Distinct().ToList();
+                    var extraRatioSetups = await FetchRatioSetupNamesAsync(extraRatioSetupIds, cancellationToken);
+
                     foreach (var item in extraItems)
                     {
                         string? itemCode = null;
@@ -194,6 +282,12 @@ namespace Application.Features.QODT01.Query
                             productType = "S";
                         }
 
+                        extraUnits.TryGetValue(item.UnitId, out var eu);
+                        extraPriceDetailMap.TryGetValue((item.PlId, item.ItemId), out var epd);
+                        string? ratioSetupName = epd?.RatioSetupId.HasValue == true
+                            ? extraRatioSetups.GetValueOrDefault(epd.RatioSetupId!.Value)
+                            : null;
+
                         dto.Items.Add(new QoDetailItemDTO
                         {
                             QoDetId = item.QoDetId,
@@ -201,7 +295,11 @@ namespace Application.Features.QODT01.Query
                             ItemCode = itemCode,
                             ItemName = itemName ?? itemCode,
                             ProductType = productType,
+                            RatioSetupId = epd?.RatioSetupId,
+                            RatioSetupName = ratioSetupName,
                             UnitId = item.UnitId,
+                            UnitCode = eu?.UnitCode,
+                            UnitName = eu?.UnitName,
                             UPriceList = item.UPriceList,
                             UPriceEx = item.UPriceEx,
                             Qty = item.Qty,
@@ -305,6 +403,28 @@ namespace Application.Features.QODT01.Query
                 }
 
                 return dto;
+            }
+
+            // อัตราบรรจุ/หน่วย (in.in_ratio_setup) ไม่มี EF entity ของตารางนี้ — ใช้ raw SQL แบบเดียวกับ QORT05
+            private async Task<Dictionary<long, string?>> FetchRatioSetupNamesAsync(
+                List<long> ratioSetupIds, CancellationToken cancellationToken)
+            {
+                if (!ratioSetupIds.Any()) return new Dictionary<long, string?>();
+
+                var rows = (await _context.QueryAsync<RatioSetupRow>(
+                    @"SELECT rs.ratio_setup_id AS ""RatioSetupId"",
+                             CONCAT(rs.pack_size,' (',to_char(rs.ratio,'fm999990'),')') AS ""RatioSetupName""
+                      FROM ""in"".in_ratio_setup rs
+                      WHERE rs.ratio_setup_id = ANY(@RatioSetupIds)",
+                    new { RatioSetupIds = ratioSetupIds }, cancellationToken)).ToList();
+
+                return rows.ToDictionary(x => x.RatioSetupId, x => x.RatioSetupName);
+            }
+
+            private class RatioSetupRow
+            {
+                public long RatioSetupId { get; set; }
+                public string? RatioSetupName { get; set; }
             }
         }
     }

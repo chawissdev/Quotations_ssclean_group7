@@ -272,11 +272,14 @@ namespace Application.Features.QODT01.DTO
         public string? QoRemark { get; set; }
         public string? RevisionRemark { get; set; }
         public string? StaffCode { get; set; }
+        public string? StaffName { get; set; }      // ชื่อพนักงานขาย (จาก tm.employee) สำหรับแสดง "code - ชื่อ"
         public string? PaymentCode { get; set; }
         public string? CurrCode { get; set; }
         public bool? ShowVat { get; set; }
         public string? VatType { get; set; }
         public Guid? PlId { get; set; }
+        public string? PlCode { get; set; }         // รหัส/ชื่อแฟ้มราคา สำหรับแสดงแทน GUID ดิบ
+        public string? PlNameTha { get; set; }
 
         // ── Editable fields ตาม requirement หน้ารายละเอียด (B54-B80, B115) ──
         public DateTime? QoDate { get; set; }          // วันที่เสนอราคา (M55)
@@ -287,6 +290,14 @@ namespace Application.Features.QODT01.DTO
         public string? ContactName { get; set; }       // ผู้ที่ติดต่อด้วย (C71)
         public string? QoTitle { get; set; }           // หัวเรื่อง (C73)
         public string? LetterClosing { get; set; }     // คำลงท้าย (C79)
+
+        // ── สรุปยอด/ส่วนลด (จาก qo_master) — สำหรับแสดงด้านล่างกล่องแท็บ ──
+        public decimal? GrossAmt { get; set; }     // รวมจำนวนเงิน (ก่อนหักส่วนลด)
+        public decimal? DiscRate { get; set; }     // ส่วนลด % (มูลค่าส่วนลด %)
+        public decimal? DiscAmt { get; set; }      // ส่วนลดจำนวนเงิน
+        public decimal? TotDiscAmt { get; set; }   // มูลค่าส่วนลด (รวม)
+        public decimal? NetAmt { get; set; }       // มูลค่าสุทธิ (หลังหักส่วนลด ก่อน VAT)
+        public decimal? TotalAmt { get; set; }     // จำนวนเงินทั้งสิ้น
 
         // Items from price list, merged with any saved qo_detail rows
         public List<QoDetailItemDTO> Items { get; set; } = new();
@@ -305,7 +316,11 @@ namespace Application.Features.QODT01.DTO
         public string? ItemCode { get; set; }
         public string? ItemName { get; set; }
         public string? ProductType { get; set; }
+        public long? RatioSetupId { get; set; }  // อ้างอิง in.in_ratio_setup (อัตราบรรจุ/หน่วย)
+        public string? RatioSetupName { get; set; }  // เช่น "กล่อง (12)" — pack_size + ratio จาก in_ratio_setup
         public int UnitId { get; set; }
+        public string? UnitCode { get; set; }
+        public string? UnitName { get; set; }
         public decimal UPriceList { get; set; }  // price from price-list (read-only)
         public decimal UPriceEx { get; set; }    // offer price (editable by user)
         public decimal Qty { get; set; }

@@ -85,8 +85,8 @@ namespace Application.Features.QORT07.Command
                     EndDate = request.EndDate ?? source.EndDate,
                     RevNo = lastRevNo + 1,
                     RevDate = DateTimeOffset.UtcNow,
-                    IsMaxRev = false,               // จะเป็น true เมื่ออนุมัติ
-                    CustomerCond = source.PlType == "S" ? "0" : (request.CustomerCond ?? source.CustomerCond),
+                    IsMaxRev = true,                 // revision ใหม่เป็น max_rev ทันทีตั้งแต่สร้าง (ไม่ต้องรอ approve)
+                    CustomerCond = source.PlType == "N" ? "0" : (request.CustomerCond ?? source.CustomerCond),
                     Status = "N",
                     Remark = request.Remark ?? source.Remark,
                 };

@@ -259,6 +259,9 @@ export interface QoMasterDetailDTO {
   qoRemark?: string;
   revisionRemark?: string;
   staffCode?: string;
+  staffName?: string;
+  plCode?: string;
+  plNameTha?: string;
   paymentCode?: string;
   currCode?: string;
   showVat?: boolean;
@@ -273,6 +276,13 @@ export interface QoMasterDetailDTO {
   contactName?: string;
   qoTitle?: string;
   letterClosing?: string;
+  // สรุปยอด/ส่วนลด (จาก qo_master) — แสดงด้านล่างกล่องแท็บ
+  grossAmt?: number;
+  discRate?: number;
+  discAmt?: number;
+  totDiscAmt?: number;
+  netAmt?: number;
+  totalAmt?: number;
   items: QoDetailItemDTO[];
   promotions: QoDetailProDTO[];
   contents: QoDetailContentDTO[];
@@ -284,7 +294,11 @@ export interface QoDetailItemDTO {
   itemCode?: string;
   itemName?: string;
   productType?: string;
+  ratioSetupId?: number;
+  ratioSetupName?: string;
   unitId: number;
+  unitCode?: string;
+  unitName?: string;
   uPriceList: number;
   uPriceEx: number;
   qty: number;
@@ -331,11 +345,22 @@ export interface AvailableGood {
   itemCode?: string;
   itemName?: string;
   productType?: string;
+  ratioSetupId?: number;
+  ratioSetupName?: string;
   unitId: number;
+  unitCode?: string;
+  unitName?: string;
   exfacPrice: number;
   plId: string;
   plCode?: string;
   plNameTha?: string;
+  displayName: string;
+}
+
+export interface AvailableUnit {
+  unitId: number;
+  unitCode?: string;
+  unitName?: string;
   displayName: string;
 }
 

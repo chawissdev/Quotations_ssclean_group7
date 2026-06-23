@@ -17,8 +17,8 @@ export class Qort05Component implements OnInit {
   statusSeverity = (status?: string): PTagSeverity => priceStatusSeverity(status);
 
   plTypeOptions = [
-    { value: 'S', text: 'Standard Price' },
-    { value: 'N', text: 'Specific Price' },
+    { value: 'N', text: 'Standard Price' },
+    { value: 'S', text: 'Specific Price' },
   ];
 
   statusOptions = [

@@ -183,6 +183,56 @@
   width: 100px !important;
 }
 
+.qo-summary-wrap {
+  border: 1px solid var(--surface-border, #dee2e6);
+  border-radius: 6px;
+  background-color: var(--surface-50, #f8f9fa);
+}
+
+.qo-summary-col {
+  min-width: 280px;
+}
+
+.qo-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.qo-summary-label {
+  font-size: 0.9rem;
+  color: var(--text-color-secondary, #6c757d);
+  white-space: nowrap;
+}
+
+.qo-summary-value {
+  text-align: right;
+  min-width: 140px;
+}
+
+.qo-summary-input {
+  width: 130px;
+}
+
+.qo-summary-readonly {
+  font-weight: 600;
+}
+
+.qo-discount-box {
+  align-items: flex-start;
+}
+
+.qo-discount-value {
+  display: inline-block;
+  min-width: 90px;
+  text-align: center;
+  padding: .35rem .5rem;
+  border: 1px solid var(--surface-border, #ced4da);
+  border-radius: 4px;
+  background-color: #fff;
+}
+
 .pi-plus-circle:hover {
   transform: scale(1.1);
   transition: transform 0.2s;

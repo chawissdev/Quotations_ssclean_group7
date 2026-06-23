@@ -47,7 +47,7 @@ namespace Application.Features.QORT07.Query
                                 PlCode = m.PlCode,
                                 RevNo = m.RevNo,
                                 PlType = m.PlType,
-                                PlTypeName = m.PlType == "S" ? "Standard Price" : m.PlType == "N" ? "Specific Price" : "-",
+                                PlTypeName = m.PlType == "N" ? "Standard Price" : m.PlType == "S" ? "Specific Price" : "-",
                                 PlNameTha = m.PlNameTha,
                                 PlNameEng = m.PlNameEng,
                                 CurrCode = m.CurrCode,
@@ -94,16 +94,9 @@ namespace Application.Features.QORT07.Query
                 if (request.RevNo.HasValue)
                     query = query.Where(x => x.RevNo == request.RevNo.Value);
 
-                // ดึงเฉพาะ Revision ล่าสุด = rev_no สูงสุดต่อ pl_code (pattern เดียวกับ QORT05)
-                // ใช้ max(rev_no) แทน is_max_rev flag เพราะระหว่างที่ revision ใหม่ยังไม่อนุมัติ อาจไม่มีแถวไหน is_max_rev=true เลย
-                // query ถูก project เป็น QoPriceListDTO แล้ว (ไม่มี OuCode) — ou_code ของหน้านี้ fix = "1001"
+                // ดึงเฉพาะ Revision ล่าสุด — เช็คตรงจาก flag is_max_rev ในตาราง qo_price_master
                 if (request.OnlyMaxRev == true)
-                {
-                    query = query.Where(x =>
-                        x.RevNo == _context.Set<QoPriceMaster>()
-                            .Where(m => m.OuCode == "1001" && m.PlCode == x.PlCode)
-                            .Max(m => m.RevNo));
-                }
+                    query = query.Where(x => x.IsMaxRev);
 
                 if (request.StartDate.HasValue)
                     query = query.Where(x => x.StartDate >= request.StartDate.Value);

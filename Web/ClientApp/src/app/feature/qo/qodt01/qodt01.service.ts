@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { QoQodt01DetailDTO, QoQodt01ListDTO, Qodt01ListQuery, QoMasterDetailDTO, CustomerForNewQuote, AvailableGood, AvailablePromotion } from '@app/models/qo/qo-qodt01.model';
+import { QoQodt01DetailDTO, QoQodt01ListDTO, Qodt01ListQuery, QoMasterDetailDTO, CustomerForNewQuote, AvailableGood, AvailablePromotion, AvailableUnit } from '@app/models/qo/qo-qodt01.model';
 
 @Injectable({ providedIn: 'root' })
 export class Qodt01Service {
@@ -31,4 +31,10 @@ export class Qodt01Service {
 
   availablePromotions = (): Observable<AvailablePromotion[]> =>
     this.http.get<AvailablePromotion[]>('qodt01/available-promotions');
+
+  availableUnits = (): Observable<AvailableUnit[]> =>
+    this.http.get<AvailableUnit[]>('qodt01/available-units');
+
+  addItemDesc = (itemId: number, itemDesc: string): Observable<string> =>
+    this.http.post<string>('qodt01/save-item-desc', { itemId, itemDesc });
 }

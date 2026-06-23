@@ -10,18 +10,15 @@ import { Qodt01Service } from './qodt01.service';
 export class Qodt01Component implements OnInit {
   list: QoQodt01ListDTO[] = [];
   filter: Qodt01ListQuery = {};
-  // autocomplete/dropdown helpers
   allList: QoQodt01ListDTO[] = [];
   allArCodes: string[] = [];
-  allSalesIds: string[] = [];
-  salesSuggestions: string[] = [];
+  allSalesIds: { label: string; value: string }[] = [];
+  salesSuggestions: { label: string; value: string }[] = [];
   arCodeSuggestions: string[] = [];
   soSubtypeSuggestions: any[] = [];
   statusFromSuggestions: any[] = [];
   statusToSuggestions: any[] = [];
   paymentSuggestions: any[] = [];
-  // Status values per requirement QODT01 (C108-C113): N/W/A/R/O/C.
-  // "S" (Submitted) is not a valid qo_master.status and was removed.
   statusOptions = [
     { label: 'ทั้งหมด', value: '' },
     { label: 'ปกติ', value: 'N' },
@@ -31,6 +28,8 @@ export class Qodt01Component implements OnInit {
     { label: 'อ้างอิงใบสั่งขาย', value: 'O' },
     { label: 'ยกเลิก', value: 'C' }
   ];
+  soSubtypeOptions: { label: string; value: any }[] = [];
+  paymentOptions: { label: string; value: any }[] = [];
 
   constructor(
     private sv: Qodt01Service,
@@ -38,13 +37,14 @@ export class Qodt01Component implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // fetch master data and initial list
     this.sv.master().subscribe(m => {
-      // statusOptions already initialised with the correct N/W/A/R/O/C values.
-      this.soSubtypeOptions = (m.ddlSoSubtype ?? []).map(x => ({ label: x.text ?? x.value, value: x.value ? Number(x.value) : null }));
+      this.soSubtypeOptions = (m.ddlSoSubtype ?? []).map(x => ({ label: x.text ?? x.value, value: x.value?.toString() ?? null }));
       this.paymentOptions = (m.ddlPaymentCode ?? []).map(x => ({ label: x.text ?? x.value, value: x.value }));
       this.allArCodes = (m.ddlArCode ?? []).map(x => x.value?.toString() ?? '');
-      this.allSalesIds = (m.ddlSalesId ?? []).map(x => x.value?.toString() ?? '');
+      this.allSalesIds = (m.ddlSalesId ?? []).map(x => ({
+        value: x.value?.toString() ?? '',
+        label: x.text?.toString() || (x.value?.toString() ?? '')
+      }));
       this.arCodeSuggestions = [...this.allArCodes];
       this.salesSuggestions = [...this.allSalesIds];
       this.soSubtypeSuggestions = [...this.soSubtypeOptions];
@@ -76,7 +76,6 @@ export class Qodt01Component implements OnInit {
     this.router.navigate(['qo/detail', row.arMasterId]);
   }
 
-  // ── ปุ่ม "+ เพิ่ม": เลือกลูกค้า (approve + ยังไม่มีใบ) แล้วสร้างใบเสนอราคาใหม่ ──
   showAddDialog = false;
   newQuoteCustomers: CustomerForNewQuote[] = [];
   selectedCustomerId: string | null = null;
@@ -106,7 +105,21 @@ export class Qodt01Component implements OnInit {
 
   searchSales(event: any) {
     const q = (event.query ?? '').toLowerCase();
-    this.salesSuggestions = this.allSalesIds.filter(x => x.toLowerCase().includes(q));
+    this.salesSuggestions = this.allSalesIds.filter(x => x.label.toLowerCase().includes(q));
+  }
+
+  get salesFromObj() {
+    return this.allSalesIds.find(x => x.value === this.filter.salesIdFrom) || null;
+  }
+  set salesFromObj(val: any) {
+    this.filter.salesIdFrom = val ? (val.value ?? val) : undefined;
+  }
+
+  get salesToObj() {
+    return this.allSalesIds.find(x => x.value === this.filter.salesIdTo) || null;
+  }
+  set salesToObj(val: any) {
+    this.filter.salesIdTo = val ? (val.value ?? val) : undefined;
   }
 
   searchArCode(event: any) {
@@ -169,8 +182,4 @@ export class Qodt01Component implements OnInit {
       (x.label ?? '').toLowerCase().includes(q)
     );
   }
-
-  // new dropdown option containers
-  soSubtypeOptions: { label: string; value: any }[] = [];
-  paymentOptions: { label: string; value: any }[] = [];
 }

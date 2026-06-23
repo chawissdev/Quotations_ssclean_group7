@@ -1,5 +1,6 @@
 using Application.Behaviors;
 using Application.Features.QODT01.DTO;
+using Application.Features.QORT09.Command;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
@@ -17,6 +18,7 @@ namespace Application.Features.QODT01.Command
         public class Command : ICommand<Guid>
         {
             public Guid ArMasterId { get; set; }
+            public string? QoSubType { get; set; }   // ประเภทเอกสารย่อย (B106: new revision ห้ามแก้ — ดู logic ด้านล่าง)
             public string? Note { get; set; }
             public string? QoRemark { get; set; }
             public string? RevisionRemark { get; set; }
@@ -81,14 +83,16 @@ namespace Application.Features.QODT01.Command
                 // Resolve a valid PlId. qo_master.pl_id is NOT NULL and has FK
                 // (qo_master_pl_fk) -> qo_price_master(pl_id). It must never be
                 // Guid.Empty, otherwise the INSERT fails with an FK violation.
+                //
+                // ใช้ PriceListResolver แทนการ query qo_price_ar ตรง ๆ เพราะแบบเดิม
+                // มองเห็นแค่แฟ้ม customer_cond=1 (ระบุชื่อลูกค้า) → ลูกค้าที่ใช้แต่แฟ้ม
+                // มาตรฐานกลาง (cond=0) จะ resolve ไม่เจอแล้ว throw error เสมอ
+                // (ดู requirement QORT05 row 61-62 / B120 "default price list")
                 Guid? resolvedPlId = request.PlId;
                 if (resolvedPlId == null || resolvedPlId == Guid.Empty)
                 {
-                    // Fall back to the customer's first price list (qo_price_ar)
-                    resolvedPlId = await _context.Set<QoPriceAr>()
-                        .Where(x => x.OuCode == "1001" && x.ArCode == ar.ArCode)
-                        .Select(x => (Guid?)x.PlId)
-                        .FirstOrDefaultAsync(cancellationToken);
+                    resolvedPlId = await PriceListResolver.ResolvePrimaryPlIdAsync(
+                        _context, ar.ArCode, request.QoDate ?? DateTime.Today, cancellationToken);
                 }
 
                 // 2. Find the active (is_max_rev = true) QoMaster for this customer
@@ -139,7 +143,7 @@ namespace Application.Features.QODT01.Command
                     : (oldMaster?.PlId ?? Guid.Empty);
 
                 if (finalPlId == Guid.Empty)
-                    throw new Exception("ไม่พบแฟ้มราคา (price list) ของลูกค้ารายนี้ ไม่สามารถบันทึกใบเสนอราคาได้");
+                    throw new Exception("ลูกค้ารายนี้ไม่เข้าเงื่อนไขแฟ้มราคา (price list) ที่ใช้งานได้ (status='A') — ไม่สามารถบันทึกใบเสนอราคาได้");
 
                 // Create new QoMaster revision
                 var newMaster = new QoMaster
@@ -150,7 +154,10 @@ namespace Application.Features.QODT01.Command
                     QoNo = qoNo,
                     RevNo = newRevNo,
                     IsMaxRev = true,
-                    QoSubType = oldMaster?.QoSubType ?? ar.SoSubtypeId?.ToString() ?? "1",
+                    // ประเภทเอกสารย่อย (B106): ถ้าเป็น new revision (มี oldMaster) ห้ามแก้
+                    // → สืบทอดจาก oldMaster เสมอ; ถ้าเป็นใบใหม่ใช้ค่าที่ผู้ใช้กรอก (request.QoSubType)
+                    // fallback ตามลำดับ: oldMaster -> ผู้ใช้กรอก -> so_subtype ของลูกค้า -> "1"
+                    QoSubType = oldMaster?.QoSubType ?? request.QoSubType ?? ar.SoSubtypeId?.ToString() ?? "1",
                     // วันที่เสนอราคา: ใช้ค่าที่ผู้ใช้ระบุ ถ้าไม่ระบุ default = วันนี้
                     QoDate = request.QoDate ?? DateTime.Today,
                     EndDate = request.EndDate,                 // ราคามีผลถึง (B115)
@@ -292,6 +299,58 @@ namespace Application.Features.QODT01.Command
                     });
                 }
 
+                // ── คำนวณส่วนลดจากโปรโมชั่นที่เลือก (ส่วนลดท้ายบิล) ──
+                // อ้างอิง: qo_pro_master.base_on (Q=ปริมาณชิ้น, A=มูลค่าสินค้า) + qo_pro_cond
+                // (ขั้นบันได from_qty-to_qty, disc_type 1=จำนวนเงิน 2=เปอร์เซ็นต์)
+                // ใช้ logic เดียวกับ PromotionValidationRules.CalculateDiscountAmount (QORT09)
+                // เพื่อไม่ให้สูตรคำนวณส่วนลดเพี้ยนไปจากที่ทีมแฟ้มโปรโมชั่นกำหนดไว้
+                decimal totalQty = request.Items.Where(x => x.Qty > 0).Sum(x => x.Qty);
+                decimal totDiscAmtTotal = 0;
+
+                if (selectedProIds.Any())
+                {
+                    var selectedProMasters = await _context.Set<QoProMaster>()
+                        .Where(x => selectedProIds.Contains(x.ProId))
+                        .ToListAsync(cancellationToken);
+
+                    var selectedProConds = await _context.Set<QoProCond>()
+                        .Where(x => selectedProIds.Contains(x.ProId))
+                        .ToListAsync(cancellationToken);
+
+                    foreach (var proMaster in selectedProMasters)
+                    {
+                        // ฐานคำนวณ: Q = จำนวนชิ้นรวม, A = มูลค่าสินค้ารวม (default เป็น A ถ้าไม่ระบุ)
+                        decimal baseValue = proMaster.BaseOn == "Q" ? totalQty : grossAmtTotal;
+
+                        // หาเงื่อนไขขั้นบันไดที่ตรงกับ baseValue (from_qty <= baseValue <= to_qty)
+                        var matchedCond = selectedProConds
+                            .Where(c => c.ProId == proMaster.ProId)
+                            .FirstOrDefault(c =>
+                                (!c.FromQty.HasValue || baseValue >= c.FromQty) &&
+                                (!c.ToQty.HasValue || baseValue <= c.ToQty));
+
+                        if (matchedCond != null)
+                        {
+                            decimal discForThisPro = PromotionValidationRules.CalculateDiscountAmount(
+                                baseValue, matchedCond, grossAmtTotal);
+
+                            // จำกัดสิทธิ์ส่วนลดสูงสุดต่อคำสั่งซื้อ (max_pro_amt) ถ้ามีกำหนด
+                            if (proMaster.MaxProAmt.HasValue && discForThisPro > proMaster.MaxProAmt.Value)
+                                discForThisPro = proMaster.MaxProAmt.Value;
+
+                            totDiscAmtTotal += discForThisPro;
+                        }
+                    }
+
+                    // ส่วนลดรวมต้องไม่เกินมูลค่าสินค้ารวม
+                    if (totDiscAmtTotal > grossAmtTotal)
+                        totDiscAmtTotal = grossAmtTotal;
+                }
+
+                decimal discRateTotal = grossAmtTotal > 0
+                    ? Math.Round((totDiscAmtTotal / grossAmtTotal) * 100, 2)
+                    : 0;
+
                 // Collect attachments
                 var contentsToAdd = new List<QoContent>();
                 int seq = 1;
@@ -312,10 +371,15 @@ namespace Application.Features.QODT01.Command
                 }
 
                 // ── Phase 1: บันทึก qo_master ลง DB ก่อน (ตาม pattern QORT05/Save.cs) ──
+                // ส่วนลดท้ายบิล (totDiscAmtTotal) หักออกจากยอดสุทธิ/ยอดรวมหลังคำนวณ VAT แล้ว
+                // (ไม่ใช่หักจาก gross ก่อนคิด VAT) ตาม requirement การคำนวณโปรโมชั่น
                 newMaster.GrossAmt = grossAmtTotal;
-                newMaster.NetAmt = netAmtTotal;
-                newMaster.TotalAmt = totalAmtTotal;
-                newMaster.LocalAmt = totalAmtTotal;
+                newMaster.DiscRate = discRateTotal;
+                newMaster.DiscAmt = totDiscAmtTotal;
+                newMaster.TotDiscAmt = totDiscAmtTotal;
+                newMaster.NetAmt = netAmtTotal - totDiscAmtTotal;
+                newMaster.TotalAmt = totalAmtTotal - totDiscAmtTotal;
+                newMaster.LocalAmt = newMaster.TotalAmt;
                 newMaster.RevisionFlag = anyChildRevised; // roll-up จากลูก
 
                 await _context.Set<QoMaster>().AddAsync(newMaster, cancellationToken);

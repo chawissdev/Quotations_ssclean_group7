@@ -64,9 +64,9 @@
                         </td>
                         <td class="text-center w-1">
                             @if(row.canNewRevision) {
-                                <button icon="pi pi-copy" severity="success" [label]="'label.QORT07.CreateRevision' | translate"
-                                    (click)="createRevision(row)">
-                                </button>
+                                <a href="javascript:void(0)" [title]="'label.QORT07.CreateRevision' | translate" (click)="createRevision(row)">
+                                    <i class="pi pi-plus-circle text-green-600" style="font-size: 1.25rem;"></i>
+                                </a>
                             }
                         </td>
                     </tr>

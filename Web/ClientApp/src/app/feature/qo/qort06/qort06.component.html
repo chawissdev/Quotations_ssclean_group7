@@ -24,6 +24,11 @@
                 </div>
             </div>
 
+            <div class="flex align-items-center mb-3">
+                <p-checkbox [binary]="true" [(ngModel)]="filterQuery.onlyMaxRev" inputId="onlyMaxRev"></p-checkbox>
+                <label for="onlyMaxRev" class="ml-2">{{ 'label.QORT05.LatestRevOnly' | translate }}</label>
+            </div>
+
             <div class="flex gap-2 mb-3">
                 <button icon="pi pi-search" [label]="'label.ALL.Search' | translate" (click)="search()"></button>
                 <button icon="pi pi-times" severity="secondary" [label]="'label.ALL.Clear' | translate" (click)="clearFilter()"></button>

@@ -95,12 +95,35 @@ namespace Application.Features.QODT01.Query
                     query = query.Where(x => x.SalesId != null && x.SalesId.CompareTo(request.SalesIdTo) <= 0);
 
                 // ── filter สถานะใบเสนอราคา (qo_master.status) ──
-                if (!string.IsNullOrWhiteSpace(request.StatusFrom) && !string.IsNullOrWhiteSpace(request.StatusTo))
-                    query = query.Where(x => x.Status != null && x.Status.CompareTo(request.StatusFrom) >= 0 && x.Status.CompareTo(request.StatusTo) <= 0);
-                else if (!string.IsNullOrWhiteSpace(request.StatusFrom))
-                    query = query.Where(x => x.Status == request.StatusFrom);
-                else if (!string.IsNullOrWhiteSpace(request.StatusTo))
-                    query = query.Where(x => x.Status == request.StatusTo);
+                // "From/To สถานะ" = ช่วงตาม "ลำดับ" ที่ requirement กำหนด (C108-C113):
+                //   N(1) W(2) A(3) R(4) O(5) C(6)
+                // ห้ามใช้ String.CompareTo (เรียง alphabetical A<C<N<O<R<W) เพราะจะได้ช่วงผิด
+                // เช่น From=N To=A จะกลายเป็น range กลับด้าน → คืน 0 แถว
+                // วิธีแก้: แปลง from/to เป็นลำดับเลข แล้วเลือกเฉพาะ status code ที่อยู่ในช่วง
+                // ส่งเป็น IN (...) ซึ่ง EF แปลเป็น SQL ได้ตรงไปตรงมา
+                var statusOrder = new Dictionary<string, int>
+                {
+                    ["N"] = 1, ["W"] = 2, ["A"] = 3, ["R"] = 4, ["O"] = 5, ["C"] = 6
+                };
+
+                bool hasFrom = !string.IsNullOrWhiteSpace(request.StatusFrom) && statusOrder.ContainsKey(request.StatusFrom);
+                bool hasTo = !string.IsNullOrWhiteSpace(request.StatusTo) && statusOrder.ContainsKey(request.StatusTo);
+
+                if (hasFrom || hasTo)
+                {
+                    int lo = hasFrom ? statusOrder[request.StatusFrom!] : int.MinValue;
+                    int hi = hasTo ? statusOrder[request.StatusTo!] : int.MaxValue;
+
+                    // กรอกสลับ From/To มา (lo > hi) ก็ยังถือเป็นช่วงเดียวกัน — normalize
+                    if (lo > hi) (lo, hi) = (hi, lo);
+
+                    var statusesInRange = statusOrder
+                        .Where(kv => kv.Value >= lo && kv.Value <= hi)
+                        .Select(kv => kv.Key)
+                        .ToList();
+
+                    query = query.Where(x => x.Status != null && statusesInRange.Contains(x.Status));
+                }
 
                 // ── ค้นเลขที่ใบเสนอราคา (qo_no) ไม่ใช่ ar_code ──
                 if (!string.IsNullOrWhiteSpace(request.QuoteNumber))

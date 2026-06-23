@@ -46,6 +46,7 @@ export class QoDetailComponent implements OnInit {
     if (this.arMasterId) {
       this.loadData();
     }
+    this.loadDropdownData();
   }
 
   loadData(): void {
@@ -66,11 +67,105 @@ export class QoDetailComponent implements OnInit {
     });
   }
 
+  // โหลดข้อมูล dropdown (สินค้า/บริการ + โปรโมชั่น) ไว้ล่วงหน้า — ไม่ใช้ popup แล้ว
+  loadDropdownData(): void {
+    this.sv.availableGoods().subscribe({
+      next: (data) => this.availableGoodsList = data,
+      error: (err) => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'ดึงข้อมูลสินค้า/บริการล้มเหลว',
+          detail: err.message || 'ไม่สามารถโหลดรายการสินค้า/บริการได้'
+        });
+      }
+    });
+    this.sv.availablePromotions().subscribe({
+      next: (data) => {
+        this.availablePromotionsList = data.map(p => ({
+          ...p,
+          displayName: `${p.proNo} - ${p.proDescTh}`
+        }));
+      },
+      error: (err) => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'ดึงข้อมูลโปรโมชั่นล้มเหลว',
+          detail: err.message || 'ไม่สามารถโหลดรายการโปรโมชั่นได้'
+        });
+      }
+    });
+  }
+
+  // ตัดสินค้า/บริการที่ถูกเพิ่มลงรายการแล้วออกจาก dropdown
+  get availableGoodsToAdd(): any[] {
+    const usedItemIds = new Set((this.detail?.items ?? []).map(i => i.itemId));
+    return this.availableGoodsList.filter(g => !usedItemIds.has(g.itemId));
+  }
+
+  // ตัดโปรโมชั่นที่ถูกเลือกแล้วออกจาก dropdown
+  get availablePromotionsToAdd(): any[] {
+    const usedProIds = new Set((this.detail?.promotions ?? []).filter(p => p.selected).map(p => p.proId));
+    return this.availablePromotionsList.filter(p => !usedProIds.has(p.proId));
+  }
+
   onPriceChange(item: any): void {
     // Automatically set revision flag if offer price is different from price list price
     if (item.uPriceEx !== item.uPriceList) {
       item.revisionFlag = true;
     }
+  }
+
+  // รวมทั้งสิ้น (แสดงผลเท่านั้น คำนวณจริงฝั่ง backend ตอนบันทึก)
+  get itemsTotalAmt(): number {
+    return (this.detail?.items ?? []).reduce((sum, item) => sum + (item.uPriceEx * item.qty), 0);
+  }
+
+  // ส่วนลด % / ส่วนลดจำนวนเงิน เป็นค่าที่คำนวณจาก backend ตามโปรโมชั่นที่เลือกเสมอ
+  // (ดู SaveQoRevision.cs) — แสดงผลอย่างเดียว ไม่ให้ผู้ใช้พิมพ์แก้เอง
+
+  // คอลัมน์ "อัตราบรรจุ/หน่วย": ใช้ ratioSetupName ก่อน, ถ้าไม่มี fallback เป็น unitCode/unitName,
+  // ถ้าไม่มีทั้งคู่ (เช่นบริการที่ไม่มีหน่วยนับ) แสดง "-"
+  unitDisplay(item: any): string {
+    if (item.ratioSetupName) return item.ratioSetupName;
+    if (item.unitCode) return item.unitCode + (item.unitName ? ' - ' + item.unitName : '');
+    return '-';
+  }
+
+  deleteItem(index: number): void {
+    this.detail?.items.splice(index, 1);
+    this.messageService.add({
+      severity: 'info',
+      summary: 'ลบรายการ',
+      detail: 'ลบสินค้า/บริการออกจากรายการแล้ว'
+    });
+  }
+
+  // ปุ่ม "+" ข้างคำอธิบายเพิ่มเติม: บันทึก item_desc ปัจจุบันเป็นค่าเริ่มต้นของรายการนี้ใน master (qo_detail_desc)
+  addItemDescToMaster(item: any): void {
+    if (!item.itemDesc || !item.itemDesc.trim()) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'คำเตือน',
+        detail: 'กรุณาระบุคำอธิบายก่อนเพิ่มเป็นค่าเริ่มต้น'
+      });
+      return;
+    }
+    this.sv.addItemDesc(item.itemId, item.itemDesc).subscribe({
+      next: () => {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'บันทึกคำอธิบายสำเร็จ',
+          detail: 'ตั้งเป็นค่าเริ่มต้นสำหรับสินค้า/บริการนี้แล้ว'
+        });
+      },
+      error: (err) => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'บันทึกคำอธิบายล้มเหลว',
+          detail: err.message || 'เกิดข้อผิดพลาด'
+        });
+      }
+    });
   }
 
   onUpload(event: any): void {
@@ -221,37 +316,12 @@ export class QoDetailComponent implements OnInit {
     });
   }
 
-  // Add Promotion Dialog
-  showAddPromotionDialog = false;
+  // Dropdown inline แทน popup
   availablePromotionsList: any[] = [];
   selectedPromotionToAdd: any = null;
 
-  // Add Product/Service Dialog
-  showAddProductDialog = false;
   availableGoodsList: any[] = [];
   selectedProductToAdd: any = null;
-
-  openAddPromotionDialog(): void {
-    this.loading = true;
-    this.sv.availablePromotions().subscribe({
-      next: (data) => {
-        this.availablePromotionsList = data.map(p => ({
-          ...p,
-          displayName: `${p.proNo} - ${p.proDescTh}`
-        }));
-        this.showAddPromotionDialog = true;
-        this.loading = false;
-      },
-      error: (err) => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'ดึงข้อมูลโปรโมชั่นล้มเหลว',
-          detail: err.message || 'ไม่สามารถโหลดรายการโปรโมชั่นได้'
-        });
-        this.loading = false;
-      }
-    });
-  }
 
   addPromotion(): void {
     if (!this.selectedPromotionToAdd || !this.detail) return;
@@ -276,31 +346,11 @@ export class QoDetailComponent implements OnInit {
       });
     }
 
-    this.showAddPromotionDialog = false;
     this.selectedPromotionToAdd = null;
     this.messageService.add({
       severity: 'success',
       summary: 'เพิ่มโปรโมชั่นสำเร็จ',
       detail: 'เพิ่มโปรโมชั่นในรายการแล้ว'
-    });
-  }
-
-  openAddProductDialog(): void {
-    this.loading = true;
-    this.sv.availableGoods().subscribe({
-      next: (data) => {
-        this.availableGoodsList = data;
-        this.showAddProductDialog = true;
-        this.loading = false;
-      },
-      error: (err) => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'ดึงข้อมูลสินค้า/บริการล้มเหลว',
-          detail: err.message || 'ไม่สามารถโหลดรายการสินค้า/บริการได้'
-        });
-        this.loading = false;
-      }
     });
   }
 
@@ -322,7 +372,11 @@ export class QoDetailComponent implements OnInit {
         itemCode: this.selectedProductToAdd.itemCode,
         itemName: this.selectedProductToAdd.itemName,
         productType: this.selectedProductToAdd.productType,
+        ratioSetupId: this.selectedProductToAdd.ratioSetupId,
+        ratioSetupName: this.selectedProductToAdd.ratioSetupName,
         unitId: this.selectedProductToAdd.unitId,
+        unitCode: this.selectedProductToAdd.unitCode,
+        unitName: this.selectedProductToAdd.unitName,
         uPriceList: this.selectedProductToAdd.exfacPrice,
         uPriceEx: this.selectedProductToAdd.exfacPrice,
         qty: 1,
@@ -333,7 +387,6 @@ export class QoDetailComponent implements OnInit {
       });
     }
 
-    this.showAddProductDialog = false;
     this.selectedProductToAdd = null;
     this.messageService.add({
       severity: 'success',

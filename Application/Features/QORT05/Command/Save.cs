@@ -56,7 +56,7 @@ namespace Application.Features.QORT05.Command
                         RevNo = 0,
                         IsMaxRev = true,
                         Status = "N",
-                        StdType = request.PlType == "S" ? "1" : "N",
+                        StdType = request.PlType == "N" ? "N" : "1",
                     };
                     await _context.Set<QoPriceMaster>().AddAsync(master, cancellationToken);
                 }
@@ -77,7 +77,7 @@ namespace Application.Features.QORT05.Command
 
                 // Map fields
                 master.PlType = request.PlType;
-                master.StdType = request.PlType == "S" ? "1" : "N";
+                master.StdType = request.PlType == "N" ? "N" : "1";
                 master.PlNameTha = request.PlNameTha;
                 master.PlNameEng = request.PlNameEng;
                 master.CurrCode = request.CurrCode;
@@ -85,7 +85,7 @@ namespace Application.Features.QORT05.Command
                 master.StartDate = request.StartDate;
                 master.EndDate = request.EndDate;
                 // Standard price → force all customers (0)
-                master.CustomerCond = request.PlType == "S" ? "0" : request.CustomerCond;
+                master.CustomerCond = request.PlType == "N" ? "0" : request.CustomerCond;
                 master.Remark = request.Remark;
 
                 // Overlap check before save
@@ -136,8 +136,10 @@ namespace Application.Features.QORT05.Command
 
             private async Task<string> GeneratePlCodeAsync(string plType, CancellationToken token)
             {
-                // qo_setup: pl_type "1"=Standard("S"), "2"=Specific("N") -> running_no prefix (SPP/NPP) + digit width
-                var setupPlType = plType == "S" ? "1" : "2";
+                // qo_setup: pl_type "1"=Standard, "2"=Specific -> running_no prefix (NPP/SPP) + digit width
+                // QoPriceMaster.PlType: Standard -> "N", Specific -> "S" (สลับจากเดิม S=Standard,N=Specific)
+                // std_type (QoPriceMaster): Standard -> "N", Specific -> "1"
+                var setupPlType = plType == "N" ? "1" : "2";
 
                 var setup = await _context.Set<QoSetup>()
                     .Where(x => x.OuCode == "1001" && x.PlType == setupPlType && x.Active)
@@ -166,10 +168,10 @@ namespace Application.Features.QORT05.Command
                 if (master.StartDate == null || master.EndDate == null) return;
 
                 // requirement QORT05 (ส่วน "การเช็คเวลา overlapping"):
-                //   1) standard price (S) -> เช็ค overlap ตามวันที่/เวลา/สินค้า แล้วแจ้งเตือนให้ผู้ใช้ยืนยัน (confirm แล้วบันทึกต่อได้)
-                //   2) specific price (N) -> เช็คยากมาก ปล่อยให้ชั้น transaction เช็คต่ออีกชั้น (ข้ามการเช็คตรงนี้)
+                //   1) standard price (PlType="N") -> เช็ค overlap ตามวันที่/เวลา/สินค้า แล้วแจ้งเตือนให้ผู้ใช้ยืนยัน (confirm แล้วบันทึกต่อได้)
+                //   2) specific price (PlType="S") -> เช็คยากมาก ปล่อยให้ชั้น transaction เช็คต่ออีกชั้น (ข้ามการเช็คตรงนี้)
                 // ถ้า user กด confirm แล้ว (forceOverlap=true) ไม่ต้องเช็คซ้ำ
-                if (master.PlType != "S" || forceOverlap) return;
+                if (master.PlType != "N" || forceOverlap) return;
 
                 foreach (var item in items.Where(i => i.RowState != PriceRowState.Delete))
                 {

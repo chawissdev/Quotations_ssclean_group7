@@ -200,11 +200,12 @@ namespace Application.Features.QODT01.Query
                     .OrderBy(x => x.Seq)
                     .ToListAsync(cancellationToken);
 
-                // ราคาขาย (Price Details) — ค้นหาจาก qo_price_ar โดยใช้ ar_code
-                var plIds = await _context.Set<QoPriceAr>()
-                    .Where(x => x.OuCode == "1001" && x.ArCode == detail.ArCode)
-                    .Select(x => x.PlId)
-                    .ToListAsync(cancellationToken);
+                // ราคาขาย (Price Details) — หาแฟ้มราคาทุกแฟ้มที่ลูกค้าเข้าถึงได้
+                // (รวม customer_cond=0 แฟ้มกลาง) ผ่าน PriceListResolver มาตรฐานเดียว
+                // กับ QoMasterDetail/SaveQoRevision เดิม query qo_price_ar ตรง ๆ
+                // เห็นแค่ cond=1 → Tab ราคาขายว่างสำหรับลูกค้าที่ใช้แฟ้มมาตรฐานกลาง
+                var plIds = await PriceListResolver.GetAccessiblePlIdsAsync(
+                    _context, detail.ArCode, cancellationToken);
 
                 if (plIds.Any())
                 {

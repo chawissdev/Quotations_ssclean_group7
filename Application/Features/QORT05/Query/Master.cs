@@ -52,8 +52,8 @@ namespace Application.Features.QORT05.Query
                 {
                     DDLPlType = new List<DropDownDto>
                     {
-                        new() { Value = "S", Text = "Standard Price" },
-                        new() { Value = "N", Text = "Specific Price" },
+                        new() { Value = "N", Text = "Standard Price" },
+                        new() { Value = "S", Text = "Specific Price" },
                     },
                     DDLVatType = new List<DropDownDto>
                     {

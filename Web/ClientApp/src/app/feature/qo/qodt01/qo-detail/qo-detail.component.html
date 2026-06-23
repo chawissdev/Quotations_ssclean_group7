@@ -24,7 +24,10 @@
             <div class="qo-field-grid">
               <div class="field qo-field span-full">
                 <label>ประเภทเอกสารย่อย <span>*</span></label>
-                <input pInputText type="text" [(ngModel)]="detail.qoSubType" class="p-inputtext-sm" />
+                <!-- B106: ถ้าเป็น new revision (มี qoId แล้ว) ห้ามแก้ประเภทเอกสารย่อย -->
+                <input pInputText type="text" [(ngModel)]="detail.qoSubType" [disabled]="!!detail.qoId"
+                       [placeholder]="detail.qoId ? 'แก้ไขไม่ได้เมื่อทำ revision' : 'ระบุประเภทเอกสารย่อย'"
+                       class="p-inputtext-sm" />
               </div>
 
               <div class="field qo-field span-2">
@@ -44,12 +47,20 @@
 
               <div class="field qo-field">
                 <label>แฟ้มราคา <span>*</span></label>
-                <input pInputText type="text" [value]="detail.plId || ''" [disabled]="true" class="p-inputtext-sm" />
+                <!-- แสดง code - ชื่อ แทน GUID ดิบ; ระบบเลือกให้อัตโนมัติตามลูกค้า (B120) -->
+                <input pInputText type="text"
+                       [value]="detail.plCode ? (detail.plCode + (detail.plNameTha ? ' - ' + detail.plNameTha : '')) : (detail.plId || '')"
+                       [disabled]="true" placeholder="(ระบบเลือกแฟ้มราคาให้อัตโนมัติ)"
+                       class="p-inputtext-sm" />
               </div>
 
               <div class="field qo-field span-2">
                 <label>พนักงานขาย <span>*</span></label>
-                <input pInputText type="text" [(ngModel)]="detail.staffCode" class="p-inputtext-sm" />
+                <!-- แสดง code - ชื่อ; ค่าเริ่มต้นมาจากพนักงานขายของลูกค้า (B119) -->
+                <input pInputText type="text"
+                       [value]="detail.staffCode ? (detail.staffCode + (detail.staffName ? ' - ' + detail.staffName : '')) : ''"
+                       [disabled]="true" placeholder="(ค่าเริ่มต้นจากพนักงานขายของลูกค้า)"
+                       class="p-inputtext-sm" />
               </div>
 
               <div class="field qo-field span-full">
@@ -140,8 +151,11 @@
       <p-tabView class="tabview-custom">
         <!-- Tab 1: Promotions -->
         <p-tabPanel header="ข้อมูลโปรโมชั่น" leftIcon="pi pi-tags">
-          <div class="flex justify-content-end mb-3">
-            <button pButton label="เพิ่มโปรโมชั่น" icon="pi pi-plus" class="p-button-outlined action-button w-auto" (click)="openAddPromotionDialog()"></button>
+          <div class="flex justify-content-end align-items-center gap-2 mb-3">
+            <p-dropdown [options]="availablePromotionsToAdd" [(ngModel)]="selectedPromotionToAdd" optionLabel="displayName"
+                        placeholder="ค้นหา/เลือกโปรโมชั่น" [filter]="true" filterBy="proNo,proDescTh" [showClear]="true"
+                        appendTo="body" styleClass="w-20rem"></p-dropdown>
+            <button pButton label="เพิ่ม" icon="pi pi-plus" class="p-button-outlined action-button w-auto" [disabled]="!selectedPromotionToAdd" (click)="addPromotion()"></button>
           </div>
           <p-table [value]="detail.promotions" [responsiveLayout]="'scroll'" styleClass="p-datatable-striped p-datatable-gridlines p-datatable-sm">
             <ng-template pTemplate="header">
@@ -178,25 +192,35 @@
 
         <!-- Tab 2: Products/Services -->
         <p-tabPanel header="ข้อมูลสินค้า/บริการ" leftIcon="pi pi-shopping-cart">
-          <div class="flex justify-content-end mb-3">
-            <button pButton label="เพิ่มสินค้า/บริการ" icon="pi pi-plus" class="p-button-outlined action-button w-auto" (click)="openAddProductDialog()"></button>
+          <div class="flex justify-content-end align-items-center gap-2 mb-3">
+            <p-dropdown [options]="availableGoodsToAdd" [(ngModel)]="selectedProductToAdd" optionLabel="displayName"
+                        placeholder="ค้นหา/เลือกสินค้าหรือบริการ" [filter]="true" filterBy="itemCode,itemName" [showClear]="true"
+                        appendTo="body" styleClass="w-20rem"></p-dropdown>
+            <button pButton label="เพิ่ม" icon="pi pi-plus" class="p-button-outlined action-button w-auto" [disabled]="!selectedProductToAdd" (click)="addProduct()"></button>
           </div>
           <p-table [value]="detail.items" [responsiveLayout]="'scroll'" styleClass="p-datatable-striped p-datatable-gridlines p-datatable-sm">
             <ng-template pTemplate="header">
               <tr>
-                <th style="width: 10rem;">รหัสสินค้า</th>
-                <th>ชื่อสินค้า/บริการ</th>
-                <th style="width: 10rem;" class="text-right">ราคาตั้ง (List Price)</th>
-                <th style="width: 10rem;" class="text-right">ราคาเสนอ (Offer Price)</th>
-                <th style="width: 8rem;" class="text-center">จำนวน</th>
+                <th>สินค้า/บริการ</th>
                 <th>คำอธิบายเพิ่มเติม</th>
-                <th style="width: 3rem;" class="text-center">Rev</th>
+                <th style="width: 9rem;">อัตราบรรจุ/หน่วย</th>
+                <th style="width: 9rem;" class="text-right">ราคาขายต่อหน่วย</th>
+                <th style="width: 10rem;" class="text-right">ราคาเสนอขาย</th>
+                <th style="width: 8rem;" class="text-center">จำนวน</th>
+                <th style="width: 10rem;" class="text-right">รวม</th>
+                <th style="width: 3rem;" class="text-center">ลบ</th>
               </tr>
             </ng-template>
-            <ng-template pTemplate="body" let-item>
+            <ng-template pTemplate="body" let-item let-i="rowIndex">
               <tr>
-                <td class="font-semibold">{{ item.itemCode }}</td>
-                <td>{{ item.itemName }}</td>
+                <td class="font-semibold">{{ item.itemCode }} - {{ item.itemName }}</td>
+                <td>
+                  <div class="flex gap-1 align-items-center">
+                    <input pInputText type="text" [(ngModel)]="item.itemDesc" class="p-inputtext-sm" placeholder="ระบุคำอธิบาย..." style="flex:1" />
+                    <button pButton icon="pi pi-plus" pTooltip="เพิ่มคำอธิบายนี้เป็นค่าเริ่มต้นของรายการ" class="p-button-text p-button-sm m-0 p-1" (click)="addItemDescToMaster(item)"></button>
+                  </div>
+                </td>
+                <td>{{ unitDisplay(item) }}</td>
                 <td class="text-right font-semibold text-secondary">{{ item.uPriceList | number:'1.2-2' }}</td>
                 <td>
                   <p-inputNumber [(ngModel)]="item.uPriceEx" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" (onBlur)="onPriceChange(item)" [inputStyleClass]="'text-right p-inputtext-sm font-bold'"></p-inputNumber>
@@ -204,17 +228,22 @@
                 <td>
                   <p-inputNumber [(ngModel)]="item.qty" mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="2" [inputStyleClass]="'text-center p-inputtext-sm font-bold'"></p-inputNumber>
                 </td>
-                <td>
-                  <input pInputText type="text" [(ngModel)]="item.itemDesc" class="p-inputtext-sm" placeholder="ระบุคำอธิบาย..." />
-                </td>
+                <td class="text-right font-semibold">{{ (item.uPriceEx * item.qty) | number:'1.2-2' }}</td>
                 <td class="text-center">
-                  <p-checkbox [(ngModel)]="item.revisionFlag" [binary]="true"></p-checkbox>
+                  <button pButton icon="pi pi-trash" class="p-button-danger p-button-text p-button-sm m-0 p-1" (click)="deleteItem(i)"></button>
                 </td>
               </tr>
             </ng-template>
             <ng-template pTemplate="emptymessage">
               <tr>
-                <td colspan="7" class="text-center p-4 text-secondary">ไม่พบรายการสินค้า/บริการในผังราคาของลูกค้ารายนี้</td>
+                <td colspan="8" class="text-center p-4 text-secondary">ไม่พบรายการสินค้า/บริการในผังราคาของลูกค้ารายนี้</td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="footer">
+              <tr>
+                <td colspan="6" class="text-right font-bold">รวมทั้งสิ้น</td>
+                <td class="text-right font-bold">{{ itemsTotalAmt | number:'1.2-2' }}</td>
+                <td></td>
               </tr>
             </ng-template>
           </p-table>
@@ -269,6 +298,35 @@
           </p-table>
         </p-tabPanel>
       </p-tabView>
+
+      <!-- สรุปยอด/ส่วนลด — อยู่นอก p-tabView เพื่อให้เห็นตลอด ไม่ว่าจะสลับแท็บใด -->
+      <div class="qo-summary-wrap flex flex-wrap  gap-4 mt-3 p-3">
+        <!-- ส่วนลด % / ส่วนลดจำนวนเงิน คำนวณจากโปรโมชั่นที่เลือกฝั่ง backend เสมอ — แสดงผลอย่างเดียว, จัดวางตาม requirement (ติดกัน 2 กล่อง) -->
+        <div class="qo-discount-group flex gap-4 ml-auto">
+          <div class="qo-discount-box flex flex-column gap-1">
+            <label class="qo-summary-label">ส่วนลด %</label>
+            <span class="qo-summary-readonly qo-discount-value">{{ (detail.discRate ?? 0) | number:'1.2-2' }}%</span>
+          </div>
+          <div class="qo-discount-box flex flex-column gap-1">
+            <label class="qo-summary-label">ส่วนลดจำนวนเงิน</label>
+            <span class="qo-summary-readonly qo-discount-value">{{ (detail.discAmt ?? 0) | number:'1.2-2' }}</span>
+          </div>
+        </div>
+        <div class="qo-summary-col flex flex-column gap-2 ml-5">
+          <div class="qo-summary-row">
+            <label class="qo-summary-label">รวมจำนวนเงิน</label>
+            <span class="qo-summary-value">{{ (detail.grossAmt ?? 0) | number:'1.2-2' }} บาท</span>
+          </div>
+          <div class="qo-summary-row">
+            <label class="qo-summary-label">มูลค่าส่วนลด</label>
+            <span class="qo-summary-value">{{ (detail.totDiscAmt ?? 0) | number:'1.2-2' }} บาท</span>
+          </div>
+          <div class="qo-summary-row">
+            <label class="qo-summary-label font-bold">จำนวนเงินทั้งสิ้น</label>
+            <span class="qo-summary-value font-bold" style="text-decoration: underline;">{{ (detail.totalAmt ?? 0) | number:'1.2-2' }} บาท</span>
+          </div>
+        </div>
+      </div>
       </div>
 
       <!-- Save Revision Remark Dialog -->
@@ -285,33 +343,6 @@
         </ng-template>
       </p-dialog>
 
-      <!-- Add Promotion Dialog -->
-      <p-dialog header="เพิ่มโปรโมชั่น" [(visible)]="showAddPromotionDialog" [modal]="true" [style]="{ width: '500px' }" [draggable]="false" [resizable]="false">
-        <div class="p-fluid">
-          <div class="field">
-            <label class="font-semibold block mb-2">เลือกโปรโมชั่น</label>
-            <p-dropdown [options]="availablePromotionsList" [(ngModel)]="selectedPromotionToAdd" optionLabel="displayName" placeholder="ค้นหา/เลือกโปรโมชั่น" [filter]="true" filterBy="proNo,proDescTh" [showClear]="true" appendTo="body"></p-dropdown>
-          </div>
-        </div>
-        <ng-template pTemplate="footer">
-          <button pButton label="ยกเลิก" icon="pi pi-times" class="p-button-text" (click)="showAddPromotionDialog = false"></button>
-          <button pButton label="เพิ่ม" icon="pi pi-check" class="p-button-success" [disabled]="!selectedPromotionToAdd" (click)="addPromotion()"></button>
-        </ng-template>
-      </p-dialog>
-
-      <!-- Add Product/Service Dialog -->
-      <p-dialog header="เพิ่มสินค้า/บริการ" [(visible)]="showAddProductDialog" [modal]="true" [style]="{ width: '600px' }" [draggable]="false" [resizable]="false">
-        <div class="p-fluid">
-          <div class="field">
-            <label class="font-semibold block mb-2">เลือกสินค้า/บริการ</label>
-            <p-dropdown [options]="availableGoodsList" [(ngModel)]="selectedProductToAdd" optionLabel="displayName" placeholder="ค้นหา/เลือกสินค้าหรือบริการ" [filter]="true" filterBy="itemCode,itemName" [showClear]="true" appendTo="body"></p-dropdown>
-          </div>
-        </div>
-        <ng-template pTemplate="footer">
-          <button pButton label="ยกเลิก" icon="pi pi-times" class="p-button-text" (click)="showAddProductDialog = false"></button>
-          <button pButton label="เพิ่ม" icon="pi pi-check" class="p-button-success" [disabled]="!selectedProductToAdd" (click)="addProduct()"></button>
-        </ng-template>
-      </p-dialog>
     </div>
   </div>
 </div>

@@ -67,7 +67,9 @@ namespace Application.Features.QORT05.Query
                                   ELSE s.item_code || ' - ' || COALESCE(s.item_name_tha, s.item_name_eng)
                              END AS ""ItemName"",
                              CASE WHEN d.product_type = 'F' THEN g.item_code ELSE s.item_code END AS ""ItemCode"",
-                             CONCAT(rs.pack_size,' (',to_char(rs.ratio,'fm999990'),')') AS ""RatioSetupName"",
+                             CASE WHEN rs.pack_size IS NULL THEN NULL
+                                  ELSE CONCAT(rs.pack_size,' (',to_char(rs.ratio,'fm999990'),')')
+                             END AS ""RatioSetupName"",
                              d.exfac_price  AS ""ExfacPrice"",
                              d.line_status  AS ""LineStatus"",
                              d.revision_flag AS ""RevisionFlag"",

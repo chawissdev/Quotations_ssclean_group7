@@ -62,8 +62,23 @@ namespace Web.Controllers.QO
         }
 
         [AllowAnonymous]
+        [HttpGet("available-units")]
+        public async Task<ActionResult<object>> AvailableUnits()
+        {
+            return Ok(await Mediator.Send(new AvailableUnits.Query()));
+        }
+
+        [AllowAnonymous]
         [HttpPost("save-revision")]
         public async Task<ActionResult<Guid>> SaveRevision([FromBody] SaveQoRevision.Command command)
+        {
+            return Ok(await Mediator.Send(command));
+        }
+
+        // ปุ่ม "+" ข้างคำอธิบายเพิ่มเติมในตารางสินค้า/บริการ: บันทึก item_desc เป็นค่าเริ่มต้นของ item นี้
+        [AllowAnonymous]
+        [HttpPost("save-item-desc")]
+        public async Task<ActionResult<Guid>> SaveItemDesc([FromBody] SaveItemDesc.Command command)
         {
             return Ok(await Mediator.Send(command));
         }

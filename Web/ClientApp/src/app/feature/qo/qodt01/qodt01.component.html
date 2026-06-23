@@ -20,10 +20,10 @@
 
       <div class="grid p-fluid mb-2">
         <div class="col-12 lg:col-3">
-          <p-autoComplete [(ngModel)]="filter.salesIdFrom" [suggestions]="salesSuggestions" (completeMethod)="searchSales($event)" [dropdown]="true" [minLength]="1" [delay]="200" placeholder="From Sales ID"></p-autoComplete>
+          <p-autoComplete [(ngModel)]="salesFromObj" [suggestions]="salesSuggestions" (completeMethod)="searchSales($event)" [dropdown]="true" field="label" placeholder="From Sales ID"></p-autoComplete>
         </div>
         <div class="col-12 lg:col-3">
-          <p-autoComplete [(ngModel)]="filter.salesIdTo" [suggestions]="salesSuggestions" (completeMethod)="searchSales($event)" [dropdown]="true" [minLength]="1" [delay]="200" placeholder="To Sales ID"></p-autoComplete>
+          <p-autoComplete [(ngModel)]="salesToObj" [suggestions]="salesSuggestions" (completeMethod)="searchSales($event)" [dropdown]="true" field="label" placeholder="To Sales ID"></p-autoComplete>
         </div>
         <div class="col-12 lg:col-3">
           <p-autoComplete [(ngModel)]="statusFromObj" [suggestions]="statusFromSuggestions" (completeMethod)="searchStatusFrom($event)" [dropdown]="true" field="label" placeholder="From Status"></p-autoComplete>
@@ -35,7 +35,8 @@
 
       <div class="grid p-fluid mb-3">
         <div class="col-12 lg:col-4">
-          <p-autoComplete [(ngModel)]="filter.quoteNumber" [suggestions]="arCodeSuggestions" (completeMethod)="searchArCode($event)" [dropdown]="true" [minLength]="1" [delay]="200" placeholder="Quote Number"></p-autoComplete>
+          <!-- ค้นเลขที่ใบเสนอราคา (qo_no) — input ธรรมดา ไม่ใช่ suggest ar_code -->
+          <input pInputText type="text" [(ngModel)]="filter.quoteNumber" placeholder="Quote Number" class="w-full" />
         </div>
         <div class="col-12 lg:col-4 flex align-items-center gap-2">
           <p-checkbox [(ngModel)]="filter.onlyRevision" [binary]="true" inputId="onlyRevision"></p-checkbox>
@@ -46,9 +47,6 @@
       <div class="flex gap-2 mb-3">
         <button icon="pi pi-search" label="ค้นหา" (click)="search()"></button>
         <button icon="pi pi-times" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
-      </div>
-
-      <div class="flex justify-content-end mb-2">
         <button pButton label="เพิ่ม" icon="pi pi-plus" class="p-button-success w-auto" (click)="openAddDialog()"></button>
       </div>
 
@@ -95,7 +93,7 @@
                 [style]="{ width: '480px' }" [draggable]="false" [resizable]="false">
         <div class="grid p-fluid">
           <div class="col-12 field">
-            <label class="font-semibold mb-2">เลือกลูกค้า <span class="text-secondary">(เฉพาะลูกค้าที่อนุมัติแล้วและยังไม่มีใบเสนอราคา)</span></label>
+            <label class="font-semibold mb-2">เลือกลูกค้า <span class="text-secondary">(เฉพาะลูกค้าในประเทศที่อนุมัติแล้วและยังไม่มีใบเสนอราคา)</span></label>
             <p-dropdown [options]="newQuoteCustomers" [(ngModel)]="selectedCustomerId"
                         optionLabel="displayName" optionValue="arMasterId"
                         [filter]="true" filterBy="displayName" appendTo="body"

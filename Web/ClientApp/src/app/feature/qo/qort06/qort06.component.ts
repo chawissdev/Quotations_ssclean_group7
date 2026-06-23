@@ -13,7 +13,8 @@ import { filter, switchMap } from 'rxjs';
 export class Qort06Component implements OnInit {
   priceList: QoPriceListDTO[] = [];
   selectedRows: QoPriceListDTO[] = [];
-  filterQuery: Qort06ListQuery = { status: 'W' };
+  // default ดึงเฉพาะ Revision ล่าสุด (is_max_rev) เหมือน QORT05/07 — ผู้ใช้ปลด checkbox เพื่อดูทุก revision ได้
+  filterQuery: Qort06ListQuery = { status: 'W', onlyMaxRev: true };
 
   // p-tag สถานะ — translate key จาก su.program_label
   statusKey = (status?: string): string => priceStatusLabelKey(status, 'QORT06');
@@ -32,8 +33,8 @@ export class Qort06Component implements OnInit {
   }
 
   plTypeOptions = [
-    { value: 'S', text: 'Standard Price' },
-    { value: 'N', text: 'Specific Price' },
+    { value: 'N', text: 'Standard Price' },
+    { value: 'S', text: 'Specific Price' },
   ];
 
   statusOptions = [
@@ -64,7 +65,7 @@ export class Qort06Component implements OnInit {
   }
 
   clearFilter(): void {
-    this.filterQuery = { status: 'W' };
+    this.filterQuery = { status: 'W', onlyMaxRev: true };
     this.search();
   }
 
