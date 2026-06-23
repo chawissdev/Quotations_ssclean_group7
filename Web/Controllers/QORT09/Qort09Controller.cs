@@ -38,5 +38,10 @@ namespace Web.Controllers.QO
         [HttpPost("submit")]
         public async Task<ActionResult<bool>> Submit([FromBody] Submit.Command command)
             => Ok(await Mediator.Send(command));
+
+        [AllowAnonymous]
+        [HttpPost("cancel")]
+        public async Task<ActionResult<string>> Cancel([FromBody] Cancel.Command command)
+            => Ok(await Mediator.Send(command));
     }
 }

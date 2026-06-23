@@ -1,16 +1,18 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ModalService } from '@app/shared/components/modal/modal.service';
 import { NotifyService } from '@app/core/services/notify.service';
+import { I18nService } from '@app/core/services/i18n.service';
+import { TranslateService } from '@ngx-translate/core';
 import { QoArListDTO, QoArMasterData } from '@app/models/qo/qo-ar.model';
 import { Qort03Service, ListQuery } from './qort03.service';
-import { filter, switchMap } from 'rxjs';
+import { filter, switchMap, Subscription } from 'rxjs';
 
 @Component({
   selector: 'x-qort03',
   templateUrl: './qort03.component.html'
 })
-export class Qort03Component implements OnInit {
+export class Qort03Component implements OnInit, OnDestroy {
   arList: QoArListDTO[] = [];
   master!: QoArMasterData;
 
@@ -24,19 +26,43 @@ export class Qort03Component implements OnInit {
     { value: 'R', text: 'label.QORT03.StatusRejected' },
   ];
 
+  statusLabel = (status?: string): string => {
+    const keyMap: { [key: string]: string } = {
+      'N': 'label.QORT03.StatusNew',
+      'S': 'label.QORT03.StatusSubmitted',
+      'W': 'label.QORT03.StatusWaitingApprove',
+      'A': 'label.QORT03.StatusApproved',
+      'R': 'label.QORT03.StatusRejected',
+    };
+    const key = keyMap[status || ''] || '-';
+    return this.translate.instant(key);
+  };
+
+  private langChangeSubscription?: Subscription;
+
   constructor(
     private sv: Qort03Service,
     private activatedRoute: ActivatedRoute,
     private router: Router,
     private md: ModalService,
-    private ms: NotifyService
+    private ms: NotifyService,
+    private i18n: I18nService,
+    private translate: TranslateService
   ) {}
 
   ngOnInit(): void {
-    this.activatedRoute.data.subscribe(({ arList, master }) => {
-      this.arList = arList ?? [];
-      this.master = master;
+    this.activatedRoute.data.subscribe(({ arList }) => this.arList = arList ?? []);
+
+    // Subscribe to language changes and reload list when language changes
+    this.langChangeSubscription = this.i18n.onLangChanged.subscribe(() => {
+      this.search();
+      // Force re-render by creating new array reference
+      this.arList = [...this.arList];
     });
+  }
+
+  ngOnDestroy(): void {
+    this.langChangeSubscription?.unsubscribe();
   }
 
   search(): void {

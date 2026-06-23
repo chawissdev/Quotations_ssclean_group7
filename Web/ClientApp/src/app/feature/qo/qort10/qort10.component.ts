@@ -137,31 +137,30 @@ export class Qort10Component implements OnInit {
 
   // forceEarlyStart = ผู้ใช้ยืนยันแล้วว่ายังจะอนุมัติทั้งที่โปรเริ่มมีผลไปแล้ว
   // skipInitialConfirm = ข้ามการถาม "ต้องการอนุมัติ?" รอบแรก (กรณีถูกเรียกซ้ำหลังยืนยัน CONFIRM)
-  approveSelected(forceEarlyStart = false, skipInitialConfirm = false): void {
+  approveSelected(): void {
     if (!this.hasSelected) return;
     const ids = this.selectedRows.map(r => r.proId);
-
-    const approve$ = skipInitialConfirm
-      ? this.sv.approve(ids, forceEarlyStart)
-      : this.md.confirm('ต้องการอนุมัติรายการโปรโมชันที่เลือกใช่หรือไม่?').pipe(
-          filter(c => c),
-          switchMap(() => this.sv.approve(ids, forceEarlyStart))
-        );
-
-    approve$.pipe(
-      switchMap(() => this.sv.list(this.filterQuery))
+    this.md.confirm(`ต้องการอนุมัติ ${ids.length} รายการหรือไม่?`).pipe(
+      filter(c => c),
+      switchMap(() => this.sv.approve(ids))
     ).subscribe({
-      next: list => {
-        this.proList = list;
+      next: () => { 
+        this.ms.success('อนุมัติเรียบร้อยแล้ว'); 
         this.selectedRows = [];
-        this.ms.success('อนุมัติโปรโมชันเรียบร้อยแล้ว');
+        this.search(); 
       },
       error: (err) => {
-        // backend throw "CONFIRM:..." เมื่อ start_date ผ่านมาแล้ว → ถามยืนยันแล้วส่งซ้ำด้วย forceEarlyStart=true
-        const msg = this.getErrorMessage(err);
+        // ดัก Error 'CONFIRM:' กรณีวันที่มีผลย้อนหลัง (ถ้ามี)
+        const msg = err?.message || '';
         if (msg.startsWith('CONFIRM:')) {
-          this.md.confirm(msg.replace('CONFIRM:', '').trim()).pipe(filter(c => c))
-            .subscribe(() => this.approveSelected(true, true));
+          this.md.confirm(msg.replace('CONFIRM:', '')).pipe(
+            filter(c => c),
+            switchMap(() => this.sv.approve(ids, true)) // forceEarlyStart = true
+          ).subscribe(() => {
+            this.ms.success('อนุมัติเรียบร้อยแล้ว');
+            this.selectedRows = [];
+            this.search();
+          });
         } else {
           this.ms.error(msg);
         }
@@ -175,16 +174,17 @@ export class Qort10Component implements OnInit {
 
   rejectSelected(): void {
     if (!this.hasSelected) return;
-    this.md.confirm('ต้องการส่งกลับรายการโปรโมชันที่เลือกใช่หรือไม่?').subscribe(confirmed => {
-      if (!confirmed) return;
-      const ids = this.selectedRows.map(r => r.proId);
-      this.sv.reject(ids).pipe(
-        switchMap(() => this.sv.list(this.filterQuery))
-      ).subscribe(list => {
-        this.proList = list;
+    const ids = this.selectedRows.map(r => r.proId);
+    this.md.confirm(`ต้องการส่งกลับ ${ids.length} รายการหรือไม่?`).pipe(
+      filter(c => c),
+      switchMap(() => this.sv.reject(ids))
+    ).subscribe({
+      next: () => { 
+        this.ms.success('ส่งกลับเรียบร้อยแล้ว'); 
         this.selectedRows = [];
-        this.ms.success('ส่งกลับเรียบร้อยแล้ว');
-      });
+        this.search(); 
+      },
+      error: (err) => this.ms.error(err?.message ?? 'เกิดข้อผิดพลาด')
     });
   }
 
@@ -200,33 +200,37 @@ export class Qort10Component implements OnInit {
       this.ms.warning('กรุณาระบุเหตุผลการยกเลิก');
       return;
     }
-    // backend CancelByApprover.Command รับ { proIds, note } — รวมเหตุผล+หมายเหตุไว้ใน note
     const note = this.expiredRemark
       ? `${this.expiredReason} | ${this.expiredRemark}`
       : this.expiredReason;
+      
     const ids = this.selectedRows.map(r => r.proId);
+    
     this.sv.cancel(ids, note).pipe(
       switchMap(() => this.sv.list(this.filterQuery))
     ).subscribe(list => {
       this.proList = list;
       this.selectedRows = [];
       this.cancelDialogVisible = false;
-      this.ms.success('ยกเลิกเอกสารเรียบร้อยแล้ว');
+      this.ms.success('ยกเลิกการใช้งานเอกสารเรียบร้อยแล้ว');
     });
   }
 
   cancelApproveAndReject(): void {
     if (!this.hasSelected) return;
-    this.md.confirm('ต้องการยกเลิกการอนุมัติและส่งกลับรายการที่เลือกใช่หรือไม่?').subscribe(confirmed => {
-      if (!confirmed) return;
-      const ids = this.selectedRows.map(r => r.proId);
-      this.sv.revokeApprove(ids).pipe(
-        switchMap(() => this.sv.list(this.filterQuery))
-      ).subscribe(list => {
-        this.proList = list;
+    const ids = this.selectedRows.map(r => r.proId);
+    this.md.confirm('ต้องการยกเลิกการอนุมัติและส่งกลับรายการที่เลือกใช่หรือไม่?').pipe(
+      filter(c => c),
+      switchMap(() => this.sv.revokeApprove(ids))
+    ).subscribe({
+      next: () => { 
+        this.ms.success('เพิกถอนการอนุมัติและส่งกลับเรียบร้อยแล้ว'); 
         this.selectedRows = [];
-        this.ms.success('ยกเลิกการอนุมัติและส่งกลับรายการเรียบร้อย');
-      });
+        this.search(); 
+      },
+      error: (err) => this.ms.error(err?.message ?? 'เกิดข้อผิดพลาด')
     });
   }
+
+  
 }

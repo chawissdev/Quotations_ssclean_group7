@@ -6,7 +6,7 @@
                 <div class="flex align-items-center gap-3">
                     <h5 class="m-0">{{ (isExisting ? 'label.QORT03.EditTitle' : 'label.QORT03.CreateTitle') | translate }}</h5>
                     @if(isExisting) {
-                    <p-tag [value]="statusLabel | translate" [severity]="statusSeverity"></p-tag>
+                    <p-tag [value]="statusLabel" [severity]="statusSeverity"></p-tag>
                     }
                 </div>
                 <div class="flex gap-2">

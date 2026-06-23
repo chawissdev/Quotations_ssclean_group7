@@ -104,8 +104,8 @@ namespace Application.Features.QORT11.Command
 
                         if (detail.RevisionAction == "D" && existingDetail != null)
                         {
-                            // Mark for deletion
-                            master.Details.Remove(existingDetail);
+                            // ใช้การเซ็ต Flag แทนการลบ Data ออกจากตารางจริงๆ
+                            existingDetail.Active = false; // หรือ existingDetail.RevisionFlag = "D"; ถ้าใน Database มีคอลัมน์นี้
                         }
                         else if (detail.RevisionAction == "E" && existingDetail != null)
                         {

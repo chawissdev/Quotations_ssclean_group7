@@ -48,6 +48,20 @@ namespace Web.Controllers.QO
         }
 
         [AllowAnonymous]
+        [HttpGet("available-goods")]
+        public async Task<ActionResult<object>> AvailableGoods()
+        {
+            return Ok(await Mediator.Send(new AvailableGoods.Query()));
+        }
+
+        [AllowAnonymous]
+        [HttpGet("available-promotions")]
+        public async Task<ActionResult<object>> AvailablePromotions()
+        {
+            return Ok(await Mediator.Send(new AvailablePromotions.Query()));
+        }
+
+        [AllowAnonymous]
         [HttpPost("save-revision")]
         public async Task<ActionResult<Guid>> SaveRevision([FromBody] SaveQoRevision.Command command)
         {
