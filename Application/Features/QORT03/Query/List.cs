@@ -22,8 +22,13 @@ namespace Application.Features.QORT03.Query
         public class Handler : IRequestHandler<Query, System.Collections.Generic.List<QoArListDTO>>
         {
             private readonly ICleanDbContext _context;
+            private readonly ICurrentUserAccessor _user;
 
-            public Handler(ICleanDbContext context) => _context = context;
+            public Handler(ICleanDbContext context, ICurrentUserAccessor user)
+            {
+                _context = context;
+                _user = user;
+            }
 
             public async Task<List<QoArListDTO>> Handle(Query request, CancellationToken cancellationToken)
             {
@@ -77,16 +82,20 @@ namespace Application.Features.QORT03.Query
                 // เรียงตามรหัสลูกค้า (ar_code) น้อยไปมาก — pattern เดียวกับ QORT05 ที่เรียงด้วย pl_code
                 var result = query.OrderBy(x => x.ArCode).ToList();
 
-                // เติมชื่อพนักงานขาย (SalesName) — join ตาราง tm.employee ด้วย SalesId = employee_code
+                // เติมชื่อพนักงานขาย (SalesName) + พนักงานเก็บเงิน (EmpName) — join ตาราง tm.employee ด้วย SalesId/EmpId = employee_code
+                // (sales_id/emp_id ไม่มี FK ไป tm.employee จริง ๆ จึง join ด้วย employee_code ตรง ๆ เหมือนกันทั้งคู่)
                 var salesIds = result.Where(x => !string.IsNullOrWhiteSpace(x.SalesId))
                                       .Select(x => x.SalesId!)
-                                      .Distinct()
                                       .ToList();
+                var empIds = result.Where(x => !string.IsNullOrWhiteSpace(x.EmpId))
+                                    .Select(x => x.EmpId!)
+                                    .ToList();
+                var employeeCodes = salesIds.Concat(empIds).Distinct().ToList();
 
-                if (salesIds.Count > 0)
+                if (employeeCodes.Count > 0)
                 {
                     var employees = _context.Set<Employee>()
-                        .Where(e => salesIds.Contains(e.EmployeeCode))
+                        .Where(e => employeeCodes.Contains(e.EmployeeCode))
                         .Select(e => new { e.EmployeeCode, e.EmployeeFirstnameTh, e.EmployeeSurnameTh })
                         .ToList();
 
@@ -96,13 +105,66 @@ namespace Application.Features.QORT03.Query
 
                     foreach (var item in result)
                     {
-                        if (string.IsNullOrWhiteSpace(item.SalesId))
-                            continue;
+                        if (!string.IsNullOrWhiteSpace(item.SalesId))
+                        {
+                            item.SalesName = employeeNameMap.TryGetValue(item.SalesId, out var salesName) && !string.IsNullOrWhiteSpace(salesName)
+                                ? salesName
+                                : item.SalesId; // fallback: หาชื่อไม่เจอ แสดงรหัสตรงๆ แทน
+                        }
 
-                        if (employeeNameMap.TryGetValue(item.SalesId, out var salesName) && !string.IsNullOrWhiteSpace(salesName))
-                            item.SalesName = salesName;
-                        else
-                            item.SalesName = item.SalesId; // fallback: หาชื่อจาก tm.employee ไม่เจอ (sales_id ไม่มี FK, อาจไม่ตรงกับ employee_code) แสดงรหัสตรงๆ แทน
+                        if (!string.IsNullOrWhiteSpace(item.EmpId))
+                        {
+                            item.EmpName = employeeNameMap.TryGetValue(item.EmpId, out var empName) && !string.IsNullOrWhiteSpace(empName)
+                                ? empName
+                                : item.EmpId; // fallback: หาชื่อไม่เจอ แสดงรหัสตรงๆ แทน
+                        }
+                    }
+                }
+
+                // เติมชื่อช่องทางการขาย (SalesGroupName) — db.db_doc_status (QO_AR_MASTER / SALES_GROUP)
+                var salesGroupCodes = result.Where(x => !string.IsNullOrWhiteSpace(x.SalesGroup))
+                                             .Select(x => x.SalesGroup!)
+                                             .Distinct()
+                                             .ToList();
+
+                if (salesGroupCodes.Count > 0)
+                {
+                    var salesGroups = await _context.QueryAsync<dynamic>(
+                        @"SELECT status_value AS value, status_desc AS text
+                          FROM db.db_doc_status
+                          WHERE table_name = 'QO_AR_MASTER' AND column_name = 'SALES_GROUP'
+                            AND ou_code = @OuCode AND status_value = ANY(@Codes)",
+                        new { OuCode = "1001", Codes = salesGroupCodes.ToArray() }, cancellationToken);
+
+                    var salesGroupMap = salesGroups.ToDictionary(g => (string)g.value, g => (string)g.text);
+
+                    foreach (var item in result)
+                    {
+                        if (!string.IsNullOrWhiteSpace(item.SalesGroup) && salesGroupMap.TryGetValue(item.SalesGroup, out var groupName))
+                            item.SalesGroupName = groupName;
+                    }
+                }
+
+                // เติมชื่อเขตการขาย (ZoneName) — db.db_zone_sell
+                var zoneCodes = result.Where(x => !string.IsNullOrWhiteSpace(x.ZoneCode))
+                                       .Select(x => x.ZoneCode!)
+                                       .Distinct()
+                                       .ToList();
+
+                if (zoneCodes.Count > 0)
+                {
+                    var zones = await _context.QueryAsync<dynamic>(
+                        @"SELECT zone_code AS value, get_name(@Lang, zone_name_tha, zone_name_eng) AS text
+                          FROM db.db_zone_sell
+                          WHERE ou_code = @OuCode AND zone_code = ANY(@Codes)",
+                        new { Lang = string.IsNullOrWhiteSpace(_user.Language) ? "TH" : _user.Language.ToUpper(), OuCode = "1001", Codes = zoneCodes.ToArray() }, cancellationToken);
+
+                    var zoneMap = zones.ToDictionary(z => (string)z.value, z => (string)z.text);
+
+                    foreach (var item in result)
+                    {
+                        if (!string.IsNullOrWhiteSpace(item.ZoneCode) && zoneMap.TryGetValue(item.ZoneCode, out var zoneName))
+                            item.ZoneName = zoneName;
                     }
                 }
 

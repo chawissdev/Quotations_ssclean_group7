@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ModalService } from '@app/shared/components/modal/modal.service';
 import { NotifyService } from '@app/core/services/notify.service';
-import { QoArListDTO } from '@app/models/qo/qo-ar.model';
+import { QoArListDTO, QoArMasterData } from '@app/models/qo/qo-ar.model';
 import { Qort03Service, ListQuery } from './qort03.service';
 import { filter, switchMap } from 'rxjs';
 
@@ -12,6 +12,7 @@ import { filter, switchMap } from 'rxjs';
 })
 export class Qort03Component implements OnInit {
   arList: QoArListDTO[] = [];
+  master!: QoArMasterData;
 
   filter: ListQuery = {};
 
@@ -32,7 +33,10 @@ export class Qort03Component implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.activatedRoute.data.subscribe(({ arList }) => this.arList = arList ?? []);
+    this.activatedRoute.data.subscribe(({ arList, master }) => {
+      this.arList = arList ?? [];
+      this.master = master;
+    });
   }
 
   search(): void {
@@ -51,7 +55,10 @@ export class Qort03Component implements OnInit {
   }
 
   canDelete(ar: QoArListDTO): boolean {
-    return ar.arStatus === 'N' || ar.arStatus === 'R';
+    // ลบได้ปกติตอนสถานะ บันทึก/ส่งกลับ (N/R)
+    // หรือลูกค้าที่อนุมัติแล้ว (A) แต่ถูกเลิกใช้งานแล้ว (active=false)
+    return ar.arStatus === 'N' || ar.arStatus === 'R'
+      || (ar.arStatus === 'A' && ar.active === false);
   }
 
   delete(ar: QoArListDTO): void {

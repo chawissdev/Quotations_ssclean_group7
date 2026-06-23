@@ -21,6 +21,7 @@ namespace Application.Features.QORT03.Command
             public string? TypeCode { get; set; }
             public string? GroupCode { get; set; }
             public string? RefDoctype { get; set; }
+            public string? PersonalType { get; set; }
             public DateTime? Effective { get; set; }
             public string? TaxId { get; set; }
             public string? IdCard { get; set; }
@@ -77,6 +78,8 @@ namespace Application.Features.QORT03.Command
 
             public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
+                ValidateRequiredFields(request);
+
                 QoArMaster ar;
 
                 if (request.ArMasterId == Guid.Empty)
@@ -104,6 +107,9 @@ namespace Application.Features.QORT03.Command
 
                     if (ar.ArStatus == "A")
                         throw new Exception("ไม่สามารถแก้ไขลูกค้าที่อนุมัติแล้ว");
+
+                    if (ar.Active == false)
+                        throw new Exception("ไม่สามารถแก้ไขลูกค้าที่ปิดใช้งานแล้ว");
                 }
 
                 ar.PrefixCode = request.PrefixCode;
@@ -114,6 +120,7 @@ namespace Application.Features.QORT03.Command
                 ar.TypeCode = request.TypeCode;
                 ar.GroupCode = request.GroupCode;
                 ar.RefDoctype = request.RefDoctype;
+                ar.PersonalType = request.PersonalType;
                 ar.Effective = request.Effective;
                 ar.TaxId = request.TaxId;
                 ar.IdCard = request.IdCard;
@@ -171,6 +178,25 @@ namespace Application.Features.QORT03.Command
                 await _context.SaveChangesAsync(cancellationToken);
 
                 return ar.ArMasterId;
+            }
+
+            // เช็คฟิลด์บังคับ (มี * ในหน้าจอ) ฝั่ง backend ด้วย — เผื่อมีการเรียก API ตรงข้าม frontend validation
+            private static void ValidateRequiredFields(Command request)
+            {
+                var missing = new List<string>();
+
+                if (string.IsNullOrWhiteSpace(request.GroupCode)) missing.Add("กลุ่มข้อมูล");
+                if (request.Effective == null) missing.Add("วันที่เริ่มติดต่อ");
+                if (string.IsNullOrWhiteSpace(request.ArNameTha)) missing.Add("ชื่อลูกค้า (ไทย)");
+                if (string.IsNullOrWhiteSpace(request.ArNameEng)) missing.Add("ชื่อลูกค้า (English)");
+                if (string.IsNullOrWhiteSpace(request.ZoneCode)) missing.Add("เขตการขาย");
+                if (string.IsNullOrWhiteSpace(request.SalesGroup)) missing.Add("ช่องทางการขาย");
+                if (string.IsNullOrWhiteSpace(request.SoMaintypeId)) missing.Add("ประเภทการขาย");
+                if (string.IsNullOrWhiteSpace(request.SalesId)) missing.Add("พนักงานขาย");
+                if (string.IsNullOrWhiteSpace(request.RefDoctype)) missing.Add("เอกสารผู้เสียภาษี");
+
+                if (missing.Count > 0)
+                    throw new Exception($"กรุณากรอกข้อมูลให้ครบถ้วน: {string.Join(", ", missing)}");
             }
 
             private async Task<string> GenerateArCodeAsync(CancellationToken token)

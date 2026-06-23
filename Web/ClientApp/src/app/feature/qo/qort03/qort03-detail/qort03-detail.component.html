@@ -19,6 +19,9 @@
                     @if(canReview) {
                     <button icon="pi pi-send" severity="warning" [label]="'label.QORT03.Review' | translate" (click)="review()"></button>
                     }
+                    @if(canRejectFromReview) {
+                    <button icon="pi pi-reply" severity="danger" [label]="'label.QORT03.Reject' | translate" (click)="rejectFromReview()"></button>
+                    }
                     @if(canEdit) {
                     <button icon="pi pi-save" severity="success" [label]="'label.QORT03.Save' | translate" (click)="save()"></button>
                     }
@@ -95,11 +98,11 @@
                     <label class="block mb-1 font-medium">{{ 'label.QORT03.PersonalType' | translate }}</label>
                     <div class="flex gap-4 pt-1">
                         <div class="flex align-items-center gap-2">
-                            <p-radioButton name="refDoc" value="J" [(ngModel)]="ar.refDoctype" [disabled]="!canEdit" inputId="refJ"></p-radioButton>
+                            <p-radioButton name="personalType" value="J" [(ngModel)]="ar.personalType" [disabled]="!canEdit" inputId="refJ"></p-radioButton>
                             <label for="refJ">{{ 'label.QORT03.JuristicPerson' | translate }}</label>
                         </div>
                         <div class="flex align-items-center gap-2">
-                            <p-radioButton name="refDoc" value="P" [(ngModel)]="ar.refDoctype" [disabled]="!canEdit" inputId="refP"></p-radioButton>
+                            <p-radioButton name="personalType" value="P" [(ngModel)]="ar.personalType" [disabled]="!canEdit" inputId="refP"></p-radioButton>
                             <label for="refP">{{ 'label.QORT03.Individual' | translate }}</label>
                         </div>
                     </div>
@@ -215,6 +218,10 @@
                             <div class="col-12 lg:col-3">
                                 <label class="block mb-1 font-medium">{{ 'label.QORT03.LineId' | translate }}</label>
                                 <textbox [(ngModel)]="ar.lineid" [hasLabel]="false" [disabled]="!canEdit"></textbox>
+                            </div>
+                            <div class="col-12 lg:col-3">
+                                <label class="block mb-1 font-medium">{{ 'label.QORT03.RefDoctype' | translate }} <span class="text-red-500">*</span></label>
+                                <textbox [(ngModel)]="ar.refDoctype" [hasLabel]="false" [disabled]="!canEdit"></textbox>
                             </div>
                             <div class="col-12 lg:col-3">
                                 <label class="block mb-1 font-medium">{{ 'label.QORT03.TaxId' | translate }}</label>
@@ -427,7 +434,7 @@
                                 <td class="text-center"><textbox [(ngModel)]="row.phoneNo" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
                                 <td class="text-center"><textbox [(ngModel)]="row.email" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
                                 <td class="text-center w-2">
-                                    <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit"></p-checkbox>
+                                    <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="setDefault(ar.contacts, row)" [binary]="true" [disabled]="!canEdit"></p-checkbox>
                                 </td>
                                 @if(canEdit) {
                                 <td class="text-center w-1">
@@ -470,7 +477,7 @@
                                 <td class="text-center"><textbox [(ngModel)]="row.phoneNo" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
                                 <td class="text-center"><textbox [(ngModel)]="row.email" (ngModelChange)="markEdit(row)" [hasLabel]="false" [disabled]="!canEdit"></textbox></td>
                                 <td class="text-center w-2">
-                                    <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit"></p-checkbox>
+                                    <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="setDefault(ar.emergencyContacts, row)" [binary]="true" [disabled]="!canEdit"></p-checkbox>
                                 </td>
                                 @if(canEdit) {
                                 <td class="text-center w-1">
@@ -510,7 +517,7 @@
                                     </p-dropdown>
                                 </td>
                                 <td class="text-center w-2">
-                                    <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit"></p-checkbox>
+                                    <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="setDefault(ar.currencies, row)" [binary]="true" [disabled]="!canEdit"></p-checkbox>
                                 </td>
                                 @if(canEdit) {
                                 <td class="text-center w-1">
@@ -540,7 +547,7 @@
                             </div>
                             <div class="col-12 lg:col-4 flex align-items-end pb-2">
                                 <div class="flex align-items-center gap-2 w-full">
-                                    <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit" inputId="delDef_{{$index}}"></p-checkbox>
+                                    <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="setDefault(ar.deliveries, row)" [binary]="true" [disabled]="!canEdit" inputId="delDef_{{$index}}"></p-checkbox>
                                     <label for="delDef_{{$index}}">{{ 'label.QORT03.DefaultValue' | translate }}</label>
                                     @if(canEdit) {
                                     <button icon="pi pi-trash" severity="danger" class="ml-auto" (click)="removeDelivery(row)"></button>
@@ -630,7 +637,7 @@
                             </div>
                             <div class="col-12 lg:col-4 flex align-items-end pb-2">
                                 <div class="flex align-items-center gap-2 w-full">
-                                    <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="markEdit(row)" [binary]="true" [disabled]="!canEdit" inputId="invDef_{{$index}}"></p-checkbox>
+                                    <p-checkbox [(ngModel)]="row.isDefault" (ngModelChange)="setDefault(ar.invoiceAddresses, row)" [binary]="true" [disabled]="!canEdit" inputId="invDef_{{$index}}"></p-checkbox>
                                     <label for="invDef_{{$index}}">{{ 'label.QORT03.DefaultValue' | translate }}</label>
                                     @if(canEdit) {
                                     <button icon="pi pi-trash" severity="danger" class="ml-auto" (click)="removeInvoiceAddress(row)"></button>

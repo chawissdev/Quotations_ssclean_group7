@@ -31,7 +31,7 @@ const routes: Routes = [
     path: 'qort03',
     component: Qort03Component,
     title: 'บันทึกทะเบียนลูกค้า',
-    resolve: { arList: qoArList },
+    resolve: { arList: qoArList, master: qoArMaster },
     data: { code: 'qort03' },
   },
   {
@@ -48,6 +48,7 @@ const routes: Routes = [
     path: 'qort04',
     component: Qort04Component,
     title: 'อนุมัติทะเบียนลูกค้า',
+    resolve: { master: qoArMaster },
     data: { code: 'qort04' },
   },
   {

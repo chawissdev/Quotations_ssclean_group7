@@ -32,8 +32,9 @@ namespace Application.Features.QORT04.Query
             {
                 var status = string.IsNullOrWhiteSpace(request.ArStatus) ? "W" : request.ArStatus;
 
+                // ลูกค้าที่ปิดใช้งานแล้ว (active = false) ไม่ควรขึ้นมาให้ผู้อนุมัติเห็น/อนุมัติ
                 var source = _context.Set<QoArMaster>()
-                    .Where(ar => ar.OuCode == "1001" && ar.ArStatus == status);
+                    .Where(ar => ar.OuCode == "1001" && ar.ArStatus == status && ar.Active == true);
 
                 if (!string.IsNullOrWhiteSpace(request.CountryFlag))
                     source = source.Where(ar => ar.CountryFlag == request.CountryFlag);

@@ -15,7 +15,9 @@ export interface QoArListDTO {
   salesGroup?: string;
   salesGroupName?: string;
   zoneCode?: string;
+  zoneName?: string;
   empId?: string;
+  empName?: string;
   billingMethod?: string;
   arStatus?: ArStatus;
   arStatusName?: string;
@@ -42,6 +44,7 @@ export interface QoArDetailDTO {
   typeCode?: string;
   groupCode?: string;
   refDoctype?: string;
+  personalType?: string;
   taxId?: string;
   idCard?: string;
   registerLimit?: number;

@@ -3,7 +3,6 @@
         <div class="card">
             <h5>{{ 'label.QORT04.ProgramName' | translate }}</h5>
 
-            <!-- Filter row 1: text inputs -->
             <div class="grid p-fluid mb-2">
                 <div class="col-12 lg:col-3">
                     <textbox [(ngModel)]="filterQuery.arCode" [hasLabel]="false" [placeholder]="'label.QORT04.ArCode' | translate"></textbox>
@@ -12,18 +11,17 @@
                     <textbox [(ngModel)]="filterQuery.arNameTha" [hasLabel]="false" [placeholder]="'label.QORT04.ArNameTha' | translate"></textbox>
                 </div>
                 <div class="col-12 lg:col-3">
-                    <textbox [(ngModel)]="filterQuery.typeCode" [hasLabel]="false" [placeholder]="'label.QORT04.TypeCode' | translate"></textbox>
+                    <p-dropdown appendTo="body" [(ngModel)]="filterQuery.typeCode" [options]="master?.ddlArType ?? []"
+                        optionLabel="text" optionValue="value" [placeholder]="'label.QORT04.TypeCode' | translate"
+                        [showClear]="true" styleClass="w-full">
+                    </p-dropdown>
                 </div>
                 <div class="col-12 lg:col-3">
                     <textbox [(ngModel)]="filterQuery.taxId" [hasLabel]="false"
                         [placeholder]="'label.QORT04.TaxIdOrIdCard' | translate">
                     </textbox>
                 </div>
-            </div>
-
-            <!-- Filter row 2: radio button groups side by side -->
-            <div class="grid mb-2">
-                <div class="col-12 lg:col-6">
+                <div class="col-12 lg:col-4">
                     <label class="block mb-1 font-medium">{{ 'label.QORT04.LocationType' | translate }}</label>
                     <div class="flex gap-4">
                         <div class="flex align-items-center gap-2">
@@ -40,7 +38,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-12 lg:col-6">
+                <div class="col-12 lg:col-4">
                     <label class="block mb-1 font-medium">{{ 'label.QORT04.ArStatus' | translate }}</label>
                     <div class="flex gap-4">
                         <div class="flex align-items-center gap-2">

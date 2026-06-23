@@ -65,16 +65,22 @@ export class Qort03DetailComponent implements OnInit {
 
   get isExisting() { return !!this.ar.arMasterId; }
   get isApproveMode() { return this.mode === 'approve'; }
-  get canEdit() { return !this.isApproveMode && (this.ar.arStatus === 'N' || this.ar.arStatus === 'R' || !this.isExisting); }
-  get canSubmit() { return this.ar.arStatus === 'N' || this.ar.arStatus === 'R'; }
+  // ลูกค้าที่ปิดใช้งานแล้ว (active === false) — ห้ามทำ action ใด ๆ ทั้งสิ้น เหลือแค่ปุ่มย้อนกลับ
+  get isInactive() { return this.isExisting && this.ar.active === false; }
+  // ลูกค้าที่ปิดใช้งานแล้ว (active === false) ห้ามแก้ไขแม้ status จะเป็น N/R
+  get canEdit() { return !this.isInactive && !this.isApproveMode && (this.ar.arStatus === 'N' || this.ar.arStatus === 'R' || !this.isExisting); }
+  get canSubmit() { return !this.isInactive && (this.ar.arStatus === 'N' || this.ar.arStatus === 'R'); }
   // ยืนยันแล้ว: เฉพาะตอนอยู่ระหว่างรอตรวจสอบ/รออนุมัติ (S, W) ยังไม่ถูกอนุมัติ
-  get hasSubmittedOnly() { return this.isExisting && (this.ar.arStatus === 'S' || this.ar.arStatus === 'W'); }
-  get canReview() { return !this.isApproveMode && this.ar.arStatus === 'S'; }
-  get canApprove() { return this.isApproveMode && this.ar.arStatus === 'W'; }
+  get hasSubmittedOnly() { return !this.isInactive && this.isExisting && (this.ar.arStatus === 'S' || this.ar.arStatus === 'W'); }
+  get canReview() { return !this.isInactive && !this.isApproveMode && this.ar.arStatus === 'S'; }
+  // ส่งกลับจากสถานะ S (รอตรวจสอบ) ทำที่หน้า QORT03 เอง คนละ action กับ reject() ของ QORT04 ที่ทำงานกับสถานะ W เท่านั้น
+  get canRejectFromReview() { return !this.isInactive && !this.isApproveMode && this.ar.arStatus === 'S'; }
+  get canApprove() { return !this.isInactive && this.isApproveMode && this.ar.arStatus === 'W'; }
   // อนุมัติแล้ว: แสดงทุกที่ที่ status เป็น A ไม่จำกัดแค่ approve mode
-  get hasApproved() { return this.isExisting && this.ar.arStatus === 'A'; }
+  get hasApproved() { return !this.isInactive && this.isExisting && this.ar.arStatus === 'A'; }
 
   get statusLabel(): string {
+    if (this.isInactive) return 'ลูกค้าถูกยกเลิกการใช้งานแล้ว';
     switch (this.ar.arStatus) {
       case 'N': return 'label.QORT03.StatusNew';
       case 'S': return 'label.QORT03.StatusSubmitted';
@@ -86,6 +92,7 @@ export class Qort03DetailComponent implements OnInit {
   }
 
   get statusSeverity(): 'success' | 'info' | 'warning' | 'danger' | 'secondary' | 'contrast' {
+    if (this.isInactive) return 'danger';
     switch (this.ar.arStatus) {
       case 'N': return 'secondary';
       case 'S': return 'warning';
@@ -97,6 +104,8 @@ export class Qort03DetailComponent implements OnInit {
   }
 
   save(): void {
+    if (!this.validateRequiredFields()) return;
+
     this.coerceNumericFields();
     this.sv03.save(this.ar).pipe(
       switchMap(id => this.sv03.detail(id))
@@ -106,6 +115,30 @@ export class Qort03DetailComponent implements OnInit {
       this.isDirty = false;
       this.ms.success('message.STD00014');
     });
+  }
+
+  /**
+   * เช็คฟิลด์บังคับ (มี * ในหน้าจอ) ก่อน save/submit ทั้งหมด — ถ้ามีฟิลด์ที่ยังไม่กรอก
+   * ห้ามบันทึก/ยืนยัน และ alert รวมชื่อฟิลด์ที่ขาดทั้งหมดในข้อความเดียว
+   */
+  private validateRequiredFields(): boolean {
+    const missing: string[] = [];
+
+    if (!this.ar.groupCode) missing.push('กลุ่มข้อมูล');
+    if (!this.ar.effective) missing.push('วันที่เริ่มติดต่อ');
+    if (!this.ar.arNameTha?.trim()) missing.push('ชื่อลูกค้า (ไทย)');
+    if (!this.ar.arNameEng?.trim()) missing.push('ชื่อลูกค้า (English)');
+    if (!this.ar.zoneCode) missing.push('เขตการขาย');
+    if (!this.ar.salesGroup) missing.push('ช่องทางการขาย');
+    if (!this.ar.soMaintypeId) missing.push('ประเภทการขาย');
+    if (!this.ar.salesId?.trim()) missing.push('พนักงานขาย');
+    if (!this.ar.refDoctype?.trim()) missing.push('เอกสารผู้เสียภาษี');
+
+    if (missing.length > 0) {
+      this.ms.warning(`กรุณากรอกข้อมูลให้ครบถ้วน: ${missing.join(', ')}`);
+      return false;
+    }
+    return true;
   }
 
   /**
@@ -146,7 +179,21 @@ export class Qort03DetailComponent implements OnInit {
     });
   }
 
+  // ส่งกลับจากสถานะ "รอตรวจสอบ" (S) → "ส่งกลับ" (R) ที่หน้า QORT03
+  // คนละ method กับ reject() ด้านล่าง ซึ่งเป็นของ QORT04 (สถานะ W เท่านั้น)
+  rejectFromReview(): void {
+    this.md.confirm('label.QORT03.ConfirmReject').pipe(
+      filter(c => c),
+      switchMap(() => this.sv03.reject(this.ar.arMasterId))
+    ).subscribe(status => {
+      this.ar.arStatus = status as any;
+      this.ms.success('message.QO00003');
+    });
+  }
+
   submit(): void {
+    if (!this.validateRequiredFields()) return;
+
     this.md.confirm('label.QORT03.ConfirmSubmit').pipe(
       filter(c => c),
       switchMap(() => this.sv03.submit(this.ar.arMasterId))
@@ -180,6 +227,25 @@ export class Qort03DetailComponent implements OnInit {
   markEdit(row: { rowState?: RowState }): void {
     if (row.rowState !== RowState.Add) row.rowState = RowState.Edit;
     this.isDirty = true;
+  }
+
+  /**
+   * ติ๊ก default ได้แถวเดียวต่อตาราง — ถ้าติ๊กแถวใหม่ ให้เอาติ๊กแถวอื่นในลิสต์เดียวกันออกก่อน
+   * ถ้าติ๊กออก (uncheck) แถวที่ติ๊กอยู่ ไม่ต้อง force ให้แถวใดเป็น default แทน ปล่อยให้ผู้ใช้เลือกเอง
+   *
+   * ข้ามแถวที่ rowState === Delete (ลบไปแล้วแต่ยังค้างอยู่ใน array เพื่อส่งให้ backend ลบจริงตอน save)
+   * ไม่ให้ markEdit ทับ rowState กลับเป็น Edit ไม่งั้นแถวที่ลบไปจะ "ฟื้น" กลับมาแสดงใหม่
+   */
+  setDefault(list: { isDefault?: boolean; rowState?: RowState }[], row: { isDefault?: boolean; rowState?: RowState }): void {
+    if (row.isDefault) {
+      for (const item of list) {
+        if (item !== row && item.isDefault && item.rowState !== RowState.Delete) {
+          item.isDefault = false;
+          this.markEdit(item);
+        }
+      }
+    }
+    this.markEdit(row);
   }
 
   addContact(flag: number): void {

@@ -41,6 +41,9 @@ export class Qort03Service {
   review = (arMasterId: string): Observable<string> =>
     this.http.post('qort03/review', { arMasterId }, { responseType: 'text' });
 
+  reject = (arMasterId: string, rejectRemark?: string): Observable<string> =>
+    this.http.post('qort03/reject', { arMasterId, rejectRemark }, { responseType: 'text' });
+
   delete = (arMasterId: string): Observable<boolean> =>
     this.http.post<boolean>('qort03/delete', { arMasterId });
 }

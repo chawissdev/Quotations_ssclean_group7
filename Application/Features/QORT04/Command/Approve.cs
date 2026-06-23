@@ -31,6 +31,9 @@ namespace Application.Features.QORT04.Command
                     if (ar.ArStatus != "W")
                         throw new Exception($"ลูกค้า {ar.ArCode} ไม่อยู่ในสถานะรออนุมัติ");
 
+                    if (ar.Active == false)
+                        throw new Exception($"ลูกค้า {ar.ArCode} ถูกปิดใช้งานแล้ว ไม่สามารถอนุมัติได้");
+
                     ar.ArStatus = "A";
                     ar.SalesApprovedBy = "current_user";
                     ar.SalesApprovedDate = DateTime.Now;
