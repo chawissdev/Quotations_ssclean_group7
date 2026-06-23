@@ -14,21 +14,28 @@ import { filter, switchMap } from 'rxjs';
 export class Qort06Component implements OnInit {
   priceList: QoPriceListDTO[] = [];
   selectedRows: QoPriceListDTO[] = [];
-  filterQuery: Qort06ListQuery = { status: 'W' };
-
-  plTypeOptions = [
-    { value: 'S', text: 'Standard Price' },
-    { value: 'N', text: 'Specific Price' },
-  ];
+  filterQuery: Qort06ListQuery = { status: 'W', vatType: '', plType: '' };
 
   statusOptions = [
-    { value: 'W', text: 'รออนุมัติ' },
-    { value: 'A', text: 'อนุมัติแล้ว' },
-    { value: 'R', text: 'ส่งกลับ' },
-    { value: 'C', text: 'ยกเลิก' },
+    { value: 'W', label: 'รออนุมัติ' },
+    { value: 'A', label: 'อนุมัติ' },
+    { value: 'C', label: 'ยกเลิก' },
+  ];
+
+  vatTypeOptions = [
+    { value: 'E', label: 'Exclude VAT' },
+    { value: 'I', label: 'Include VAT' },
+    { value: '', label: 'ทั้งหมด' },
+  ];
+
+  plTypeOptions = [
+    { value: 'S', label: 'Standard Price' },
+    { value: 'N', label: 'Specific Price' },
+    { value: '', label: 'ทั้งหมด' },
   ];
 
   currOptions: { value: string; text: string }[] = [];
+  plOptions: { value: string; text: string }[] = [];
 
   constructor(
     private sv: Qort06Service,
@@ -39,7 +46,10 @@ export class Qort06Component implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.sv05.master().subscribe(m => this.currOptions = m.ddlCurrency ?? []);
+    this.sv05.master().subscribe(m => {
+      this.currOptions = m.ddlCurrency ?? [];
+      this.plOptions = m.ddlPriceList ?? [];
+    });
     this.search();
   }
 
@@ -51,7 +61,7 @@ export class Qort06Component implements OnInit {
   }
 
   clearFilter(): void {
-    this.filterQuery = { status: 'W' };
+    this.filterQuery = { status: 'W', vatType: '', plType: '' };
     this.search();
   }
 

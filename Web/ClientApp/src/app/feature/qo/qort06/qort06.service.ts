@@ -4,10 +4,16 @@ import { Observable } from 'rxjs';
 import { QoPriceListDTO } from '@app/models/qo/qo-price.model';
 
 export interface Qort06ListQuery {
-  keywords?: string;
-  plType?: string;
+  status?: string;          // W/A/C, default W
+  vatType?: string;         // E/I/''=ทั้งหมด
+  plType?: string;          // S/N/''=ทั้งหมด
+  startDateFrom?: Date;     // start_date >= value
+  endDate?: Date;           // end_date <= value
+  plCodeFrom?: string;
+  plCodeTo?: string;
   plCode?: string;
-  status?: string;       // W/A/C (default W)
+  revNo?: number;
+  onlyMaxRev?: boolean;
   currCode?: string;
 }
 

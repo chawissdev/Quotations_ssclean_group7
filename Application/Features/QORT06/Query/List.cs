@@ -24,6 +24,7 @@ namespace Application.Features.QORT06.Query
             public string? PlCode { get; set; }
             public int? RevNo { get; set; }
             public bool? OnlyMaxRev { get; set; }
+            public string? VatType { get; set; }
             public string? CurrCode { get; set; }
         }
 
@@ -64,6 +65,9 @@ namespace Application.Features.QORT06.Query
 
                 if (!string.IsNullOrWhiteSpace(request.PlType))
                     query = query.Where(x => x.PlType == request.PlType);
+
+                if (!string.IsNullOrWhiteSpace(request.VatType))
+                    query = query.Where(x => x.VatType == request.VatType);
 
                 if (request.StartDateFrom.HasValue)
                     query = query.Where(x => x.StartDate >= request.StartDateFrom.Value);

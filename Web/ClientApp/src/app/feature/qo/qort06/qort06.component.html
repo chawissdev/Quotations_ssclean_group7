@@ -3,27 +3,66 @@
         <div class="card">
             <h5>อนุมัติ Standard Price และ Price List</h5>
 
-            <div class="grid p-fluid mb-2">
-                <div class="col-12 lg:col-3">
-                    <textbox [(ngModel)]="filterQuery.keywords" [hasLabel]="false" placeholder="รหัส / ชื่อแฟ้มราคา"></textbox>
+            <div class="grid mb-2">
+                <!-- แถว 1: สถานะ | ประเภทภาษี -->
+                <div class="col-12 lg:col-6">
+                    <label class="font-semibold block mb-1">สถานะ</label>
+                    <radio [(ngModel)]="filterQuery.status" [items]="statusOptions"></radio>
                 </div>
-                <div class="col-12 lg:col-3">
-                    <p-dropdown [(ngModel)]="filterQuery.plType" [options]="plTypeOptions" optionLabel="text" optionValue="value"
-                        placeholder="ประเภทแฟ้มราคาทั้งหมด" [showClear]="true" styleClass="w-full">
+                <div class="col-12 lg:col-6">
+                    <label class="font-semibold block mb-1">ประเภทภาษี</label>
+                    <radio [(ngModel)]="filterQuery.vatType" [items]="vatTypeOptions"></radio>
+                </div>
+                <!-- แถว 2: ประเภทชุดราคา -->
+                <div class="col-12">
+                    <label class="font-semibold block mb-1">ประเภทชุดราคา</label>
+                    <radio [(ngModel)]="filterQuery.plType" [items]="plTypeOptions"></radio>
+                </div>
+                <!-- แถว 3: วันที่มีผลใช้งาน | วันที่สิ้นสุด | ตั้งแต่แฟ้มราคา | ถึงแฟ้มราคา -->
+                <div class="col-12 lg:col-3 p-fluid">
+                    <p-calendar [(ngModel)]="filterQuery.startDateFrom" placeholder="วันที่มีผลใช้งาน"
+                        dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true" [showClear]="true"></p-calendar>
+                </div>
+                <div class="col-12 lg:col-3 p-fluid">
+                    <p-calendar [(ngModel)]="filterQuery.endDate" placeholder="วันที่สิ้นสุด"
+                        dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true" [showClear]="true"></p-calendar>
+                </div>
+                <div class="col-12 lg:col-3 p-fluid">
+                    <p-dropdown [(ngModel)]="filterQuery.plCodeFrom" [options]="plOptions" optionLabel="text" optionValue="value"
+                        placeholder="ตั้งแต่แฟ้มราคา" [showClear]="true" [filter]="true" filterBy="text"
+                        styleClass="w-full">
                     </p-dropdown>
                 </div>
-                <div class="col-12 lg:col-3">
+                <div class="col-12 lg:col-3 p-fluid">
+                    <p-dropdown [(ngModel)]="filterQuery.plCodeTo" [options]="plOptions" optionLabel="text" optionValue="value"
+                        placeholder="ถึงแฟ้มราคา" [showClear]="true" [filter]="true" filterBy="text"
+                        styleClass="w-full">
+                    </p-dropdown>
+                </div>
+                <!-- แถว 4: สกุลเงิน | แฟ้มราคา | Revision | เฉพาะ Revision ล่าสุด -->
+                <div class="col-12 lg:col-3 p-fluid">
                     <p-dropdown [(ngModel)]="filterQuery.currCode" [options]="currOptions" optionLabel="text" optionValue="value"
-                        placeholder="สกุลเงิน" [showClear]="true" styleClass="w-full">
+                        placeholder="สกุลเงิน" [showClear]="true" [filter]="true" filterBy="text"
+                        styleClass="w-full">
                     </p-dropdown>
                 </div>
-                <div class="col-12 lg:col-3">
-                    <p-dropdown [(ngModel)]="filterQuery.status" [options]="statusOptions" optionLabel="text" optionValue="value"
-                        placeholder="สถานะทั้งหมด" [showClear]="true" styleClass="w-full">
+                <div class="col-12 lg:col-3 p-fluid">
+                    <p-dropdown [(ngModel)]="filterQuery.plCode" [options]="plOptions" optionLabel="text" optionValue="value"
+                        placeholder="แฟ้มราคา" [showClear]="true" [filter]="true" filterBy="text"
+                        styleClass="w-full">
                     </p-dropdown>
+                </div>
+                <div class="col-12 lg:col-3 p-fluid">
+                    <p-inputNumber [(ngModel)]="filterQuery.revNo" placeholder="Revision"
+                        [showButtons]="false" styleClass="w-full" [min]="0"></p-inputNumber>
+                </div>
+                <div class="col-12 lg:col-3 flex align-items-center">
+                    <p-checkbox [binary]="true" [(ngModel)]="filterQuery.onlyMaxRev" inputId="onlyMaxRev06"></p-checkbox>
+                    <label for="onlyMaxRev06" class="ml-2">เฉพาะ Revision ล่าสุด</label>
                 </div>
             </div>
 
+            <!-- แถว 5: ปุ่มค้นหา -->
             <div class="flex gap-2 mb-3">
                 <button icon="pi pi-search" label="ค้นหา" (click)="search()"></button>
                 <button icon="pi pi-times" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
@@ -70,18 +109,19 @@
             <div class="flex justify-content-between align-items-center mt-3">
                 <span>รายการทั้งหมด <strong>{{ priceList.length }}</strong> รายการ | เลือก <strong>{{ selectedRows.length }}</strong> รายการ</span>
                 <div class="flex gap-2">
-                    <button icon="pi pi-check" severity="success" label="อนุมัติรายการที่เลือก"
-                        [disabled]="selectedRows.length === 0" (click)="approveSelected()">
-                    </button>
-                    <button icon="pi pi-reply" severity="warning" label="ส่งกลับรายการที่เลือก"
-                        [disabled]="selectedRows.length === 0" (click)="rejectSelected()">
-                    </button>
-                    <button icon="pi pi-undo" severity="secondary" label="เพิกถอนการอนุมัติ"
-                        [disabled]="selectedRows.length === 0" (click)="revokeApproveSelected()">
-                    </button>
-                    <button icon="pi pi-ban" severity="danger" label="ยกเลิกรายการที่เลือก"
-                        [disabled]="selectedRows.length === 0" (click)="cancelSelected()">
-                    </button>
+                    <ng-container *ngIf="filterQuery.status === 'W'">
+                        <button icon="pi pi-check" severity="success" label="อนุมัติรายการที่เลือก"
+                            [disabled]="selectedRows.length === 0" (click)="approveSelected()">
+                        </button>
+                        <button icon="pi pi-reply" severity="warning" label="ส่งกลับรายการที่เลือก"
+                            [disabled]="selectedRows.length === 0" (click)="rejectSelected()">
+                        </button>
+                    </ng-container>
+                    <ng-container *ngIf="filterQuery.status === 'A'">
+                        <button icon="pi pi-undo" severity="secondary" label="ยกเลิกการอนุมัติและส่งกลับรายการที่เลือก"
+                            [disabled]="selectedRows.length === 0" (click)="revokeApproveSelected()">
+                        </button>
+                    </ng-container>
                 </div>
             </div>
 
