@@ -25,6 +25,8 @@ export class Qort05Component implements OnInit {
   ];
 
   currOptions: { value: string; text: string }[] = [];
+  arOptions: { value: string; text: string }[] = [];
+  plOptions: { value: string; text: string }[] = [];
 
   constructor(
     private sv: Qort05Service,
@@ -33,7 +35,11 @@ export class Qort05Component implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.sv.master().subscribe(m => this.currOptions = m.ddlCurrency ?? []);
+    this.sv.master().subscribe(m => {
+      this.currOptions = m.ddlCurrency ?? [];
+      this.arOptions   = m.ddlCustomer ?? [];
+      this.plOptions   = m.ddlPriceList ?? [];
+    });
     this.activatedRoute.data.subscribe(({ priceList }) => this.priceList = priceList ?? []);
   }
 

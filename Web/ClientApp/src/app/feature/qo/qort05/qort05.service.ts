@@ -12,14 +12,13 @@ import {
 export interface Qort05ListQuery {
   keywords?: string;
   plType?: string;
-  plCode?: string;
   status?: string;
-  currCode?: string;
   arCode?: string;
-  startDateFrom?: string;
-  startDateTo?: string;
-  endDateFrom?: string;
-  endDateTo?: string;
+  startDate?: Date;
+  currCode?: string;
+  plCode?: string;
+  revNo?: number;
+  onlyMaxRev?: boolean;
 }
 
 export interface Qort05SaveCommand {

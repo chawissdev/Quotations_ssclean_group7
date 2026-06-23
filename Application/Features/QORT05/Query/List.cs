@@ -15,14 +15,16 @@ namespace Application.Features.QORT05.Query
     {
         public class Query : IRequest<List<QoPriceListDTO>>
         {
-            public string? SearchText { get; set; }   // รหัส/ชื่อแฟ้มราคา/สกุลเงิน/ชื่อสินค้า
-            public string? ArCode { get; set; }        // ลูกค้า
-            public string? PlType { get; set; }        // S/N/null=ทั้งหมด
+            public string? SearchText { get; set; }
+            public string? Keywords { get; set; }  // alias — q567 frontend ใช้ keywords
+            public string? ArCode { get; set; }
+            public string? PlType { get; set; }
+            public string? Status { get; set; }
             public DateTimeOffset? StartDate { get; set; }
             public string? CurrCode { get; set; }
-            public string? PlCode { get; set; }        // แฟ้มราคา
+            public string? PlCode { get; set; }
             public int? RevNo { get; set; }
-            public bool? OnlyMaxRev { get; set; }      // ดึงเฉพาะ Revision ล่าสุด
+            public bool? OnlyMaxRev { get; set; }
         }
 
         public class Handler : IRequestHandler<Query, List<QoPriceListDTO>>
@@ -59,15 +61,19 @@ namespace Application.Features.QORT05.Query
                                 CanNewRevision = m.Status == "A" && m.IsMaxRev,
                             };
 
-                if (!string.IsNullOrWhiteSpace(request.SearchText))
+                var keyword = request.Keywords ?? request.SearchText;
+                if (!string.IsNullOrWhiteSpace(keyword))
                     query = query.Where(x =>
-                        x.PlCode.Contains(request.SearchText) ||
-                        (x.PlNameTha != null && x.PlNameTha.Contains(request.SearchText)) ||
-                        (x.PlNameEng != null && x.PlNameEng.Contains(request.SearchText)) ||
-                        (x.CurrCode != null && x.CurrCode.Contains(request.SearchText)));
+                        x.PlCode.Contains(keyword) ||
+                        (x.PlNameTha != null && x.PlNameTha.Contains(keyword)) ||
+                        (x.PlNameEng != null && x.PlNameEng.Contains(keyword)) ||
+                        (x.CurrCode != null && x.CurrCode.Contains(keyword)));
 
                 if (!string.IsNullOrWhiteSpace(request.PlType))
                     query = query.Where(x => x.PlType == request.PlType);
+
+                if (!string.IsNullOrWhiteSpace(request.Status))
+                    query = query.Where(x => x.Status == request.Status);
 
                 if (!string.IsNullOrWhiteSpace(request.CurrCode))
                     query = query.Where(x => x.CurrCode == request.CurrCode);

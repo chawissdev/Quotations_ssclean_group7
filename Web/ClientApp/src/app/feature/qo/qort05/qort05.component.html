@@ -4,23 +4,46 @@
             <h5>บันทึก Standard Price และ Price List</h5>
 
             <div class="grid p-fluid mb-2">
-                <div class="col-12 lg:col-3">
+                <!-- แถว 1: คำค้นหา | ประเภทชุดราคา -->
+                <div class="col-12 lg:col-6">
                     <textbox [(ngModel)]="filter.keywords" [hasLabel]="false" placeholder="รหัส / ชื่อแฟ้มราคา"></textbox>
                 </div>
-                <div class="col-12 lg:col-3">
+                <div class="col-12 lg:col-6">
                     <p-dropdown [(ngModel)]="filter.plType" [options]="plTypeOptions" optionLabel="text" optionValue="value"
-                        placeholder="ประเภทแฟ้มราคาทั้งหมด" [showClear]="true" styleClass="w-full">
+                        placeholder="ประเภทชุดราคาทั้งหมด" [showClear]="true" styleClass="w-full">
                     </p-dropdown>
                 </div>
-                <div class="col-12 lg:col-3">
+                <!-- แถว 2: ลูกค้า | วันที่มีผลใช้งาน | สกุลเงิน -->
+                <div class="col-12 lg:col-4">
+                    <p-dropdown [(ngModel)]="filter.arCode" [options]="arOptions" optionLabel="text" optionValue="value"
+                        placeholder="ลูกค้า" [showClear]="true" [filter]="true" filterBy="text"
+                        styleClass="w-full">
+                    </p-dropdown>
+                </div>
+                <div class="col-12 lg:col-4">
+                    <p-calendar [(ngModel)]="filter.startDate" placeholder="วันที่มีผลใช้งาน"
+                        dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true" [showClear]="true"></p-calendar>
+                </div>
+                <div class="col-12 lg:col-4">
                     <p-dropdown [(ngModel)]="filter.currCode" [options]="currOptions" optionLabel="text" optionValue="value"
-                        placeholder="สกุลเงิน" [showClear]="true" styleClass="w-full">
+                        placeholder="สกุลเงิน" [showClear]="true" [filter]="true" filterBy="text"
+                        styleClass="w-full">
                     </p-dropdown>
                 </div>
-                <div class="col-12 lg:col-3">
-                    <p-dropdown [(ngModel)]="filter.status" [options]="statusOptions" optionLabel="text" optionValue="value"
-                        placeholder="สถานะทั้งหมด" [showClear]="true" styleClass="w-full">
+                <!-- แถว 3: แฟ้มราคา | Revision | เฉพาะ Revision ล่าสุด -->
+                <div class="col-12 lg:col-4">
+                    <p-dropdown [(ngModel)]="filter.plCode" [options]="plOptions" optionLabel="text" optionValue="value"
+                        placeholder="แฟ้มราคา" [showClear]="true" [filter]="true" filterBy="text"
+                        styleClass="w-full">
                     </p-dropdown>
+                </div>
+                <div class="col-12 lg:col-4">
+                    <p-inputNumber [(ngModel)]="filter.revNo" placeholder="Revision"
+                        [showButtons]="false" styleClass="w-full" [min]="0"></p-inputNumber>
+                </div>
+                <div class="col-12 lg:col-4 flex align-items-center">
+                    <p-checkbox [binary]="true" [(ngModel)]="filter.onlyMaxRev" inputId="onlyMaxRev"></p-checkbox>
+                    <label for="onlyMaxRev" class="ml-2">เฉพาะ Revision ล่าสุด</label>
                 </div>
             </div>
 

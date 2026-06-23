@@ -36,11 +36,6 @@ namespace Application.Features.QORT01.Command
             }
             
             public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
-            { 
-              var master = _context.Set<QoPriceMaster>()
-                    .FirstOrDefault(x => x.PlId == request.PLId);
-
-            public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
                 var master = _context.Set<QoPriceMaster>()
                     .FirstOrDefault(x => x.PlId == request.PLId)

@@ -108,11 +108,11 @@ namespace Application.Features.QORT07.Query
                     }
 
                     var plIdsGoods = _context.Set<QoPriceDetail>()
-                        .Where(d => d.OuCode == "1001" && d.ProductType == "F" && goodsQ.Select(g => g.ItemId).Contains(d.ItemId))
+                        .Where(d => d.OuCode == "1001" && d.ProductType == "F" && goodsQ.Select(g => (long)g.ItemId).Contains(d.ItemId))
                         .Select(d => d.PlId);
 
                     var plIdsSvc = _context.Set<QoPriceDetail>()
-                        .Where(d => d.OuCode == "1001" && d.ProductType == "S" && svcQ.Select(s => s.ItemId).Contains(d.ItemId))
+                        .Where(d => d.OuCode == "1001" && d.ProductType == "S" && svcQ.Select(s => (long)s.ItemId).Contains(d.ItemId))
                         .Select(d => d.PlId);
 
                     var plIds = plIdsGoods.Union(plIdsSvc);

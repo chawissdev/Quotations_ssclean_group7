@@ -15,6 +15,7 @@ namespace Application.Features.QORT05.Query
             public IEnumerable<DropDownDto> DDLVatType { get; set; }
             public IEnumerable<dynamic> DDLCurrency { get; set; }
             public IEnumerable<dynamic> DDLCustomer { get; set; }
+            public IEnumerable<dynamic> DDLPriceList { get; set; }
         }
 
         public class Query : IRequest<MasterData>
@@ -41,10 +42,16 @@ namespace Application.Features.QORT05.Query
                     new { LinId = linId, OuCode = ouCode }, cancellationToken);
 
                 var customers = await _context.QueryAsync<dynamic>(
-                    @"SELECT DISTINCT m.ar_code AS value,
-                             CONCAT(m.ar_code,' - ',ar_get_ar_name(m.ou_code, m.ar_code, @LinId)) AS text
-                      FROM qo.qo_price_ar m ORDER BY m.ar_code",
-                    new { LinId = linId }, cancellationToken);
+                    @"SELECT ar_code AS value,
+                             CONCAT(ar_code,' - ',ar_get_ar_name(ou_code, ar_code, @LinId)) AS text
+                      FROM qo.qo_ar_master WHERE ou_code = @OuCode ORDER BY ar_code",
+                    new { LinId = linId, OuCode = ouCode }, cancellationToken);
+
+                var priceLists = await _context.QueryAsync<dynamic>(
+                    @"SELECT DISTINCT pl_code AS value,
+                             CONCAT(pl_code,' - ',pl_name_tha) AS text
+                      FROM qo.qo_price_master WHERE ou_code = @OuCode ORDER BY pl_code",
+                    new { OuCode = ouCode }, cancellationToken);
 
                 return new MasterData
                 {
@@ -60,6 +67,7 @@ namespace Application.Features.QORT05.Query
                     },
                     DDLCurrency = currencies,
                     DDLCustomer = customers,
+                    DDLPriceList = priceLists,
                 };
             }
         }
