@@ -16,7 +16,6 @@ import { Qort10Component } from './qort10/qort10.component';
 import { Qort11Component } from './qort11/qort11.component';
 import { Qort11DetailComponent } from './qort11/qort11-detail/qort11-detail.component';
 import { Qodt01Component } from './qodt01/qodt01.component';
-import { Qodt01DetailComponent } from './qodt01/qodt01-detail.component';
 import { QoDetailComponent } from './qodt01/qo-detail/qo-detail.component';
 
 @NgModule({
@@ -34,7 +33,6 @@ import { QoDetailComponent } from './qodt01/qo-detail/qo-detail.component';
     Qort11Component,
     Qort11DetailComponent,
     Qodt01Component,
-    Qodt01DetailComponent,
     QoDetailComponent,
   ],
   imports: [

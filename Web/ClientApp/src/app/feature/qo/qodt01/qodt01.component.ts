@@ -69,7 +69,7 @@ export class Qodt01Component implements OnInit {
   }
 
   openDetail(row: QoQodt01ListDTO): void {
-    this.router.navigate(['qo/qodt01/detail', row.arMasterId]);
+    this.router.navigate(['qo/detail', row.arMasterId]);
   }
 
   openNewRevision(row: QoQodt01ListDTO): void {
