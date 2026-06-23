@@ -269,7 +269,12 @@
                         (click)="removeCondition(row)"></button>
                     </td>
                     <td>
-                      <button icon="pi pi-pencil" severity="secondary" label="icon edit" class="p-button-sm"></button>
+                      <button icon="pi pi-pencil" 
+                        [severity]="row.revisionFlag === RevisionFlag.Edit ? 'warning' : 'secondary'" 
+                        [label]="row.revisionFlag === RevisionFlag.Edit ? 'กำลังแก้ไข' : 'icon edit'" 
+                        class="p-button-sm"
+                        (click)="toggleEdit(row)">
+                      </button>
                     </td>
                   </tr>
                 </ng-template>
@@ -347,7 +352,12 @@
                         (click)="removeCondition(row)"></button>
                     </td>
                     <td>
-                      <button icon="pi pi-pencil" severity="secondary" label="icon edit" class="p-button-sm"></button>
+                      <button icon="pi pi-pencil" 
+                        [severity]="row.revisionFlag === RevisionFlag.Edit ? 'warning' : 'secondary'" 
+                        [label]="row.revisionFlag === RevisionFlag.Edit ? 'กำลังแก้ไข' : 'icon edit'" 
+                        class="p-button-sm"
+                        (click)="toggleEdit(row)">
+                      </button>
                     </td>
                   </tr>
                 </ng-template>

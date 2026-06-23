@@ -88,17 +88,35 @@ export class Qort11DetailComponent implements OnInit {
   onPromotionSelect(event: AutoCompleteSelectEvent): void {
     const pro = event.value as QoProMasterListDTO;
 
-    this.sv.detail(pro.proId).subscribe(detail => {
-      // map ข้อมูลเดิมใส่ revision model พร้อม default flag = N (คงเดิม)
-      this.data = {
-        ...detail,
-        remark: '',
-        customers: detail.customers.map(c => ({ ...c, revisionFlag: RevisionFlag.Keep })),
-        conditions: detail.conditions.map(c => ({ ...c, revisionFlag: RevisionFlag.Keep })),
-        details: detail.details.map(d => ({ ...d, revisionFlag: RevisionFlag.Keep })),
-      };
-      this.prevCustomerCond = detail.customerCond;
-      this.isLoaded = true;
+    this.md.confirm(`ต้องการสร้าง Revision ใหม่จากโปรโมชัน ${pro.proNo} ใช่หรือไม่?`).subscribe(confirmed => {
+      if (!confirmed) {
+        this.selectedPromotion = null;
+        return;
+      }
+
+      // 1. สั่ง Backend โคลนข้อมูล
+      this.sv.revise(pro.proId).subscribe({
+        next: (newProId) => {
+          this.ms.success('สร้างฉบับร่าง Revision ใหม่สำเร็จ');
+
+          // 2. ดึงฉบับร่างมาแสดง
+          this.sv.detail(newProId).subscribe(detail => {
+            this.data = {
+              ...detail,
+              remark: '', // เคลียร์หมายเหตุ
+              customers: detail.customers.map(c => ({ ...c, revisionFlag: RevisionFlag.Keep })),
+              conditions: detail.conditions.map(c => ({ ...c, revisionFlag: RevisionFlag.Keep })),
+              details: detail.details.map(d => ({ ...d, revisionFlag: RevisionFlag.Keep })),
+            };
+            this.prevCustomerCond = detail.customerCond;
+            this.isLoaded = true;
+          });
+        },
+        error: (err) => {
+          this.ms.error(err?.message || 'เกิดข้อผิดพลาดในการสร้าง Revision');
+          this.selectedPromotion = null;
+        }
+      });
     });
   }
 
@@ -263,5 +281,13 @@ export class Qort11DetailComponent implements OnInit {
 
   back(): void {
     this.router.navigate(['qo/qort11']);
+  }
+
+  toggleEdit(row: any): void {
+    if (row.revisionFlag === RevisionFlag.Keep) {
+      row.revisionFlag = RevisionFlag.Edit;
+    } else if (row.revisionFlag === RevisionFlag.Edit) {
+      row.revisionFlag = RevisionFlag.Keep;
+    }
   }
 }

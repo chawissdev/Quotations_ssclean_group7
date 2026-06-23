@@ -1,5 +1,3 @@
-// feature/qo/qort09/qort09-detail/qort09-detail.component.ts
-
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NotifyService } from '@app/core/services/notify.service';
@@ -164,24 +162,83 @@ export class Qort09DetailComponent implements OnInit {
     return this.data.status === 'N' && !this.isNew;
   }
 
-  // ลูกค้า
+  // ==================== ส่วนจัดการลูกค้า (แก้ไขใหม่) ====================
   get showCustomerTable(): boolean {
     return this.data.customerCond !== 0;
   }
 
+  newArCode: any = null; 
+
+  // 1. เพิ่มตัวแปรสำหรับเก็บรายการลูกค้าที่ค้นหาเจอ
+  filteredCustomers: any[] = [];
+
+  // 2. เพิ่มฟังก์ชันสำหรับให้ AutoComplete เรียกใช้ตอนพิมพ์ค้นหา
+  searchCustomer(event: any): void {
+    const query = event.query.toLowerCase();
+    
+    // ดึงลูกค้าที่ยังไม่ได้ถูกเลือกในตารางมาค้นหา (จะได้ไม่ขึ้นตัวซ้ำให้เลือก)
+    const usedArCodes = new Set(this.visibleCustomers.map(c => c.arCode));
+    const availableCustomers = this.master.customers?.filter((c: any) => !usedArCodes.has(c.customerCode)) || [];
+
+    // กรองตามรหัส หรือ ชื่อลูกค้าที่พิมพ์เข้ามา
+    this.filteredCustomers = availableCustomers
+      .filter((c: any) => c.customerCode.toLowerCase().includes(query) || c.customerNameTh.toLowerCase().includes(query))
+      .map((c: any) => ({ label: `[${c.customerCode}] ${c.customerNameTh}`, value: c.customerCode }));
+  }
+
   get visibleCustomers(): QoProArDTO[] {
+    if (!this.data.customers) return [];
     return this.data.customers.filter(c => c.rowState !== RowState.Delete);
   }
 
-  removeCustomer(index: number): void {
-    const item = this.visibleCustomers[index];
-    const realIndex = this.data.customers.indexOf(item);
-    if (item.proArId) {
-      this.data.customers[realIndex].rowState = RowState.Delete;
+  addCustomer(): void {
+    if (!this.newArCode) {
+      this.ms.warning('กรุณาเลือกลูกค้า');
+      return;
+    }
+
+    // แปลงค่ารหัสลูกค้า (รองรับทั้ง Object จาก AutoComplete และ String จาก Dropdown)
+    const arCodeStr = typeof this.newArCode === 'object' ? this.newArCode.value : this.newArCode;
+
+    // 🌟 1. ดักป้องกัน Error: ถ้า Array หายไป ให้สร้างใหม่เป็น Array ว่างทันที
+    if (!this.data.customers) {
+      this.data.customers = [];
+    }
+
+    // 🌟 2. ค้นหาซ้ำ จะไม่ Error แล้วเพราะเราการันตีว่า this.data.customers เป็น Array แน่นอน
+    const isDup = this.data.customers.some(c => c.arCode === arCodeStr && c.rowState !== RowState.Delete);
+    if (isDup) {
+      this.ms.warning('ลูกค้ารายนี้ถูกเพิ่มไว้แล้ว');
+      return;
+    }
+
+    // ค้นหาชื่อลูกค้า
+    const foundCustomer = this.master.customers?.find((c: any) => c.customerCode === arCodeStr);
+
+    const newCustomer = {
+      proArId: '', 
+      arCode: arCodeStr,
+      arName: foundCustomer ? foundCustomer.customerNameTh : '', 
+      revisionFlag: 'N',
+      rowState: RowState.Add 
+    } as QoProArDTO;
+
+    // อัปเดต Array เพื่อให้หน้าจอ Render
+    this.data.customers = [...this.data.customers, newCustomer];
+
+    // ล้างค่าช่องเลือก
+    this.newArCode = null;
+  }
+
+  removeCustomer(row: QoProArDTO): void {
+    if (!row.proArId) {
+      this.data.customers = this.data.customers.filter(c => c !== row);
     } else {
-      this.data.customers.splice(realIndex, 1);
+      row.rowState = RowState.Delete;
+      this.data.customers = [...this.data.customers];
     }
   }
+  // ===================================================================
 
   // เงื่อนไข (qo_pro_cond)
   get visibleConditions(): QoProCondDTO[] {
@@ -286,7 +343,16 @@ export class Qort09DetailComponent implements OnInit {
   }
 
   openCustomerPopup(): void {
-  this.ms.warning('เปิด popup เลือกลูกค้า');
-}
+    this.ms.warning('เปิด popup เลือกลูกค้า');
+  }
 
+  cancel(): void {
+    this.md.confirm('ต้องการยกเลิกโปรโมชันนี้หรือไม่?').subscribe(confirmed => {
+      if (!confirmed) return;
+      this.sv.cancel(this.data.proId).subscribe(() => {
+        this.ms.success('ยกเลิกเอกสารสำเร็จ');
+        this.data.status = 'C';
+      });
+    });
+  }
 }

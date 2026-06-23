@@ -48,4 +48,7 @@ export class Qort09Service {
   // ไม่มี endpoint qort09/new-revision — แตก revision ที่ qort11/revise คืน Guid ใหม่ (plain)
   newRevision = (proId: string): Observable<string> =>
     this.http.post<string>('qort11/revise', { proId });
+
+  cancel = (proId: string): Observable<string> =>
+    this.http.post('qort09/cancel', { proId }, { responseType: 'text' });
 }
