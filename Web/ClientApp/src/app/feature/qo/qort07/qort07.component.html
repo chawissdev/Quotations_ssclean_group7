@@ -13,12 +13,37 @@
                     </p-dropdown>
                 </div>
                 <div class="col-12 lg:col-3">
-                    <textbox [(ngModel)]="filterQuery.currCode" [hasLabel]="false" placeholder="สกุลเงิน"></textbox>
+                    <p-dropdown [(ngModel)]="filterQuery.currCode" [options]="currOptions" optionLabel="text" optionValue="value"
+                        placeholder="สกุลเงิน" [showClear]="true" styleClass="w-full">
+                    </p-dropdown>
                 </div>
                 <div class="col-12 lg:col-3">
                     <p-dropdown [(ngModel)]="filterQuery.status" [options]="statusOptions" optionLabel="text" optionValue="value"
                         placeholder="สถานะทั้งหมด" [showClear]="true" styleClass="w-full">
                     </p-dropdown>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <p-calendar [(ngModel)]="filterQuery.startDateFrom" [placeholder]="'label.QORT07.StartDateFrom' | translate"
+                        dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true" [showClear]="true"></p-calendar>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <p-calendar [(ngModel)]="filterQuery.startDateTo" [placeholder]="'label.QORT07.StartDateTo' | translate"
+                        dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true" [showClear]="true"></p-calendar>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <textbox [(ngModel)]="filterQuery.itemCodeFrom" [hasLabel]="false"
+                        [placeholder]="'label.QORT07.ItemCodeFrom' | translate"></textbox>
+                </div>
+                <div class="col-12 lg:col-3">
+                    <textbox [(ngModel)]="filterQuery.itemCodeTo" [hasLabel]="false"
+                        [placeholder]="'label.QORT07.ItemCodeTo' | translate"></textbox>
+                </div>
+            </div>
+
+            <div class="flex align-items-center gap-4 mb-3">
+                <div class="flex align-items-center">
+                    <p-checkbox [binary]="true" [(ngModel)]="filterQuery.onlyMaxRev" inputId="onlyMaxRev"></p-checkbox>
+                    <label for="onlyMaxRev" class="ml-2">ดึงเฉพาะ Revision ล่าสุด</label>
                 </div>
             </div>
 

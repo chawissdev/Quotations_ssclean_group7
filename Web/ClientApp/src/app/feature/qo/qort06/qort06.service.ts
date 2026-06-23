@@ -7,7 +7,7 @@ export interface Qort06ListQuery {
   keywords?: string;
   plType?: string;
   plCode?: string;
-  status?: string;
+  status?: string;       // W/A/C (default W)
   currCode?: string;
 }
 

@@ -4,6 +4,7 @@ import { ModalService } from '@app/shared/components/modal/modal.service';
 import { NotifyService } from '@app/core/services/notify.service';
 import { QoPriceListDTO } from '@app/models/qo/qo-price.model';
 import { Qort07Service, Qort07ListQuery } from './qort07.service';
+import { Qort05Service } from '../qort05/qort05.service';
 import { filter, switchMap } from 'rxjs';
 
 @Component({
@@ -22,19 +23,21 @@ export class Qort07Component implements OnInit {
   statusOptions = [
     { value: 'N', text: 'บันทึก' },
     { value: 'W', text: 'รออนุมัติ' },
-    { value: 'A', text: 'อนุมัติ' },
-    { value: 'C', text: 'ยกเลิก' },
     { value: 'R', text: 'ส่งกลับ' },
   ];
 
+  currOptions: { value: string; text: string }[] = [];
+
   constructor(
     private sv: Qort07Service,
+    private sv05: Qort05Service,
     private router: Router,
     private ms: NotifyService,
     private md: ModalService
   ) {}
 
   ngOnInit(): void {
+    this.sv05.master().subscribe(m => this.currOptions = m.ddlCurrency ?? []);
     this.search();
   }
 

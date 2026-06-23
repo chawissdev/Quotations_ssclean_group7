@@ -1,5 +1,7 @@
 using Application.Features.QORT05.DTO;
 using Application.Interfaces;
+using Domain.Entities.IN;
+using Domain.Entities.IV;
 using Domain.Entities.QO;
 using MediatR;
 using System;
@@ -15,10 +17,11 @@ namespace Application.Features.QORT07.Query
         public class Query : IRequest<List<QoPriceListDTO>>
         {
             public string? SearchText { get; set; }
+            public string? Status { get; set; }        // N/W/R/null=ทั้งหมด (ยกเว้น C)
             public string? PlType { get; set; }
-            public DateTimeOffset? StartDate { get; set; }
+            public DateTimeOffset? StartDateFrom { get; set; }
+            public DateTimeOffset? StartDateTo { get; set; }
             public string? CurrCode { get; set; }
-            public string? VatType { get; set; }
             public string? PlCode { get; set; }
             public int? RevNo { get; set; }
             public bool? OnlyMaxRev { get; set; }
@@ -73,9 +76,6 @@ namespace Application.Features.QORT07.Query
                 if (!string.IsNullOrWhiteSpace(request.CurrCode))
                     query = query.Where(x => x.CurrCode == request.CurrCode);
 
-                if (!string.IsNullOrWhiteSpace(request.VatType))
-                    query = query.Where(x => x.VatType == request.VatType);
-
                 if (!string.IsNullOrWhiteSpace(request.PlCode))
                     query = query.Where(x => x.PlCode == request.PlCode);
 
@@ -85,8 +85,39 @@ namespace Application.Features.QORT07.Query
                 if (request.OnlyMaxRev == true)
                     query = query.Where(x => x.IsMaxRev);
 
-                if (request.StartDate.HasValue)
-                    query = query.Where(x => x.StartDate >= request.StartDate.Value);
+                if (request.StartDateFrom.HasValue)
+                    query = query.Where(x => x.StartDate >= request.StartDateFrom.Value);
+
+                if (request.StartDateTo.HasValue)
+                    query = query.Where(x => x.StartDate <= request.StartDateTo.Value);
+
+                if (!string.IsNullOrWhiteSpace(request.ItemCodeFrom) || !string.IsNullOrWhiteSpace(request.ItemCodeTo))
+                {
+                    var goodsQ = _context.Set<InGoods>().Where(g => g.OuCode == "1001");
+                    var svcQ   = _context.Set<IvServiceItem>().Where(s => s.OuCode == "1001");
+
+                    if (!string.IsNullOrWhiteSpace(request.ItemCodeFrom))
+                    {
+                        goodsQ = goodsQ.Where(g => string.Compare(g.ItemCode, request.ItemCodeFrom) >= 0);
+                        svcQ   = svcQ.Where(s => string.Compare(s.ItemCode, request.ItemCodeFrom) >= 0);
+                    }
+                    if (!string.IsNullOrWhiteSpace(request.ItemCodeTo))
+                    {
+                        goodsQ = goodsQ.Where(g => string.Compare(g.ItemCode, request.ItemCodeTo) <= 0);
+                        svcQ   = svcQ.Where(s => string.Compare(s.ItemCode, request.ItemCodeTo) <= 0);
+                    }
+
+                    var plIdsGoods = _context.Set<QoPriceDetail>()
+                        .Where(d => d.OuCode == "1001" && d.ProductType == "F" && goodsQ.Select(g => g.ItemId).Contains(d.ItemId))
+                        .Select(d => d.PlId);
+
+                    var plIdsSvc = _context.Set<QoPriceDetail>()
+                        .Where(d => d.OuCode == "1001" && d.ProductType == "S" && svcQ.Select(s => s.ItemId).Contains(d.ItemId))
+                        .Select(d => d.PlId);
+
+                    var plIds = plIdsGoods.Union(plIdsSvc);
+                    query = query.Where(x => plIds.Contains(x.PlId));
+                }
 
                 return query.OrderBy(x => x.PlCode).ThenBy(x => x.RevNo).ToList();
             }

@@ -7,8 +7,14 @@ export interface Qort07ListQuery {
   keywords?: string;
   plType?: string;
   plCode?: string;
-  status?: string;
+  status?: string;       // N/W/R
   currCode?: string;
+  startDateFrom?: Date;
+  startDateTo?: Date;
+  revNo?: number;
+  onlyMaxRev?: boolean;
+  itemCodeFrom?: string;
+  itemCodeTo?: string;
 }
 
 @Injectable({ providedIn: 'root' })

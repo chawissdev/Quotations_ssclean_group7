@@ -24,6 +24,8 @@ export class Qort05Component implements OnInit {
     { value: 'R', text: 'ส่งกลับ' },
   ];
 
+  currOptions: { value: string; text: string }[] = [];
+
   constructor(
     private sv: Qort05Service,
     private activatedRoute: ActivatedRoute,
@@ -31,6 +33,7 @@ export class Qort05Component implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.sv.master().subscribe(m => this.currOptions = m.ddlCurrency ?? []);
     this.activatedRoute.data.subscribe(({ priceList }) => this.priceList = priceList ?? []);
   }
 

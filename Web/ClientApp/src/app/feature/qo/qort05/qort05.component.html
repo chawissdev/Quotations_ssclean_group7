@@ -13,7 +13,9 @@
                     </p-dropdown>
                 </div>
                 <div class="col-12 lg:col-3">
-                    <textbox [(ngModel)]="filter.currCode" [hasLabel]="false" placeholder="สกุลเงิน"></textbox>
+                    <p-dropdown [(ngModel)]="filter.currCode" [options]="currOptions" optionLabel="text" optionValue="value"
+                        placeholder="สกุลเงิน" [showClear]="true" styleClass="w-full">
+                    </p-dropdown>
                 </div>
                 <div class="col-12 lg:col-3">
                     <p-dropdown [(ngModel)]="filter.status" [options]="statusOptions" optionLabel="text" optionValue="value"

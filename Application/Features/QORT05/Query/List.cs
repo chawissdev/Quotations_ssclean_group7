@@ -20,7 +20,6 @@ namespace Application.Features.QORT05.Query
             public string? PlType { get; set; }        // S/N/null=ทั้งหมด
             public DateTimeOffset? StartDate { get; set; }
             public string? CurrCode { get; set; }
-            public string? VatType { get; set; }
             public string? PlCode { get; set; }        // แฟ้มราคา
             public int? RevNo { get; set; }
             public bool? OnlyMaxRev { get; set; }      // ดึงเฉพาะ Revision ล่าสุด
@@ -72,9 +71,6 @@ namespace Application.Features.QORT05.Query
 
                 if (!string.IsNullOrWhiteSpace(request.CurrCode))
                     query = query.Where(x => x.CurrCode == request.CurrCode);
-
-                if (!string.IsNullOrWhiteSpace(request.VatType))
-                    query = query.Where(x => x.VatType == request.VatType);
 
                 if (!string.IsNullOrWhiteSpace(request.PlCode))
                     query = query.Where(x => x.PlCode == request.PlCode);
