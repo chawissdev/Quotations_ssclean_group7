@@ -19,36 +19,36 @@
                     </textbox>
                 </div>
                 <div class="col-12 lg:col-6">
-                    <label class="block mb-1 font-medium">{{ 'label.QORT03.LocationType' | translate }}</label>
+                    <label class="block mb-1 font-medium">{{ locationLabel }}</label>
                     <div class="flex gap-4">
                         <div class="flex align-items-center gap-2">
                             <p-radioButton name="cf03" value="D" [(ngModel)]="filter.countryFlag" inputId="cf03D"></p-radioButton>
-                            <label for="cf03D">{{ 'label.QORT03.LocationDomestic' | translate }}</label>
+                            <label for="cf03D">{{ domesticLabel }}</label>
                         </div>
                         <div class="flex align-items-center gap-2">
                             <p-radioButton name="cf03" value="F" [(ngModel)]="filter.countryFlag" inputId="cf03F"></p-radioButton>
-                            <label for="cf03F">{{ 'label.QORT03.LocationForeign' | translate }}</label>
+                            <label for="cf03F">{{ foreignLabel }}</label>
                         </div>
                         <div class="flex align-items-center gap-2">
                             <p-radioButton name="cf03" [value]="null" [(ngModel)]="filter.countryFlag" inputId="cf03All"></p-radioButton>
-                            <label for="cf03All">{{ 'label.ALL.All' | translate }}</label>
+                            <label for="cf03All">{{ allLabel }}</label>
                         </div>
                     </div>
                 </div>
                 <div class="col-12 lg:col-6">
-                    <label class="block mb-1 font-medium">{{ 'label.QORT03.Active' | translate }}</label>
+                    <label class="block mb-1 font-medium">{{ statusFilterLabel }}</label>
                     <div class="flex gap-4">
                         <div class="flex align-items-center gap-2">
                             <p-radioButton name="act03" [value]="true" [(ngModel)]="filter.active" inputId="act03T"></p-radioButton>
-                            <label for="act03T">{{ 'label.QORT03.Yes' | translate }}</label>
+                            <label for="act03T">{{ activeLabel }}</label>
                         </div>
                         <div class="flex align-items-center gap-2">
                             <p-radioButton name="act03" [value]="false" [(ngModel)]="filter.active" inputId="act03F"></p-radioButton>
-                            <label for="act03F">{{ 'label.QORT03.No' | translate }}</label>
+                            <label for="act03F">{{ inactiveLabel }}</label>
                         </div>
                         <div class="flex align-items-center gap-2">
                             <p-radioButton name="act03" [value]="null" [(ngModel)]="filter.active" inputId="act03All"></p-radioButton>
-                            <label for="act03All">{{ 'label.ALL.All' | translate }}</label>
+                            <label for="act03All">{{ allLabel }}</label>
                         </div>
                     </div>
                 </div>
@@ -57,7 +57,7 @@
             <div class="flex gap-2 mb-3">
                 <button icon="pi pi-search" [label]="'label.ALL.Search' | translate" (click)="search()"></button>
                 <button icon="pi pi-times" severity="secondary" [label]="'label.ALL.Clear' | translate" (click)="clearFilter()"></button>
-                <button icon="pi pi-plus" severity="success" [label]="'label.ALL.AddNew' | translate" (click)="openDetail()"></button>
+                <button icon="pi pi-plus" severity="success" [label]="addNewLabel" (click)="openDetail()"></button>
             </div>
 
             <datatable [rows]="arList">
@@ -66,13 +66,13 @@
                         <th>{{ 'label.QORT03.ArCode' | translate }}</th>
                         <th>{{ 'label.QORT03.ArName' | translate }}</th>
                         <th>{{ 'label.QORT03.SalesName' | translate }}</th>
-                        <th>{{ 'label.QORT03.SaleType' | translate }}</th>
+                        <th>{{ salesTypeLabel }}</th>
                         <th>{{ 'label.QORT03.SalesGroup' | translate }}</th>
                         <th>{{ 'label.QORT03.ZoneCode' | translate }}</th>
-                        <th>{{ 'label.QORT03.CollectorId' | translate }}</th>
+                        <th>{{ collectorLabel }}</th>
                         <th class="text-center">{{ 'label.ALL.Status' | translate }}</th>
                         <th class="text-center">{{ 'label.QORT03.ApprovedDate' | translate }}</th>
-                        <th class="text-center">{{ 'label.QORT03.Active' | translate }}</th>
+                        <th class="text-center">{{ 'label.ALL.Active' | translate }}</th>
                         <th class="text-center">{{ 'label.ALL.Print' | translate }}</th>
                         <th class="text-center">{{ 'label.ALL.Delete' | translate }}</th>
                     </tr>

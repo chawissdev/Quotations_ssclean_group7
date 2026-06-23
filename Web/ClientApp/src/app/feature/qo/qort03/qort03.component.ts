@@ -37,6 +37,28 @@ export class Qort03Component implements OnInit, OnDestroy {
     return this.translate.instant(key);
   };
 
+  // label ที่ยังไม่มีค่าใน DB — แปลที่ฝั่ง UI ตามภาษาปัจจุบัน
+  private get isEn(): boolean {
+    return this.i18n.language === 'en';
+  }
+
+  get salesTypeLabel(): string { return this.isEn ? 'Sales Type' : 'ประเภทการขาย'; }
+  get collectorLabel(): string { return this.isEn ? 'Collector' : 'พนักงานเก็บเงิน'; }
+
+  // ตัวกรอง — Location
+  get locationLabel(): string { return this.isEn ? 'Location' : 'สถานที่ตั้ง'; }
+  get domesticLabel(): string { return this.isEn ? 'Domestic' : 'ในประเทศ'; }
+  get foreignLabel(): string { return this.isEn ? 'Foreign' : 'ต่างประเทศ'; }
+  get allLabel(): string { return this.isEn ? 'All' : 'ทั้งหมด'; }
+
+  // ตัวกรอง — Status
+  get statusFilterLabel(): string { return this.isEn ? 'Status' : 'สถานะ'; }
+  get activeLabel(): string { return this.isEn ? 'Active' : 'ใช้งาน'; }
+  get inactiveLabel(): string { return this.isEn ? 'Inactive' : 'ไม่ใช้งาน'; }
+
+  // ปุ่ม
+  get addNewLabel(): string { return this.isEn ? 'Add New' : 'เพิ่มใหม่'; }
+
   private langChangeSubscription?: Subscription;
 
   constructor(
