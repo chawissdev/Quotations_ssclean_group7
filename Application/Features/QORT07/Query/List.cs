@@ -21,6 +21,7 @@ namespace Application.Features.QORT07.Query
             public string? PlType { get; set; }
             public DateTimeOffset? StartDateFrom { get; set; }
             public DateTimeOffset? StartDateTo { get; set; }
+            public DateTimeOffset? EndDate { get; set; }
             public string? CurrCode { get; set; }
             public string? PlCode { get; set; }
             public int? RevNo { get; set; }
@@ -70,6 +71,9 @@ namespace Application.Features.QORT07.Query
                         (x.PlNameTha != null && x.PlNameTha.Contains(request.SearchText)) ||
                         (x.PlNameEng != null && x.PlNameEng.Contains(request.SearchText)));
 
+                if (!string.IsNullOrWhiteSpace(request.Status))
+                    query = query.Where(x => x.Status == request.Status);
+
                 if (!string.IsNullOrWhiteSpace(request.PlType))
                     query = query.Where(x => x.PlType == request.PlType);
 
@@ -90,6 +94,9 @@ namespace Application.Features.QORT07.Query
 
                 if (request.StartDateTo.HasValue)
                     query = query.Where(x => x.StartDate <= request.StartDateTo.Value);
+
+                if (request.EndDate.HasValue)
+                    query = query.Where(x => x.EndDate <= request.EndDate.Value);
 
                 if (!string.IsNullOrWhiteSpace(request.ItemCodeFrom) || !string.IsNullOrWhiteSpace(request.ItemCodeTo))
                 {
