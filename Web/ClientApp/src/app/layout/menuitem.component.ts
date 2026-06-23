@@ -71,11 +71,6 @@ export class MenuitemComponent implements OnInit, OnDestroy {
                 if (value.routeEvent) {
                     this.active = (value.key === this.key || value.key.startsWith(this.key + '-')) ? true : false;
                 }
-                else {
-                    if (value.key !== this.key && !value.key.startsWith(this.key + '-')) {
-                        this.active = false;
-                    }
-                }
             });
         });
 

@@ -41,10 +41,13 @@ namespace Application.Features.QORT05.Query
                       FROM db.db_currency WHERE ou_code = @OuCode ORDER BY curr_code",
                     new { LinId = linId, OuCode = ouCode }, cancellationToken);
 
+                // เฉพาะลูกค้าที่ active (ar_status = 'A')
                 var customers = await _context.QueryAsync<dynamic>(
-                    @"SELECT ar_code AS value,
-                             CONCAT(ar_code,' - ',ar_get_ar_name(ou_code, ar_code, @LinId)) AS text
-                      FROM qo.qo_ar_master WHERE ou_code = @OuCode ORDER BY ar_code",
+                    @"SELECT DISTINCT m.ar_code AS value,
+                             CONCAT(m.ar_code,' - ',ar_get_ar_name(m.ou_code, m.ar_code, @LinId)) AS text
+                      FROM qo.qo_ar_master m
+                      WHERE m.ou_code = @OuCode AND m.ar_status = 'A'
+                      ORDER BY m.ar_code",
                     new { LinId = linId, OuCode = ouCode }, cancellationToken);
 
                 var priceLists = await _context.QueryAsync<dynamic>(
@@ -57,8 +60,8 @@ namespace Application.Features.QORT05.Query
                 {
                     DDLPlType = new List<DropDownDto>
                     {
-                        new() { Value = "S", Text = "Standard Price" },
-                        new() { Value = "N", Text = "Specific Price" },
+                        new() { Value = "N", Text = "Standard Price" },
+                        new() { Value = "S", Text = "Specific Price" },
                     },
                     DDLVatType = new List<DropDownDto>
                     {
@@ -92,23 +95,31 @@ namespace Application.Features.QORT05.Query
                 var linId = request.LinId ?? "TH";
                 var ouCode = request.OuCode ?? "1001";
 
-                return (IEnumerable<object>)await _context.QueryAsync<dynamic>(
-                    @"SELECT * FROM (
-                        SELECT CONCAT('F', fg.item_id) AS value,
-                               CONCAT(fg.item_code,' - ',get_name(@LinId, fg.item_name, fg.item_name_eng)) AS text,
-                               fg.item_code AS ""itemCode"", 'F' AS ""productType"", 'สินค้า' AS description,
-                               fg.item_id AS ""itemId""
-                        FROM ""in"".in_goods fg
-                        WHERE fg.ou_code = @OuCode AND fg.item_status='A' AND fg.stop_sale=false AND fg.stop_order=false
-                        UNION ALL
-                        SELECT CONCAT('S', i.service_item_id) AS value,
-                               CONCAT(i.item_code,' - ',get_name(@LinId, i.item_name_tha, i.item_name_eng)) AS text,
-                               i.item_code AS ""itemCode"", i.product_type AS ""productType"", 'บริการ' AS description,
-                               i.service_item_id AS ""itemId""
-                        FROM iv.iv_service_item i
-                        WHERE i.ou_code = @OuCode AND i.active=true
-                    ) AS t ORDER BY text",
+                var goods = await _context.QueryAsync<dynamic>(
+                    @"SELECT CONCAT('F', fg.item_id) AS value,
+                             CONCAT(fg.item_code,' - ',get_name(@LinId, fg.item_name, fg.item_name_eng)) AS text,
+                             fg.item_code AS ""itemCode"", 'F' AS ""productType"", 'สินค้า' AS description,
+                             fg.item_id AS ""itemId""
+                      FROM ""in"".in_goods fg
+                      WHERE fg.ou_code = @OuCode AND fg.item_status='A' AND fg.stop_sale=false AND fg.stop_order=false
+                      ORDER BY text",
                     new { LinId = linId, OuCode = ouCode }, cancellationToken);
+
+                var services = await _context.QueryAsync<dynamic>(
+                    @"SELECT CONCAT('S', i.service_item_id) AS value,
+                             CONCAT(i.item_code,' - ',get_name(@LinId, i.item_name_tha, i.item_name_eng)) AS text,
+                             i.item_code AS ""itemCode"", i.product_type AS ""productType"", 'บริการ' AS description,
+                             i.service_item_id AS ""itemId""
+                      FROM iv.iv_service_item i
+                      WHERE i.ou_code = @OuCode AND i.active=true
+                      ORDER BY text",
+                    new { LinId = linId, OuCode = ouCode }, cancellationToken);
+
+                return new List<object>
+                {
+                    new { label = "สินค้า", value = "GOODS", items = goods },
+                    new { label = "บริการ", value = "SERVICES", items = services },
+                };
             }
         }
     }
@@ -118,7 +129,7 @@ namespace Application.Features.QORT05.Query
         public class Query : IRequest<IEnumerable<object>>
         {
             public long ItemId { get; set; }
-            public string? ProductType { get; set; }   // 'F'=สินค้า, 'S'=บริการ (แยก id ที่ชนกัน)
+            public string? ProductType { get; set; }
             public string? OuCode { get; set; }
         }
 

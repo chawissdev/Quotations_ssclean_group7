@@ -43,7 +43,7 @@ namespace Application.Features.QORT05.Query
                                 PlCode = m.PlCode,
                                 RevNo = m.RevNo,
                                 PlType = m.PlType,
-                                PlTypeName = m.PlType == "S" ? "Standard Price" : m.PlType == "N" ? "Specific Price" : "-",
+                                PlTypeName = m.PlType == "N" ? "Standard Price" : m.PlType == "S" ? "Specific Price" : "-",
                                 PlNameTha = m.PlNameTha,
                                 PlNameEng = m.PlNameEng,
                                 CurrCode = m.CurrCode,
@@ -90,7 +90,6 @@ namespace Application.Features.QORT05.Query
                 if (request.StartDate.HasValue)
                     query = query.Where(x => x.StartDate >= request.StartDate.Value);
 
-                // Filter by customer in qo_price_ar
                 if (!string.IsNullOrWhiteSpace(request.ArCode))
                 {
                     var plIds = _context.Set<QoPriceAr>()

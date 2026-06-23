@@ -1,0 +1,358 @@
+import { Component, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { NotifyService } from '@app/core/services/notify.service';
+import { ModalService } from '@app/shared/components/modal/modal.service';
+import {
+  QoProMasterDetailDTO,
+  QoProMasterData,
+  QoProType,
+  QoProArDTO,
+  QoProCondDTO,
+  QoProDetailDTO,
+  RowState,
+  PromoTypeCode,
+  promoStatusLabel,
+  promoStatusSeverity,
+  PTagSeverity
+} from '@app/models/qo/qo-promotion.model';
+import { Qort09Service } from '../qort09.service';
+
+@Component({
+  selector: 'x-qort09-detail',
+  templateUrl: './qort09-detail.component.html'
+})
+export class Qort09DetailComponent implements OnInit {
+  data: QoProMasterDetailDTO = {
+    proId: '',
+    proNo: '',
+    proRev: 0,
+    isMaxRev: true,
+    proDescTh: '',
+    proTypeId: '',
+    status: 'N',
+    customerCond: 0,
+    customers: [],
+    conditions: [],
+    details: [],
+  };
+
+  master: QoProMasterData = { proTypes: [], currencies: [], customers: [] };
+  isNew = true;
+
+  // p-tag สถานะ — pattern เดียวกับ QORT05
+  statusLabel = (status?: string): string => promoStatusLabel(status);
+  statusSeverity = (status?: string): PTagSeverity => promoStatusSeverity(status);
+
+  // ประเภทโปรโมชันจาก state (แก้ไขไม่ได้ถ้าสร้างใหม่)
+  proTypeIdFromState: string | null = null;
+
+  // ประเภทโปรโมชันปัจจุบัน (object)
+  get currentProType(): QoProType | undefined {
+    return this.master.proTypes.find(t => t.proTypeId === this.data.proTypeId);
+  }
+
+  // ชื่อประเภทโปรโมชันปัจจุบัน
+  get proTypeName(): string {
+    return this.currentProType?.proTypeName ?? '';
+  }
+
+  // ควบคุม Card ที่แสดง — ใช้ proType code (1/2/3) ไม่ผูกกับชื่อ/ภาษา
+  get isTypeDiscount(): boolean { return this.currentProType?.proType === PromoTypeCode.Discount; }
+  get isTypeFree(): boolean { return this.currentProType?.proType === PromoTypeCode.Free; }
+  get isTypePromoPrice(): boolean { return this.currentProType?.proType === PromoTypeCode.PromotionPrice; }
+
+  // ส่วนลด: ประเภทส่วนลด
+  discountTypeOptions = [
+    { value: 1, text: 'จำนวนเงิน' },
+    { value: 2, text: 'Percent' },
+  ];
+
+  // สินค้าเข้าร่วมรายการ
+  itemCondOptions = [
+    { value: 0, text: 'ทุกรายการ' },
+    { value: 1, text: 'เฉพาะรายการ' },
+    { value: 2, text: 'ยกเว้นรายการ' },
+  ];
+  itemCond = 0;
+
+  // แถม 1:1
+  freeLinkFlag = false;
+
+  // รายการสินค้า/บริการ (group) สำหรับ dropdown เลือกสินค้า — แหล่งเดียวกับ QORT05
+  products: any[] = [];
+  // ค่าที่เลือกใน dropdown เพิ่มสินค้า (productValue = "F1"/"S1")
+  newBuyItem: { productValue?: string | null } = { productValue: null };
+  newFreeItem: { productValue?: string | null } = { productValue: null };
+
+  constructor(
+    private sv: Qort09Service,
+    private activatedRoute: ActivatedRoute,
+    private router: Router,
+    public ms: NotifyService,   // public — template เรียกใช้ตรง ๆ (ms.warning)
+    private md: ModalService
+  ) {}
+
+  ngOnInit(): void {
+    this.activatedRoute.data.subscribe(({ proDetail, master }) => {
+      this.master = master ?? this.master;
+
+      // รับ proTypeId จาก state
+      this.proTypeIdFromState = history.state?.proTypeId ?? null;
+
+      if (proDetail) {
+        this.data = proDetail;
+        this.isNew = false;
+      } else if (this.proTypeIdFromState) {
+        // สร้างใหม่ — set proTypeId จาก state
+        this.data.proTypeId = this.proTypeIdFromState;
+      }
+    });
+
+    // โหลดรายการสินค้า/บริการ สำหรับ dropdown เลือกสินค้า
+    this.sv.products().subscribe(p => this.products = p ?? []);
+  }
+
+  // products มาเป็น group (สินค้า/บริการ) — flatten หาตัวจริงจาก value ("F1"/"S1")
+  private findProduct(value?: string | null): any {
+    if (!value) return undefined;
+    for (const group of this.products) {
+      const found = group.items?.find((p: any) => p.value === value);
+      if (found) return found;
+    }
+    return undefined;
+  }
+
+  // เพิ่มสินค้าที่เข้าร่วม (proItemType=1) จาก dropdown
+  addBuyItemFromDropdown(): void {
+    const product = this.findProduct(this.newBuyItem.productValue);
+    if (!product) { this.ms.warning('กรุณาเลือกสินค้า'); return; }
+    this.data.details.push({
+      proDetId: '', proItemType: 1,
+      itemId: product.itemId,
+      itemName: product.text,
+      active: true,
+      rowState: RowState.Add,
+    });
+    this.newBuyItem.productValue = null;
+  }
+
+  // เพิ่มสินค้าแถม (proItemType=2) จาก dropdown
+  addFreeItemFromDropdown(): void {
+    const product = this.findProduct(this.newFreeItem.productValue);
+    if (!product) { this.ms.warning('กรุณาเลือกสินค้าแถม'); return; }
+    this.data.details.push({
+      proDetId: '', proItemType: 2,
+      itemId: product.itemId,
+      itemName: product.text,
+      active: true,
+      rowState: RowState.Add,
+    });
+    this.newFreeItem.productValue = null;
+  }
+
+  get isReadonly(): boolean {
+    return this.data.status === 'A' || this.data.status === 'W';
+  }
+
+  get canSave(): boolean {
+    return !this.isReadonly && (this.data.status === 'N' || this.isNew);
+  }
+
+  get canSubmit(): boolean {
+    return this.data.status === 'N' && !this.isNew;
+  }
+
+  // ==================== ส่วนจัดการลูกค้า (แก้ไขใหม่) ====================
+  get showCustomerTable(): boolean {
+    return this.data.customerCond !== 0;
+  }
+
+  newArCode: any = null; 
+
+  // 1. เพิ่มตัวแปรสำหรับเก็บรายการลูกค้าที่ค้นหาเจอ
+  filteredCustomers: any[] = [];
+
+  // 2. เพิ่มฟังก์ชันสำหรับให้ AutoComplete เรียกใช้ตอนพิมพ์ค้นหา
+  searchCustomer(event: any): void {
+    const query = event.query.toLowerCase();
+    
+    // ดึงลูกค้าที่ยังไม่ได้ถูกเลือกในตารางมาค้นหา (จะได้ไม่ขึ้นตัวซ้ำให้เลือก)
+    const usedArCodes = new Set(this.visibleCustomers.map(c => c.arCode));
+    const availableCustomers = this.master.customers?.filter((c: any) => !usedArCodes.has(c.customerCode)) || [];
+
+    // กรองตามรหัส หรือ ชื่อลูกค้าที่พิมพ์เข้ามา
+    this.filteredCustomers = availableCustomers
+      .filter((c: any) => c.customerCode.toLowerCase().includes(query) || c.customerNameTh.toLowerCase().includes(query))
+      .map((c: any) => ({ label: `[${c.customerCode}] ${c.customerNameTh}`, value: c.customerCode }));
+  }
+
+  get visibleCustomers(): QoProArDTO[] {
+    if (!this.data.customers) return [];
+    return this.data.customers.filter(c => c.rowState !== RowState.Delete);
+  }
+
+  addCustomer(): void {
+    if (!this.newArCode) {
+      this.ms.warning('กรุณาเลือกลูกค้า');
+      return;
+    }
+
+    // แปลงค่ารหัสลูกค้า (รองรับทั้ง Object จาก AutoComplete และ String จาก Dropdown)
+    const arCodeStr = typeof this.newArCode === 'object' ? this.newArCode.value : this.newArCode;
+
+    // 🌟 1. ดักป้องกัน Error: ถ้า Array หายไป ให้สร้างใหม่เป็น Array ว่างทันที
+    if (!this.data.customers) {
+      this.data.customers = [];
+    }
+
+    // 🌟 2. ค้นหาซ้ำ จะไม่ Error แล้วเพราะเราการันตีว่า this.data.customers เป็น Array แน่นอน
+    const isDup = this.data.customers.some(c => c.arCode === arCodeStr && c.rowState !== RowState.Delete);
+    if (isDup) {
+      this.ms.warning('ลูกค้ารายนี้ถูกเพิ่มไว้แล้ว');
+      return;
+    }
+
+    // ค้นหาชื่อลูกค้า
+    const foundCustomer = this.master.customers?.find((c: any) => c.customerCode === arCodeStr);
+
+    const newCustomer = {
+      proArId: '', 
+      arCode: arCodeStr,
+      arName: foundCustomer ? foundCustomer.customerNameTh : '', 
+      revisionFlag: 'N',
+      rowState: RowState.Add 
+    } as QoProArDTO;
+
+    // อัปเดต Array เพื่อให้หน้าจอ Render
+    this.data.customers = [...this.data.customers, newCustomer];
+
+    // ล้างค่าช่องเลือก
+    this.newArCode = null;
+  }
+
+  removeCustomer(row: QoProArDTO): void {
+    if (!row.proArId) {
+      this.data.customers = this.data.customers.filter(c => c !== row);
+    } else {
+      row.rowState = RowState.Delete;
+      this.data.customers = [...this.data.customers];
+    }
+  }
+  // ===================================================================
+
+  // เงื่อนไข (qo_pro_cond)
+  get visibleConditions(): QoProCondDTO[] {
+    return this.data.conditions.filter(c => c.rowState !== RowState.Delete);
+  }
+
+  addCondition(): void {
+    this.data.conditions.push({
+      proCondId: '',
+      fromQty: 0,
+      toQty: 0,
+      discAmt: 0,
+      discType: 1,
+      rowState: RowState.Add
+    });
+  }
+
+  removeCondition(item: QoProCondDTO): void {
+    const i = this.data.conditions.indexOf(item);
+    if (item.proCondId) {
+      this.data.conditions[i].rowState = RowState.Delete;
+    } else {
+      this.data.conditions.splice(i, 1);
+    }
+  }
+
+  // สินค้า (qo_pro_detail)
+  get showItemTable(): boolean {
+    return this.itemCond !== 0;
+  }
+
+  get buyItems(): QoProDetailDTO[] {
+    return this.data.details.filter(d => d.proItemType === 1 && d.rowState !== RowState.Delete);
+  }
+
+  get freeItems(): QoProDetailDTO[] {
+    return this.data.details.filter(d => d.proItemType === 2 && d.rowState !== RowState.Delete);
+  }
+
+  addBuyItem(): void {
+    this.data.details.push({ proDetId: '', proItemType: 1, itemId: undefined, rowState: RowState.Add });
+  }
+
+  addFreeItem(): void {
+    this.data.details.push({ proDetId: '', proItemType: 2, itemId: undefined, rowState: RowState.Add });
+  }
+
+  removeDetail(item: QoProDetailDTO): void {
+    const i = this.data.details.indexOf(item);
+    if (item.proDetId) {
+      this.data.details[i].rowState = RowState.Delete;
+    } else {
+      this.data.details.splice(i, 1);
+    }
+  }
+
+  // ยกเว้นรายการ → disable แถมสินค้าที่ซื้อ
+  get disableFreeLink(): boolean {
+    return this.itemCond === 2;
+  }
+
+  // ติ๊ก/เอาออก ลิงค์ของแถม 1:1 — ถ้าไม่ติ๊ก Link# ต้องเป็นค่าว่าง (ตาม requirement QORT09)
+  onFreeLinkChange(): void {
+    if (!this.freeLinkFlag) {
+      this.data.details.forEach(d => d.freeLinkSeq = undefined);
+    }
+  }
+
+  save(): void {
+    this.sv.save(this.data).subscribe(id => {
+      this.ms.success('บันทึกสำเร็จ');
+      if (this.isNew) {
+        this.data.proId = id;
+        this.isNew = false;
+        this.data.status = 'N';
+      }
+    });
+  }
+
+  submit(): void {
+    this.md.confirm('ต้องการส่งอนุมัติโปรโมชันนี้หรือไม่?').subscribe(confirmed => {
+      if (!confirmed) return;
+      this.sv.submit(this.data.proId).subscribe(() => {
+        this.ms.success('ส่งอนุมัติสำเร็จ');
+        this.data.status = 'W';
+      });
+    });
+  }
+
+  newRevision(): void {
+    this.md.confirm('ต้องการสร้าง Revision ใหม่หรือไม่?').subscribe(confirmed => {
+      if (!confirmed) return;
+      this.sv.newRevision(this.data.proId).subscribe(newId => {
+        this.ms.success('สร้าง Revision ใหม่สำเร็จ');
+        this.router.navigate(['qo/qort09/detail'], { state: { proId: newId } });
+      });
+    });
+  }
+
+  back(): void {
+    this.router.navigate(['qo/qort09']);
+  }
+
+  openCustomerPopup(): void {
+    this.ms.warning('เปิด popup เลือกลูกค้า');
+  }
+
+  cancel(): void {
+    this.md.confirm('ต้องการยกเลิกโปรโมชันนี้หรือไม่?').subscribe(confirmed => {
+      if (!confirmed) return;
+      this.sv.cancel(this.data.proId).subscribe(() => {
+        this.ms.success('ยกเลิกเอกสารสำเร็จ');
+        this.data.status = 'C';
+      });
+    });
+  }
+}

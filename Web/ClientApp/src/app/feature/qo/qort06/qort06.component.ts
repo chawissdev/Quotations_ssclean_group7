@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ModalService } from '@app/shared/components/modal/modal.service';
 import { NotifyService } from '@app/core/services/notify.service';
-import { QoPriceListDTO } from '@app/models/qo/qo-price.model';
+import { QoPriceListDTO, priceStatusLabelKey, priceStatusSeverity, PTagSeverity } from '@app/models/qo/qo-price.model';
 import { Qort06Service, Qort06ListQuery } from './qort06.service';
 import { Qort05Service } from '../qort05/qort05.service';
 import { filter, switchMap } from 'rxjs';
@@ -15,6 +15,16 @@ export class Qort06Component implements OnInit {
   priceList: QoPriceListDTO[] = [];
   selectedRows: QoPriceListDTO[] = [];
   filterQuery: Qort06ListQuery = { status: 'W', vatType: '', plType: '' };
+
+  // สถานะที่ค้นหาจริง (แยกจาก filterQuery.status เพื่อคุมปุ่มให้ถูก)
+  currentStatus: string = 'W';
+  get canApprove(): boolean { return this.currentStatus === 'W'; }
+  get canReject(): boolean { return this.currentStatus === 'W'; }
+  get canRevokeApprove(): boolean { return this.currentStatus === 'A'; }
+
+  // p-tag สถานะ
+  statusKey = (status?: string): string => priceStatusLabelKey(status, 'QORT06');
+  statusSeverity = (status?: string): PTagSeverity => priceStatusSeverity(status);
 
   statusOptions = [
     { value: 'W', label: 'รออนุมัติ' },
@@ -54,6 +64,7 @@ export class Qort06Component implements OnInit {
   }
 
   search(): void {
+    this.currentStatus = this.filterQuery.status || 'W';
     this.sv.list(this.filterQuery).subscribe(list => {
       this.priceList = list;
       this.selectedRows = [];
@@ -82,19 +93,23 @@ export class Qort06Component implements OnInit {
     else this.selectedRows = this.selectedRows.filter(r => r !== row);
   }
 
-  approveSelected(forceEarlyStart = false, forceOverlap = false): void {
+  approveSelected(forceEarlyStart = false, forceOverlap = false, skipInitialConfirm = false): void {
     if (!this.selectedRows.length) return;
     const ids = this.selectedRows.map(r => r.plId);
-    this.md.confirm(`ต้องการอนุมัติ ${ids.length} รายการหรือไม่?`).pipe(
-      filter(c => c),
-      switchMap(() => this.sv.approve(ids, forceEarlyStart, forceOverlap))
-    ).subscribe({
+    const approve$ = skipInitialConfirm
+      ? this.sv.approve(ids, forceEarlyStart, forceOverlap)
+      : this.md.confirm(`ต้องการอนุมัติ ${ids.length} รายการหรือไม่?`).pipe(
+          filter(c => c),
+          switchMap(() => this.sv.approve(ids, forceEarlyStart, forceOverlap))
+        );
+
+    approve$.subscribe({
       next: () => { this.ms.success('อนุมัติเรียบร้อย'); this.search(); },
       error: (err) => {
-        const msg: string = err?.error?.message ?? 'เกิดข้อผิดพลาด';
+        const msg = this.getErrorMessage(err);
         if (msg.startsWith('CONFIRM:')) {
           this.md.confirm(msg.replace('CONFIRM:', '').trim()).pipe(filter(c => c))
-            .subscribe(() => this.approveSelected(true, true));
+            .subscribe(() => this.approveSelected(true, true, true));
         } else {
           this.ms.error(msg);
         }
@@ -110,7 +125,7 @@ export class Qort06Component implements OnInit {
       switchMap(() => this.sv.reject(ids))
     ).subscribe({
       next: () => { this.ms.success('ส่งกลับเรียบร้อย'); this.search(); },
-      error: (err) => this.ms.error(err?.error?.message ?? 'เกิดข้อผิดพลาด')
+      error: (err) => this.ms.error(this.getErrorMessage(err))
     });
   }
 
@@ -122,7 +137,7 @@ export class Qort06Component implements OnInit {
       switchMap(() => this.sv.revokeApprove(ids))
     ).subscribe({
       next: () => { this.ms.success('เพิกถอนการอนุมัติเรียบร้อย'); this.search(); },
-      error: (err) => this.ms.error(err?.error?.message ?? 'เกิดข้อผิดพลาด')
+      error: (err) => this.ms.error(this.getErrorMessage(err))
     });
   }
 
@@ -136,7 +151,11 @@ export class Qort06Component implements OnInit {
       switchMap(() => this.sv.cancel(ids, note))
     ).subscribe({
       next: () => { this.ms.success('ยกเลิกเรียบร้อย'); this.search(); },
-      error: (err) => this.ms.error(err?.error?.message ?? 'เกิดข้อผิดพลาด')
+      error: (err) => this.ms.error(this.getErrorMessage(err))
     });
+  }
+
+  private getErrorMessage(err: any): string {
+    return err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด';
   }
 }

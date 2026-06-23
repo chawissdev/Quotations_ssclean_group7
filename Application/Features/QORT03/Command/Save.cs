@@ -21,6 +21,8 @@ namespace Application.Features.QORT03.Command
             public string? TypeCode { get; set; }
             public string? GroupCode { get; set; }
             public string? RefDoctype { get; set; }
+            public string? PersonalType { get; set; }
+            public DateTime? Effective { get; set; }
             public string? TaxId { get; set; }
             public string? IdCard { get; set; }
             public decimal? RegisterLimit { get; set; }
@@ -46,19 +48,20 @@ namespace Application.Features.QORT03.Command
             public decimal? VatRate { get; set; }
             public string? ZoneCode { get; set; }
             public string? SalesGroup { get; set; }
-            public decimal? SoMaintypeId { get; set; }
-            public decimal? SoSubtypeId { get; set; }
+            public string? SoMaintypeId { get; set; }
+            public string? SoSubtypeId { get; set; }
             public string? HeadSalesId { get; set; }
             public string? SalesId { get; set; }
             public string? Incoterms { get; set; }
             public string? IncotermsRemark { get; set; }
             public string? LogtypeCode { get; set; }
-            public string? StdPricelist { get; set; }
             public string? PaymentCode { get; set; }
             public string? CreditCode { get; set; }
             public decimal? CreditLimit { get; set; }
             public string? BillingMethod { get; set; }
             public string? Billing { get; set; }
+            public string? EmpId { get; set; }
+            public string? ReceiveTypeCode { get; set; }
 
             public List<QoArContactDTO> Contacts { get; set; } = new();
             public List<QoArContactDTO> EmergencyContacts { get; set; } = new();
@@ -75,6 +78,8 @@ namespace Application.Features.QORT03.Command
 
             public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
+                ValidateRequiredFields(request);
+
                 QoArMaster ar;
 
                 if (request.ArMasterId == Guid.Empty)
@@ -102,6 +107,9 @@ namespace Application.Features.QORT03.Command
 
                     if (ar.ArStatus == "A")
                         throw new Exception("ไม่สามารถแก้ไขลูกค้าที่อนุมัติแล้ว");
+
+                    if (ar.Active == false)
+                        throw new Exception("ไม่สามารถแก้ไขลูกค้าที่ปิดใช้งานแล้ว");
                 }
 
                 ar.PrefixCode = request.PrefixCode;
@@ -112,6 +120,8 @@ namespace Application.Features.QORT03.Command
                 ar.TypeCode = request.TypeCode;
                 ar.GroupCode = request.GroupCode;
                 ar.RefDoctype = request.RefDoctype;
+                ar.PersonalType = request.PersonalType;
+                ar.Effective = request.Effective;
                 ar.TaxId = request.TaxId;
                 ar.IdCard = request.IdCard;
                 ar.RegisterLimit = request.RegisterLimit;
@@ -144,38 +154,60 @@ namespace Application.Features.QORT03.Command
                 ar.Incoterms = request.Incoterms;
                 ar.IncotermsRemark = request.IncotermsRemark;
                 ar.LogtypeCode = request.LogtypeCode;
-                ar.StdPricelist = request.StdPricelist;
                 ar.PaymentCode = request.PaymentCode;
                 ar.CreditCode = request.CreditCode;
                 ar.CreditLimit = request.CreditLimit;
                 ar.BillingMethod = request.BillingMethod;
                 ar.Billing = request.Billing;
+                ar.EmpId = request.EmpId;
+                ar.ReceiveTypeCode = request.ReceiveTypeCode;
 
                 await _context.SaveChangesAsync(cancellationToken);
 
-                // seq รันรวมทุก contact_flag ต่อ ลูกค้า (FK = ar_master_id; ar_code เก็บไว้แสดงผล)
+                // seq รันรวมทุก contact_flag ต่อ ลูกค้า (FK = ar_code)
                 decimal contactSeq = await _context.Set<QoArContact>()
-                    .Where(x => x.ArMasterId == ar.ArMasterId)
+                    .Where(x => x.ArCode == ar.ArCode)
                     .MaxAsync(x => x.ContactSeq, cancellationToken) ?? 0;
 
-                contactSeq = await SaveContactsAsync(ar.ArMasterId, ar.ArCode, request.Contacts, 1, contactSeq, cancellationToken);
-                await SaveContactsAsync(ar.ArMasterId, ar.ArCode, request.EmergencyContacts, 2, contactSeq, cancellationToken);
-                await SaveCurrenciesAsync(ar.ArMasterId, ar.ArCode, request.Currencies, cancellationToken);
-                await SaveDeliveriesAsync(ar.ArMasterId, ar.ArCode, request.Deliveries, cancellationToken);
-                await SaveInvoiceAddrsAsync(ar.ArMasterId, ar.ArCode, request.InvoiceAddresses, cancellationToken);
+                contactSeq = await SaveContactsAsync(ar.ArCode, request.Contacts, 1, contactSeq, cancellationToken);
+                await SaveContactsAsync(ar.ArCode, request.EmergencyContacts, 2, contactSeq, cancellationToken);
+                await SaveCurrenciesAsync(ar.ArCode, request.Currencies, cancellationToken);
+                await SaveDeliveriesAsync(ar.ArCode, request.Deliveries, cancellationToken);
+                await SaveInvoiceAddrsAsync(ar.ArCode, request.InvoiceAddresses, cancellationToken);
 
                 await _context.SaveChangesAsync(cancellationToken);
 
                 return ar.ArMasterId;
             }
 
+            // เช็คฟิลด์บังคับ (มี * ในหน้าจอ) ฝั่ง backend ด้วย — เผื่อมีการเรียก API ตรงข้าม frontend validation
+            private static void ValidateRequiredFields(Command request)
+            {
+                var missing = new List<string>();
+
+                if (string.IsNullOrWhiteSpace(request.GroupCode)) missing.Add("กลุ่มข้อมูล");
+                if (request.Effective == null) missing.Add("วันที่เริ่มติดต่อ");
+                if (string.IsNullOrWhiteSpace(request.ArNameTha)) missing.Add("ชื่อลูกค้า (ไทย)");
+                if (string.IsNullOrWhiteSpace(request.ArNameEng)) missing.Add("ชื่อลูกค้า (English)");
+                if (string.IsNullOrWhiteSpace(request.ZoneCode)) missing.Add("เขตการขาย");
+                if (string.IsNullOrWhiteSpace(request.SalesGroup)) missing.Add("ช่องทางการขาย");
+                if (string.IsNullOrWhiteSpace(request.SoMaintypeId)) missing.Add("ประเภทการขาย");
+                if (string.IsNullOrWhiteSpace(request.SalesId)) missing.Add("พนักงานขาย");
+                if (string.IsNullOrWhiteSpace(request.RefDoctype)) missing.Add("เอกสารผู้เสียภาษี");
+
+                if (missing.Count > 0)
+                    throw new Exception($"กรุณากรอกข้อมูลให้ครบถ้วน: {string.Join(", ", missing)}");
+            }
+
             private async Task<string> GenerateArCodeAsync(CancellationToken token)
             {
+                // รูปแบบใหม่: ar_code เป็นเลข 5 หลัก เริ่มที่ 10001 (เดิมคือ C00001)
+                // running เริ่มที่ 1 แล้วบวก 10000 เพื่อให้ตัวแรกคือ 10001
                 int running = 1;
                 string newCode;
                 do
                 {
-                    newCode = $"C{running:D5}";
+                    newCode = (10000 + running).ToString();
                     bool exists = await _context.Set<QoArMaster>()
                         .AnyAsync(x => x.ArCode == newCode, token);
                     if (!exists) break;
@@ -184,7 +216,7 @@ namespace Application.Features.QORT03.Command
                 return newCode;
             }
 
-            private async Task<decimal> SaveContactsAsync(Guid arMasterId, string arCode, List<QoArContactDTO> contacts, int flag, decimal seq, CancellationToken token)
+            private async Task<decimal> SaveContactsAsync(string arCode, List<QoArContactDTO> contacts, int flag, decimal seq, CancellationToken token)
             {
                 foreach (var c in contacts)
                 {
@@ -193,16 +225,12 @@ namespace Application.Features.QORT03.Command
                         await _context.Set<QoArContact>().AddAsync(new QoArContact
                         {
                             OuCode = "1001",
-                            ArMasterId = arMasterId,
                             ArCode = arCode,
                             ContactSeq = ++seq,
                             ContactName = c.ContactName,
                             Position = c.Position,
                             PhoneNo = c.PhoneNo,
                             Email = c.Email,
-                            Birthday = c.Birthday,
-                            Gender = c.Gender,
-                            ReligionCode = c.ReligionCode,
                             IsDefault = c.IsDefault,
                             ContactFlag = flag,
                         }, token);
@@ -217,9 +245,6 @@ namespace Application.Features.QORT03.Command
                             entity.Position = c.Position;
                             entity.PhoneNo = c.PhoneNo;
                             entity.Email = c.Email;
-                            entity.Birthday = c.Birthday;
-                            entity.Gender = c.Gender;
-                            entity.ReligionCode = c.ReligionCode;
                             entity.IsDefault = c.IsDefault;
                         }
                     }
@@ -234,10 +259,10 @@ namespace Application.Features.QORT03.Command
                 return seq;
             }
 
-            private async Task SaveCurrenciesAsync(Guid arMasterId, string arCode, List<QoArCurrencyDTO> items, CancellationToken token)
+            private async Task SaveCurrenciesAsync(string arCode, List<QoArCurrencyDTO> items, CancellationToken token)
             {
                 decimal seq = await _context.Set<QoArCurrency>()
-                    .Where(x => x.ArMasterId == arMasterId)
+                    .Where(x => x.ArCode == arCode)
                     .MaxAsync(x => x.Seq, token) ?? 0;
 
                 foreach (var c in items)
@@ -247,7 +272,6 @@ namespace Application.Features.QORT03.Command
                         {
                             OuCode = "1001",
                             Seq = ++seq,
-                            ArMasterId = arMasterId,
                             ArCode = arCode,
                             CurrCode = c.CurrCode,
                             IsDefault = c.IsDefault,
@@ -269,10 +293,10 @@ namespace Application.Features.QORT03.Command
                 }
             }
 
-            private async Task SaveDeliveriesAsync(Guid arMasterId, string arCode, List<QoArDeliveryDTO> items, CancellationToken token)
+            private async Task SaveDeliveriesAsync(string arCode, List<QoArDeliveryDTO> items, CancellationToken token)
             {
                 decimal seq = await _context.Set<QoArDelivery>()
-                    .Where(x => x.ArMasterId == arMasterId)
+                    .Where(x => x.ArCode == arCode)
                     .MaxAsync(x => x.DeliverySeq, token) ?? 0;
 
                 foreach (var d in items)
@@ -281,7 +305,6 @@ namespace Application.Features.QORT03.Command
                         await _context.Set<QoArDelivery>().AddAsync(new QoArDelivery
                         {
                             OuCode = "1001",
-                            ArMasterId = arMasterId,
                             ArCode = arCode,
                             DeliverySeq = ++seq,
                             ContactName = d.ContactName,
@@ -334,10 +357,10 @@ namespace Application.Features.QORT03.Command
                 }
             }
 
-            private async Task SaveInvoiceAddrsAsync(Guid arMasterId, string arCode, List<QoArInvoiceAddrDTO> items, CancellationToken token)
+            private async Task SaveInvoiceAddrsAsync(string arCode, List<QoArInvoiceAddrDTO> items, CancellationToken token)
             {
                 decimal seq = await _context.Set<QoArInvoiceAddr>()
-                    .Where(x => x.ArMasterId == arMasterId)
+                    .Where(x => x.ArCode == arCode)
                     .MaxAsync(x => x.AddrSeq, token) ?? 0;
 
                 foreach (var i in items)
@@ -346,7 +369,6 @@ namespace Application.Features.QORT03.Command
                         await _context.Set<QoArInvoiceAddr>().AddAsync(new QoArInvoiceAddr
                         {
                             OuCode = "1001",
-                            ArMasterId = arMasterId,
                             ArCode = arCode,
                             AddrSeq = ++seq,
                             ContactName = i.ContactName,

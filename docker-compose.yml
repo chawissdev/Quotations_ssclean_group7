@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: gCNJ'WwDmv!#&5B9a4d@_7k)]u.,Lj;
+      POSTGRES_DB: techcommunity-db
+    ports:
+      - "5434:5432"
+    volumes:
+      - ./CREATE_TABLE.sql:/docker-entrypoint-initdb.d/01_CREATE_TABLE.sql
+      - ./INITIAL_DATA.sql:/docker-entrypoint-initdb.d/02_INITIAL_DATA.sql

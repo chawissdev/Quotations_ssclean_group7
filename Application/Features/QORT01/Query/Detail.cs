@@ -67,7 +67,7 @@ namespace Application.Features.QORT01.Query
                                              ItemId = item.ItemId,
                                              ItemName = g != null ? $"{g.ItemCode} - {g.ItemName}" :
                                                         s != null ? $"{s.ItemCode} - {s.ItemName}" : "-",
-                                             UnitId = (decimal)item.RatioSetupId,
+                                             UnitId = (decimal?)item.RatioSetupId ?? 0,
                                              StandardPrice = item.ExfacPrice,
                                          }).ToListAsync(cancellationToken);
 

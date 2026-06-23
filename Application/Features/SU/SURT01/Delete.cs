@@ -11,7 +11,7 @@ namespace Application.Features.SU.SURT01;
 
 public class Delete
 {
-    public class Command : ICommand
+    public class Command : ICommand<Unit>
     {
         public string ProgramCode { get; set; }
     }

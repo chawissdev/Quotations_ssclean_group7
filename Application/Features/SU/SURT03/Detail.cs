@@ -17,7 +17,7 @@ public class Detail
 
     public class ProfileDTO : Profile
     {
-        public List<ProfileMenuDTO> ProfileMenus { get; set; }
+        public new List<ProfileMenuDTO> ProfileMenus { get; set; }
     }
 
     public class ProfileMenuDTO : ProfileMenu

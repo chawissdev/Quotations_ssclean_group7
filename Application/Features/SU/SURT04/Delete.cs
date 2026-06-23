@@ -11,7 +11,7 @@ namespace Application.Features.SU.SURT04;
 
 public class Delete
 {
-    public class Command : ICommand
+    public class Command : ICommand<Unit>
     {
         public long UserId { get; set; }
     }

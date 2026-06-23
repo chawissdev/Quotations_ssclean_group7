@@ -1,7 +1,7 @@
 <div class="grid">
     <div class="col-12">
         <div class="card">
-            <h5>อนุมัติ Standard Price และ Price List</h5>
+            <h5>{{ 'label.QORT06.ProgramName' | translate }}</h5>
 
             <div class="grid mb-2">
                 <!-- แถว 1: สถานะ | ประเภทภาษี -->
@@ -62,10 +62,9 @@
                 </div>
             </div>
 
-            <!-- แถว 5: ปุ่มค้นหา -->
             <div class="flex gap-2 mb-3">
-                <button icon="pi pi-search" label="ค้นหา" (click)="search()"></button>
-                <button icon="pi pi-times" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
+                <button icon="pi pi-search" [label]="'label.ALL.Search' | translate" (click)="search()"></button>
+                <button icon="pi pi-times" severity="secondary" [label]="'label.ALL.Clear' | translate" (click)="clearFilter()"></button>
             </div>
 
             <datatable [rows]="priceList">
@@ -74,14 +73,14 @@
                         <th class="text-center w-1">
                             <p-checkbox [binary]="true" [ngModel]="allSelected" (ngModelChange)="toggleAll($event)"></p-checkbox>
                         </th>
-                        <th>รหัสแฟ้มราคา</th>
-                        <th>ชื่อแฟ้มราคา</th>
-                        <th>ประเภท</th>
-                        <th>สกุลเงิน</th>
-                        <th class="text-center">วันที่เริ่ม</th>
-                        <th class="text-center">วันที่สิ้นสุด</th>
-                        <th class="text-center">Rev</th>
-                        <th class="text-center">สถานะ</th>
+                        <th>{{ 'label.QORT06.PlCode' | translate }}</th>
+                        <th>{{ 'label.QORT06.PlName' | translate }}</th>
+                        <th>{{ 'label.QORT06.PlType' | translate }}</th>
+                        <th>{{ 'label.QORT06.CurrCode' | translate }}</th>
+                        <th class="text-center">{{ 'label.QORT06.StartDate' | translate }}</th>
+                        <th class="text-center">{{ 'label.QORT06.EndDate' | translate }}</th>
+                        <th class="text-center">{{ 'label.QORT06.Revision' | translate }}</th>
+                        <th class="text-center">{{ 'label.ALL.Status' | translate }}</th>
                     </tr>
                 </ng-template>
                 <ng-template pTemplate="body" let-row>
@@ -101,27 +100,31 @@
                         <td class="text-center">{{ row.startDate | date:'dd/MM/yyyy' }}</td>
                         <td class="text-center">{{ row.endDate | date:'dd/MM/yyyy' }}</td>
                         <td class="text-center">{{ row.revNo }}</td>
-                        <td class="text-center">{{ row.statusName }}</td>
+                        <td class="text-center">
+                            <p-tag [value]="statusKey(row.status) | translate" [severity]="statusSeverity(row.status)"></p-tag>
+                        </td>
                     </tr>
                 </ng-template>
             </datatable>
 
             <div class="flex justify-content-between align-items-center mt-3">
-                <span>รายการทั้งหมด <strong>{{ priceList.length }}</strong> รายการ | เลือก <strong>{{ selectedRows.length }}</strong> รายการ</span>
+                <span>{{ 'label.QORT06.TotalRecords' | translate }} <strong>{{ priceList.length }}</strong> {{ 'label.QORT06.Records' | translate }} | {{ 'label.QORT06.Selected' | translate }} <strong>{{ selectedRows.length }}</strong> {{ 'label.QORT06.Records' | translate }}</span>
                 <div class="flex gap-2">
-                    <ng-container *ngIf="filterQuery.status === 'W'">
-                        <button icon="pi pi-check" severity="success" label="อนุมัติรายการที่เลือก"
+                    @if(canApprove) {
+                        <button icon="pi pi-check" severity="success" [label]="'label.QORT06.BulkApprove' | translate"
                             [disabled]="selectedRows.length === 0" (click)="approveSelected()">
                         </button>
-                        <button icon="pi pi-reply" severity="warning" label="ส่งกลับรายการที่เลือก"
+                    }
+                    @if(canReject) {
+                        <button icon="pi pi-reply" severity="warning" [label]="'label.QORT06.BulkReturn' | translate"
                             [disabled]="selectedRows.length === 0" (click)="rejectSelected()">
                         </button>
-                    </ng-container>
-                    <ng-container *ngIf="filterQuery.status === 'A'">
-                        <button icon="pi pi-undo" severity="secondary" label="ยกเลิกการอนุมัติและส่งกลับรายการที่เลือก"
+                    }
+                    @if(canRevokeApprove) {
+                        <button icon="pi pi-undo" severity="secondary" [label]="'label.QORT06.BulkRevokeReturn' | translate"
                             [disabled]="selectedRows.length === 0" (click)="revokeApproveSelected()">
                         </button>
-                    </ng-container>
+                    }
                 </div>
             </div>
 

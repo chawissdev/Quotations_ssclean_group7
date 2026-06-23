@@ -53,9 +53,9 @@ export interface QoPriceItemDTO {
   itemCode?: string;
   itemName?: string;
   productType?: string;
-  ratioSetupId: number;
+  ratioSetupId?: number | null;   // null = ไม่มีหน่วยนับ (บริการ)
   ratioSetupName?: string;
-  unitId?: number;
+  unitId?: number | null;
   exfacPrice?: number;
   lineStatus?: string;
   revisionFlag?: string;
@@ -69,6 +69,7 @@ export interface QoPriceArDTO {
   arCode?: string;
   arName?: string;
   revisionFlag?: string;
+  custCond?: string;   // เงื่อนไขรายแถว: '1'=เฉพาะลูกค้านี้, '2'=ยกเว้นลูกค้านี้ (เซ็ตจาก customerCond ตอนเพิ่ม)
   rowState: PriceRowState;
 }
 
@@ -78,4 +79,32 @@ export interface QoPriceMasterData {
   ddlCurrency: { value: string; text: string }[];
   ddlCustomer: { value: string; text: string }[];
   ddlPriceList: { value: string; text: string }[];
+}
+
+export type PTagSeverity = 'success' | 'info' | 'warning' | 'danger' | 'secondary' | 'contrast';
+
+// คืน translate key ของสถานะแฟ้มราคา ตาม su.program_label (field_name = StatusN/W/A/C/R)
+// program = 'QORT05' | 'QORT06' | 'QORT07' — ใช้ pattern เดียวกับ QORT03 (label.{program}.{field})
+// หมายเหตุ: ใน DB ปัจจุบัน StatusN/W/A/C/R มีครบเฉพาะ QORT05/QORT06 — QORT07 ให้ map ไปใช้ key ของ QORT05
+export function priceStatusLabelKey(status: string | undefined | null, program: 'QORT05' | 'QORT06' | 'QORT07' = 'QORT05'): string {
+  const prog = program === 'QORT07' ? 'QORT05' : program;   // QORT07 ไม่มี Status label ของตัวเอง → ใช้ของ QORT05
+  switch (status) {
+    case 'N': return `label.${prog}.StatusN`;
+    case 'W': return `label.${prog}.StatusW`;
+    case 'A': return `label.${prog}.StatusA`;
+    case 'C': return `label.${prog}.StatusC`;
+    case 'R': return `label.${prog}.StatusR`;
+    default:  return '';
+  }
+}
+
+export function priceStatusSeverity(status: string | undefined | null): PTagSeverity {
+  switch (status) {
+    case 'N': return 'secondary';   // บันทึก (Draft)
+    case 'W': return 'warning';     // รออนุมัติ
+    case 'A': return 'success';     // อนุมัติ
+    case 'C': return 'danger';      // ยกเลิก
+    case 'R': return 'danger';      // ส่งกลับ
+    default:  return 'secondary';
+  }
 }

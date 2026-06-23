@@ -17,11 +17,11 @@ namespace Application.Features.TM.TMDT01
 {
     public class Delete
     {
-        public class Command : MemberHierarchy
+        public class Command : IRequest<Unit>
         {
             public int UserId { get; set; }
         }
-        public class Handler : List<MemberHierarchy>, ICommand<Unit>
+        public class Handler : IRequestHandler<Command, Unit>
         {
             private readonly ICleanDbContext _context;
             public Handler(ICleanDbContext context) => _context = context;

@@ -17,7 +17,7 @@ namespace Application.Features.QORT07.Query
         public class Query : IRequest<List<QoPriceListDTO>>
         {
             public string? SearchText { get; set; }
-            public string? Status { get; set; }        // N/W/R/null=ทั้งหมด (ยกเว้น C)
+            public string? Status { get; set; }        // N/W/R/null=ทั้งหมด
             public string? PlType { get; set; }
             public DateTimeOffset? StartDateFrom { get; set; }
             public DateTimeOffset? StartDateTo { get; set; }
@@ -38,7 +38,8 @@ namespace Application.Features.QORT07.Query
 
             public async Task<List<QoPriceListDTO>> Handle(Query request, CancellationToken cancellationToken)
             {
-                // QORT07 แสดงเฉพาะ revision ที่สร้างจาก QORT07 (rev_no > 0)
+                var now = DateTimeOffset.UtcNow;
+
                 var query = from m in _context.Set<QoPriceMaster>()
                             where m.OuCode == "1001" && m.RevNo > 0
                             select new QoPriceListDTO
@@ -47,7 +48,7 @@ namespace Application.Features.QORT07.Query
                                 PlCode = m.PlCode,
                                 RevNo = m.RevNo,
                                 PlType = m.PlType,
-                                PlTypeName = m.PlType == "S" ? "Standard Price" : m.PlType == "N" ? "Specific Price" : "-",
+                                PlTypeName = m.PlType == "N" ? "Standard Price" : m.PlType == "S" ? "Specific Price" : "-",
                                 PlNameTha = m.PlNameTha,
                                 PlNameEng = m.PlNameEng,
                                 CurrCode = m.CurrCode,

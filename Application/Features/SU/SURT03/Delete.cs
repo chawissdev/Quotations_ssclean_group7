@@ -11,7 +11,7 @@ namespace Application.Features.SU.SURT03;
 
 public class Delete
 {
-    public class Command : ICommand
+    public class Command : ICommand<Unit>
     {
         public string ProfileCode { get; set; }
     }

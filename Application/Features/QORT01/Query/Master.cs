@@ -52,7 +52,7 @@ namespace Application.Features.QORT01.Query
             private async Task<IEnumerable<dynamic>> GetCurrency(CancellationToken cancellationToken)
             {
                 return await (from currency in _context.Set<DbCurrency>()
-                              where currency.Active == "Y" && currency.OuCode == "1001"
+                              where currency.Active && currency.OuCode == "1001"
                               orderby currency.CurNameTha
                               select new DropDownDto
                               {
@@ -76,7 +76,7 @@ namespace Application.Features.QORT01.Query
             private async Task<IEnumerable<dynamic>> GetUnit(CancellationToken cancellationToken)
             {
                 return await (from unit in _context.Set<DbUnit>()
-                              where unit.Active == "Y" && unit.OuCode == "1001"
+                              where unit.Active && unit.OuCode == "1001"
                               orderby unit.UnitName
                               select new DropDownDto
                               {

@@ -1,0 +1,338 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
+using Application.Behaviors;
+using Application.Features.QORT03.DTO;
+using Application.Features.QORT09.DTO;
+using Application.Interfaces;
+using Domain.Entities.QO;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.QORT09.Command
+{
+    public class Save
+    {
+        public class Command : ICommand<Guid>
+        {
+            public Guid ProId { get; set; }
+            public Guid? ProTypeId { get; set; }
+            public string ProDescTh { get; set; }
+            public string ProDescEn { get; set; }
+            public DateTime? StartDate { get; set; }
+            public DateTime? EndDate { get; set; }
+            public string? CurrCode { get; set; }
+            public string? BaseOn { get; set; }
+            public bool? AllFg { get; set; }
+            public bool? CollectStatus { get; set; }
+            public int? ItemCond { get; set; }
+            public int? CustomerCond { get; set; }
+            public decimal? MinBuyAmt { get; set; }
+            public decimal? MaxBuyAmt { get; set; }
+            public decimal? MaxProAmt { get; set; }
+            public bool? ExcceptProitem { get; set; }
+            public bool? FreeLink { get; set; }
+            public string? Remark { get; set; }
+            public bool? Active { get; set; }
+
+            // JSON name ตรงกับ frontend (details/conditions/customers)
+            [JsonPropertyName("details")]
+            public List<QoProDetailItemDTO> Details { get; set; } = new();
+            [JsonPropertyName("conditions")]
+            public List<QoProCondItemDTO> Conds { get; set; } = new();
+            [JsonPropertyName("customers")]
+            public List<QoProArItemDTO> Ars { get; set; } = new();
+        }
+
+        public class Handler : IRequestHandler<Command, Guid>
+        {
+            private readonly ICleanDbContext _context;
+
+            public Handler(ICleanDbContext context) => _context = context;
+
+            public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
+            {
+                // ===== SECTION 1: VALIDATE PROMOTION MASTER =====
+                PromotionValidationRules.ValidatePromotion(
+                    request.ProDescTh,
+                    request.ProDescEn,
+                    request.StartDate,
+                    request.EndDate,
+                    request.BaseOn,
+                    request.ItemCond,
+                    request.CustomerCond,
+                    request.FreeLink);
+
+                // ===== SECTION 2: VALIDATE PROMOTION DETAILS =====
+                PromotionValidationRules.ValidateDetails(
+                    request.Details,
+                    request.ItemCond,
+                    request.FreeLink);
+
+                // ===== SECTION 3: VALIDATE PROMOTION CONDITIONS =====
+                PromotionValidationRules.ValidateConditions(
+                    request.Conds,
+                    request.BaseOn,
+                    request.FreeLink);
+
+                // ===== SECTION 4: VALIDATE CUSTOMER/AR RULES =====
+                PromotionValidationRules.ValidateArs(
+                    request.Ars,
+                    request.CustomerCond);
+
+                // qo_pro_ar ไม่มี FK ไป qo_ar_master (ต่างจาก qo_price_ar) — DB ไม่ช่วยเช็ค
+                // ต้อง validate ar_code ว่ามีอยู่จริงที่ application layer เอง (requirement: qo_pro_ar.ar_code = ar_master.ar_code)
+                await ValidateArCodesExistAsync(request.Ars, cancellationToken);
+
+                QoProMaster master;
+
+                if (request.ProId == Guid.Empty)
+                {
+                    // === CREATE ===
+                    var dup = await _context.Set<QoProMaster>()
+                        .Where(x => x.OuCode == "1001" && x.ProDescTh == request.ProDescTh && x.IsMaxRev)
+                        .FirstOrDefaultAsync(cancellationToken);
+                    if (dup != null) throw new Exception("ชื่อโปรโมชั่นซ้ำในระบบ");
+
+                    master = new QoProMaster
+                    {
+                        OuCode = "1001",
+                        ProNo = await GenerateProNoAsync(request.ProTypeId, cancellationToken),
+                        ProRev = 0,
+                        IsMaxRev = true,
+                        Status = "N",   
+                    };
+                    await _context.Set<QoProMaster>().AddAsync(master, cancellationToken);
+                }
+                else
+                {
+                    // === UPDATE ===
+                    master = await _context.Set<QoProMaster>()
+                        .Where(x => x.ProId == request.ProId)
+                        .FirstOrDefaultAsync(cancellationToken)
+                        ?? throw new Exception("ไม่พบข้อมูลโปรโมชั่น");
+
+                    if (master.Status != "N")
+                        throw new Exception("แก้ไขได้เฉพาะโปรโมชั่นสถานะบันทึก (N) เท่านั้น");
+                }
+
+                master.ProTypeId = request.ProTypeId;
+                master.ProDescTh = request.ProDescTh;
+                master.ProDescEn = request.ProDescEn;
+                master.StartDate = request.StartDate.Value;
+                master.EndDate = request.EndDate.Value;
+                master.CurrCode = request.CurrCode ?? "THB";
+                master.BaseOn = request.BaseOn;
+                master.AllFg = request.AllFg;
+                master.CollectStatus = request.CollectStatus;
+                master.ItemCond = request.ItemCond;
+                master.CustomerCond = request.CustomerCond;
+                master.MinBuyAmt = request.MinBuyAmt;
+                master.MaxBuyAmt = request.MaxBuyAmt;
+                master.MaxProAmt = request.MaxProAmt;
+                master.ExcceptProitem = request.ExcceptProitem;
+                master.FreeLink = request.FreeLink;
+                master.Remark = request.Remark;
+
+                // ===== SECTION 5: VALIDATE BUSINESS RULES =====
+                PromotionValidationRules.ValidateBusinessRules(request, master);
+
+                await _context.SaveChangesAsync(cancellationToken);
+
+                await SaveDetailsAsync(master.ProId, request.Details, cancellationToken);
+                await SaveCondsAsync(master.ProId, request.Conds, cancellationToken);
+                await SaveArsAsync(master.ProId, request.Ars, cancellationToken);
+
+                await _context.SaveChangesAsync(cancellationToken);
+
+                return master.ProId;
+            }
+
+            private async Task<string> GenerateProNoAsync(Guid? proTypeId, CancellationToken token)
+            {
+                string prefix = "PRO";
+                if (proTypeId.HasValue)
+                {
+                    var proType = await _context.Set<QoProType>()
+                        .Where(x => x.ProTypeId == proTypeId.Value)
+                        .FirstOrDefaultAsync(token);
+                    if (!string.IsNullOrEmpty(proType?.Prefix)) prefix = proType.Prefix;
+                }
+
+                var maxNo = await _context.Set<QoProMaster>()
+                    .Where(x => x.OuCode == "1001" && x.ProNo.StartsWith(prefix))
+                    .OrderByDescending(x => x.ProNo)
+                    .Select(x => x.ProNo)
+                    .FirstOrDefaultAsync(token);
+
+                int running = 1;
+                if (maxNo != null && maxNo.Length > prefix.Length
+                    && int.TryParse(maxNo.Substring(prefix.Length), out int max))
+                    running = max + 1;
+
+                return $"{prefix}{running:D5}";
+            }
+
+            // เช็คว่า ar_code ที่ส่งมา (ที่ไม่ใช่แถวลบ) มีอยู่จริงใน qo_ar_master
+            // เพราะ qo_pro_ar ไม่มี FK ไป qo_ar_master DB จึงไม่ช่วย enforce ให้
+            private async Task ValidateArCodesExistAsync(List<QoProArItemDTO> ars, CancellationToken token)
+            {
+                if (ars == null) return;
+
+                var arCodes = ars
+                    .Where(a => a.RowState != RowState.Delete && !string.IsNullOrWhiteSpace(a.ArCode))
+                    .Select(a => a.ArCode)
+                    .Distinct()
+                    .ToList();
+                if (!arCodes.Any()) return;
+
+                var existing = await _context.Set<QoArMaster>()
+                    .Where(x => x.OuCode == "1001" && arCodes.Contains(x.ArCode))
+                    .Select(x => x.ArCode)
+                    .ToListAsync(token);
+
+                var missing = arCodes.Except(existing).ToList();
+                if (missing.Any())
+                    throw new Exception($"⚠️ ไม่พบรหัสลูกค้าในระบบ: {string.Join(", ", missing)}");
+            }
+
+            private async Task SaveDetailsAsync(Guid proId, List<QoProDetailItemDTO> items, CancellationToken token)
+            {
+                foreach (var item in items)
+                {
+                    if (item.RowState == RowState.Add)
+                    {
+                        await _context.Set<QoProDetail>().AddAsync(new QoProDetail
+                        {
+                            ProId = proId,
+                            ProItemType = item.ProItemType,
+                            ItemId = item.ItemId,
+                            UmsCode = item.UmsCode,
+                            PackSizeId = item.PackSizeId,
+                            FobPrice = item.FobPrice,
+                            CifPrice = item.CifPrice,
+                            ExwPrice = item.ExwPrice,
+                            Qty = item.Qty,
+                            Active = item.Active,
+                            InactiveDate = !item.Active ? DateTime.Now : null, // Logic ตาม Excel
+                            FreeLinkSeq = item.FreeLinkSeq,
+                            MaxQty = item.MaxQty,
+                        }, token);
+                    }
+                    else if (item.RowState == RowState.Edit)
+                    {
+                        var entity = await _context.Set<QoProDetail>()
+                            .FirstOrDefaultAsync(x => x.ProDetId == item.ProDetId, token);
+                        if (entity != null)
+                        {
+                            entity.ProItemType = item.ProItemType;
+                            entity.ItemId = item.ItemId;
+                            entity.UmsCode = item.UmsCode;
+                            entity.PackSizeId = item.PackSizeId;
+                            entity.FobPrice = item.FobPrice;
+                            entity.CifPrice = item.CifPrice;
+                            entity.ExwPrice = item.ExwPrice;
+                            entity.Qty = item.Qty;
+                            
+                            // Logic Inactive ตาม Excel
+                            entity.InactiveDate = !item.Active ? DateTime.Now : null;
+                            entity.Active = item.Active;
+                            
+                            entity.FreeLinkSeq = item.FreeLinkSeq;
+                            entity.MaxQty = item.MaxQty;
+                        }
+                    }
+                    else if (item.RowState == RowState.Delete)
+                    {
+                        var entity = await _context.Set<QoProDetail>()
+                            .FirstOrDefaultAsync(x => x.ProDetId == item.ProDetId, token);
+                        if (entity != null) _context.Set<QoProDetail>().Remove(entity);
+                    }
+                }
+            }
+
+            private async Task SaveCondsAsync(Guid proId, List<QoProCondItemDTO> items, CancellationToken token)
+            {
+                foreach (var item in items)
+                {
+                    if (item.RowState == RowState.Add)
+                    {
+                        await _context.Set<QoProCond>().AddAsync(new QoProCond
+                        {
+                            ProId = proId,
+                            VolumeUnit = item.VolumeUnit, // แมปฟิลด์ใหม่
+                            FromQty = item.FromQty,
+                            ToQty = item.ToQty,
+                            BaseEvery = item.BaseEvery,
+                            DiscAmt = item.DiscAmt,
+                            DiscType = item.DiscType,
+                            BaseMulti = item.BaseMulti,
+                            CondDescription = item.CondDescription,
+                            FlagEvery = item.FlagEvery,
+                            FreeQty = item.FreeQty,
+                        }, token);
+                    }
+                    else if (item.RowState == RowState.Edit)
+                    {
+                        var entity = await _context.Set<QoProCond>()
+                            .FirstOrDefaultAsync(x => x.ProCondId == item.ProCondId, token);
+                        if (entity != null)
+                        {
+                            entity.VolumeUnit = item.VolumeUnit;
+                            entity.FromQty = item.FromQty;
+                            entity.ToQty = item.ToQty;
+                            entity.BaseEvery = item.BaseEvery;
+                            entity.DiscAmt = item.DiscAmt;
+                            entity.DiscType = item.DiscType;
+                            entity.BaseMulti = item.BaseMulti;
+                            entity.CondDescription = item.CondDescription;
+                            entity.FlagEvery = item.FlagEvery;
+                            entity.FreeQty = item.FreeQty;
+                        }
+                    }
+                    else if (item.RowState == RowState.Delete)
+                    {
+                        var entity = await _context.Set<QoProCond>()
+                            .FirstOrDefaultAsync(x => x.ProCondId == item.ProCondId, token);
+                        if (entity != null) _context.Set<QoProCond>().Remove(entity);
+                    }
+                }
+            }
+
+            private async Task SaveArsAsync(Guid proId, List<QoProArItemDTO> items, CancellationToken token)
+            {
+                foreach (var item in items)
+                {
+                    if (item.RowState == RowState.Add)
+                    {
+                        await _context.Set<QoProAr>().AddAsync(new QoProAr
+                        {
+                            ProId = proId,
+                            ArCode = item.ArCode,
+                            RevisionFlag = item.RevisionFlag,
+                        }, token);
+                    }
+                    else if (item.RowState == RowState.Edit)
+                    {
+                        var entity = await _context.Set<QoProAr>()
+                            .FirstOrDefaultAsync(x => x.ProArId == item.ProArId, token);
+                        if (entity != null)
+                        {
+                            entity.ArCode = item.ArCode;
+                            entity.RevisionFlag = item.RevisionFlag;
+                        }
+                    }
+                    else if (item.RowState == RowState.Delete)
+                    {
+                        var entity = await _context.Set<QoProAr>()
+                            .FirstOrDefaultAsync(x => x.ProArId == item.ProArId, token);
+                        if (entity != null) _context.Set<QoProAr>().Remove(entity);
+                    }
+                }
+            }
+        }
+    }
+}

@@ -49,7 +49,7 @@ namespace Application.Features.QORT06.Command
                     master.Status = "A";
                     master.IsMaxRev = true;
                     master.ConfirmBy = "current_user"; // TODO: CurrentUser
-                    master.ConfirmDate = DateTimeOffset.Now;
+                    master.ConfirmDate = DateTimeOffset.UtcNow;
 
                     var items = await _context.Set<QoPriceDetail>()
                         .Where(x => x.PlId == master.PlId)
@@ -58,8 +58,8 @@ namespace Application.Features.QORT06.Command
                     foreach (var item in items)
                     {
                         item.LineStatus = "A";
-                        item.ApproveBy = "current_user"; // TODO: CurrentUser
-                        item.ApproveDate = DateTimeOffset.Now;
+                        item.ConfirmBy = master.ConfirmBy;     // confirm_by = current user (ตาม requirement)
+                        item.ConfirmDate = master.ConfirmDate; // confirm_date = from master
                     }
                 }
 

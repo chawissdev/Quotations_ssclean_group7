@@ -13,7 +13,7 @@ namespace Domain.Entities.DB
         public string UnitCode { get; set; }
         public string? UnitName { get; set; }
         public string? UnitNameEng { get; set; }
-        public string Active { get; set; }
+        public bool Active { get; set; }
     }
 
 }

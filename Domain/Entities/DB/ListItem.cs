@@ -22,8 +22,8 @@ namespace Domain.Entities.DB
         public string ListItemShortNameTha { get; set; }
         public string ListItemShortNameEng { get; set; }
         public string ListItemCodeMua { get; set; }
-        public string ListItemCodeTha { get; set; }
-        public string ListItemCodeEng { get; set; }
+        public string? ListItemDescTha { get; set; }
+        public string? ListItemDescEng { get; set; }
         public bool Active { get; set; }
     }
 }

@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ModalService } from '@app/shared/components/modal/modal.service';
 import { NotifyService } from '@app/core/services/notify.service';
-import { QoPriceListDTO } from '@app/models/qo/qo-price.model';
+import { QoPriceListDTO, priceStatusLabelKey, priceStatusSeverity, PTagSeverity } from '@app/models/qo/qo-price.model';
 import { Qort07Service, Qort07ListQuery } from './qort07.service';
 import { filter, switchMap } from 'rxjs';
 
@@ -13,6 +13,10 @@ import { filter, switchMap } from 'rxjs';
 export class Qort07Component implements OnInit {
   priceList: QoPriceListDTO[] = [];
   filterQuery: Qort07ListQuery = { status: '', plType: '' };
+
+  // p-tag สถานะ
+  statusKey = (status?: string): string => priceStatusLabelKey(status, 'QORT07');
+  statusSeverity = (status?: string): PTagSeverity => priceStatusSeverity(status);
 
   statusOptions = [
     { value: 'N', label: 'บันทึก' },
@@ -74,7 +78,7 @@ export class Qort07Component implements OnInit {
         this.search();
         this.router.navigate(['qo/qort05/detail'], { state: { plId: newPlId } });
       },
-      error: (err) => this.ms.error(err?.error?.message ?? 'เกิดข้อผิดพลาด')
+      error: (err) => this.ms.error(err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด')
     });
   }
 }

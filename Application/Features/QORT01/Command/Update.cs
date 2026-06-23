@@ -54,7 +54,7 @@ namespace Application.Features.QORT01.Command
                 foreach (var item in request.DetailItems)
                 {
                     var existing = existingDetails.FirstOrDefault(
-                        x => x.ItemId == (long)item.ItemId && x.RatioSetupId == (long)item.UnitId);
+                        x => x.ItemId == (int)item.ItemId && x.RatioSetupId == (long)item.UnitId);
 
                     if (existing != null)
                     {
@@ -67,7 +67,7 @@ namespace Application.Features.QORT01.Command
                         {
                             PlId = master.PlId,
                             OuCode = "1001",
-                            ItemId = (long)item.ItemId,
+                            ItemId = (int)item.ItemId,
                             RatioSetupId = (long)item.UnitId,
                             ProductType = "F",
                             ExfacPrice = item.StandardPrice,

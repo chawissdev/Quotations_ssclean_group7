@@ -42,6 +42,8 @@ namespace Application.Features.QORT05.Command
 
             public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
+                ValidateRequest(request);
+
                 QoPriceMaster master;
 
                 if (request.PlId == Guid.Empty)
@@ -50,11 +52,11 @@ namespace Application.Features.QORT05.Command
                     master = new QoPriceMaster
                     {
                         OuCode = "1001",
-                        PlCode = await GeneratePlCodeAsync(cancellationToken),
+                        PlCode = await GeneratePlCodeAsync(request.PlType!, cancellationToken),
                         RevNo = 0,
                         IsMaxRev = true,
                         Status = "N",
-                        StdType = request.PlType == "S" ? "1" : "N",
+                        StdType = request.PlType == "N" ? "N" : "1",
                     };
                     await _context.Set<QoPriceMaster>().AddAsync(master, cancellationToken);
                 }
@@ -75,7 +77,7 @@ namespace Application.Features.QORT05.Command
 
                 // Map fields
                 master.PlType = request.PlType;
-                master.StdType = request.PlType == "S" ? "1" : "N";
+                master.StdType = request.PlType == "N" ? "N" : "1";
                 master.PlNameTha = request.PlNameTha;
                 master.PlNameEng = request.PlNameEng;
                 master.CurrCode = request.CurrCode;
@@ -83,7 +85,7 @@ namespace Application.Features.QORT05.Command
                 master.StartDate = request.StartDate;
                 master.EndDate = request.EndDate;
                 // Standard price → force all customers (0)
-                master.CustomerCond = request.PlType == "S" ? "0" : request.CustomerCond;
+                master.CustomerCond = request.PlType == "N" ? "0" : request.CustomerCond;
                 master.Remark = request.Remark;
 
                 // Overlap check before save
@@ -95,7 +97,7 @@ namespace Application.Features.QORT05.Command
 
                 // Customers only if Specific/Exclude condition
                 if (master.CustomerCond != "0")
-                    await SaveCustomersAsync(master.PlId, request.Customers, cancellationToken);
+                    await SaveCustomersAsync(master.PlId, master.CustomerCond, request.Customers, cancellationToken);
                 else
                 {
                     // Remove all customers when forcing all-customer condition
@@ -108,25 +110,68 @@ namespace Application.Features.QORT05.Command
                 return master.PlId;
             }
 
-            private async Task<string> GeneratePlCodeAsync(CancellationToken token)
+            private static void ValidateRequest(Command request)
             {
+                if (string.IsNullOrWhiteSpace(request.PlType))
+                    throw new Exception("กรุณาเลือกประเภทแฟ้มราคา");
+
+                if (string.IsNullOrWhiteSpace(request.PlNameTha))
+                    throw new Exception("กรุณาระบุชื่อแฟ้มราคา (ไทย)");
+
+                if (string.IsNullOrWhiteSpace(request.CurrCode))
+                    throw new Exception("กรุณาเลือกสกุลเงิน");
+
+                if (string.IsNullOrWhiteSpace(request.VatType))
+                    throw new Exception("กรุณาเลือกประเภทภาษีมูลค่าเพิ่ม");
+
+                if (request.StartDate == null)
+                    throw new Exception("กรุณาระบุวันที่เริ่มใช้งาน");
+
+                if (request.EndDate == null)
+                    throw new Exception("กรุณาระบุวันที่สิ้นสุด");
+
+                if (request.EndDate < request.StartDate)
+                    throw new Exception("วันที่สิ้นสุดต้องมากกว่าหรือเท่ากับวันที่เริ่มใช้งาน");
+            }
+
+            private async Task<string> GeneratePlCodeAsync(string plType, CancellationToken token)
+            {
+                // qo_setup: pl_type "1"=Standard, "2"=Specific -> running_no prefix (NPP/SPP) + digit width
+                // QoPriceMaster.PlType: Standard -> "N", Specific -> "S" (สลับจากเดิม S=Standard,N=Specific)
+                // std_type (QoPriceMaster): Standard -> "N", Specific -> "1"
+                var setupPlType = plType == "N" ? "1" : "2";
+
+                var setup = await _context.Set<QoSetup>()
+                    .Where(x => x.OuCode == "1001" && x.PlType == setupPlType && x.Active)
+                    .FirstOrDefaultAsync(token);
+
+                var prefix = setup?.RunningNo ?? "PL";
+                var digit = setup?.Digit.HasValue == true ? (int)setup.Digit.Value : 5;
+
                 var maxCode = await _context.Set<QoPriceMaster>()
-                    .Where(x => x.OuCode == "1001" && x.RevNo == 0)
+                    .Where(x => x.OuCode == "1001" && x.RevNo == 0 && x.PlCode.StartsWith(prefix))
                     .OrderByDescending(x => x.PlCode)
                     .Select(x => x.PlCode)
                     .FirstOrDefaultAsync(token);
 
                 int running = 1;
-                if (maxCode != null && maxCode.Length > 2 && int.TryParse(maxCode.Substring(2), out int max))
+                if (maxCode != null && maxCode.Length > prefix.Length
+                    && int.TryParse(maxCode.Substring(prefix.Length), out int max))
                     running = max + 1;
 
-                return $"PL{running:D5}";
+                return $"{prefix}{running.ToString().PadLeft(digit, '0')}";
             }
 
             private async Task CheckOverlapAsync(QoPriceMaster master, List<QoPriceItemDTO> items,
                 bool forceOverlap, CancellationToken token)
             {
                 if (master.StartDate == null || master.EndDate == null) return;
+
+                // requirement QORT05 (ส่วน "การเช็คเวลา overlapping"):
+                //   1) standard price (PlType="N") -> เช็ค overlap ตามวันที่/เวลา/สินค้า แล้วแจ้งเตือนให้ผู้ใช้ยืนยัน (confirm แล้วบันทึกต่อได้)
+                //   2) specific price (PlType="S") -> เช็คยากมาก ปล่อยให้ชั้น transaction เช็คต่ออีกชั้น (ข้ามการเช็คตรงนี้)
+                // ถ้า user กด confirm แล้ว (forceOverlap=true) ไม่ต้องเช็คซ้ำ
+                if (master.PlType != "N" || forceOverlap) return;
 
                 foreach (var item in items.Where(i => i.RowState != PriceRowState.Delete))
                 {
@@ -145,16 +190,8 @@ namespace Application.Features.QORT05.Command
                     ).FirstOrDefaultAsync(token);
 
                     if (overlap != null)
-                    {
-                        if (master.PlType == "S")
-                            throw new Exception(
-                                $"วันที่เริ่มต้น - สิ้นสุดซ้ำซ้อนกับแฟ้มราคา {overlap.PlCode}:{overlap.RevNo} ต้องการดำเนินการต่อหรือไม่?");
-
-                        // Specific price — only warn if not forced
-                        if (!forceOverlap)
-                            throw new Exception(
-                                $"CONFIRM:วันที่เริ่มต้น - สิ้นสุดซ้ำซ้อนกับแฟ้มราคา {overlap.PlCode}:{overlap.RevNo} ต้องการดำเนินการต่อหรือไม่?");
-                    }
+                        throw new Exception(
+                            $"CONFIRM:วันที่เริ่มต้น - สิ้นสุดซ้ำซ้อนกับแฟ้มราคา {overlap.PlCode}:{overlap.RevNo} ต้องการดำเนินการต่อหรือไม่?");
                 }
             }
 
@@ -169,7 +206,7 @@ namespace Application.Features.QORT05.Command
                         {
                             PlId = plId,
                             OuCode = "1001",
-                            ItemId = item.ItemId,
+                            ItemId = (int)item.ItemId,
                             ProductType = item.ProductType,
                             RatioSetupId = item.RatioSetupId,
                             UnitId = item.UnitId,
@@ -187,7 +224,7 @@ namespace Application.Features.QORT05.Command
                             .FirstOrDefaultAsync(x => x.PlDetailId == item.PlDetailId, token);
                         if (entity != null)
                         {
-                            entity.ItemId = item.ItemId;
+                            entity.ItemId = (int)item.ItemId;
                             entity.ProductType = item.ProductType;
                             entity.RatioSetupId = item.RatioSetupId;
                             entity.UnitId = item.UnitId;
@@ -203,18 +240,34 @@ namespace Application.Features.QORT05.Command
                 }
             }
 
-            private async Task SaveCustomersAsync(Guid plId, List<QoPriceArDTO> customers, CancellationToken token)
+            private async Task SaveCustomersAsync(Guid plId, string? masterCustomerCond, List<QoPriceArDTO> customers, CancellationToken token)
             {
+                // ทั้งหน้านี้มีโหมดเดียวที่ใช้งานอยู่ ณ เวลาบันทึก (เฉพาะ/ยกเว้น) — ทุกแถวต้อง sync ตาม master เสมอ
+                // ไม่ snapshot ค่าตอนเพิ่มแถว เพราะผู้ใช้อาจเปลี่ยนโหมดหลังเพิ่มแถวไปแล้ว
+                var custCond = masterCustomerCond ?? "1";
+
+                // ลูกค้าที่มีอยู่แล้วใน DB ของแฟ้มราคานี้ (กันเพิ่มซ้ำกรณียิง API ตรง/บันทึกซ้ำ)
+                var existingArCodes = await _context.Set<QoPriceAr>()
+                    .Where(x => x.PlId == plId)
+                    .Select(x => x.ArCode)
+                    .ToListAsync(token);
+                var seenArCodes = new HashSet<string?>(existingArCodes);
+
                 foreach (var c in customers)
                 {
                     if (c.RowState == PriceRowState.Add)
                     {
+                        // ข้ามถ้า ar_code นี้ถูกเพิ่ม/มีอยู่แล้ว — ป้องกัน qo_price_ar ซ้ำลูกค้าคนเดิม
+                        if (!seenArCodes.Add(c.ArCode))
+                            continue;
+
                         await _context.Set<QoPriceAr>().AddAsync(new QoPriceAr
                         {
                             PlId = plId,
                             OuCode = "1001",
                             ArCode = c.ArCode,
                             RevisionFlag = "N",
+                            CustCond = custCond,
                         }, token);
                     }
                     else if (c.RowState == PriceRowState.Delete)
@@ -222,6 +275,15 @@ namespace Application.Features.QORT05.Command
                         var entity = await _context.Set<QoPriceAr>()
                             .FirstOrDefaultAsync(x => x.PlArId == c.PlArId, token);
                         if (entity != null) _context.Set<QoPriceAr>().Remove(entity);
+                    }
+                    else
+                    {
+                        // แถวเดิม (Normal/ไม่เปลี่ยนสถานะ) — sync cust_cond ให้ตรงกับโหมดปัจจุบันของ master ด้วย
+                        // เผื่อกรณีผู้ใช้สลับโหมดเฉพาะ/ยกเว้นหลังจากมีลูกค้าอยู่แล้ว
+                        var entity = await _context.Set<QoPriceAr>()
+                            .FirstOrDefaultAsync(x => x.PlArId == c.PlArId, token);
+                        if (entity != null && entity.CustCond != custCond)
+                            entity.CustCond = custCond;
                     }
                 }
             }

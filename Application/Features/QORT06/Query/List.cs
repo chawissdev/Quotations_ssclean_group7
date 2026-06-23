@@ -15,6 +15,7 @@ namespace Application.Features.QORT06.Query
         public class Query : IRequest<List<QoPriceListDTO>>
         {
             public string? Status { get; set; }        // W/A/C, default=W
+            public string? SearchText { get; set; }     // รหัส/ชื่อแฟ้มราคา
             public string? PlType { get; set; }
             public DateTimeOffset? StartDateFrom { get; set; }
             public DateTimeOffset? StartDateTo { get; set; }
@@ -46,7 +47,7 @@ namespace Application.Features.QORT06.Query
                                 PlCode = m.PlCode,
                                 RevNo = m.RevNo,
                                 PlType = m.PlType,
-                                PlTypeName = m.PlType == "S" ? "Standard Price" : m.PlType == "N" ? "Specific Price" : "-",
+                                PlTypeName = m.PlType == "N" ? "Standard Price" : m.PlType == "S" ? "Specific Price" : "-",
                                 PlNameTha = m.PlNameTha,
                                 PlNameEng = m.PlNameEng,
                                 CurrCode = m.CurrCode,
@@ -62,6 +63,12 @@ namespace Application.Features.QORT06.Query
                                 IsMaxRev = m.IsMaxRev,
                                 CanNewRevision = m.Status == "A" && m.IsMaxRev,
                             };
+
+                if (!string.IsNullOrWhiteSpace(request.SearchText))
+                    query = query.Where(x =>
+                        x.PlCode.Contains(request.SearchText) ||
+                        (x.PlNameTha != null && x.PlNameTha.Contains(request.SearchText)) ||
+                        (x.PlNameEng != null && x.PlNameEng.Contains(request.SearchText)));
 
                 if (!string.IsNullOrWhiteSpace(request.PlType))
                     query = query.Where(x => x.PlType == request.PlType);
@@ -90,6 +97,7 @@ namespace Application.Features.QORT06.Query
                 if (request.RevNo.HasValue)
                     query = query.Where(x => x.RevNo == request.RevNo.Value);
 
+                // ดึงเฉพาะ Revision ล่าสุด — เช็คตรงจาก flag is_max_rev ในตาราง qo_price_master
                 if (request.OnlyMaxRev == true)
                     query = query.Where(x => x.IsMaxRev);
 

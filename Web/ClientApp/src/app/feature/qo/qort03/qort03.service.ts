@@ -36,10 +36,13 @@ export class Qort03Service {
     this.http.post<string>('qort03/save', data);
 
   submit = (arMasterId: string): Observable<string> =>
-    this.http.post<string>('qort03/submit', { arMasterId });
+    this.http.post('qort03/submit', { arMasterId }, { responseType: 'text' });
 
   review = (arMasterId: string): Observable<string> =>
-    this.http.post<string>('qort03/review', { arMasterId });
+    this.http.post('qort03/review', { arMasterId }, { responseType: 'text' });
+
+  reject = (arMasterId: string, rejectRemark?: string): Observable<string> =>
+    this.http.post('qort03/reject', { arMasterId, rejectRemark }, { responseType: 'text' });
 
   delete = (arMasterId: string): Observable<boolean> =>
     this.http.post<boolean>('qort03/delete', { arMasterId });

@@ -9,7 +9,7 @@ public class ListItemGroupLangConfigurations : BaseConfiguration<ListItem>
     public override void Configure(EntityTypeBuilder<ListItem> builder)
     {
         base.Configure(builder);
-        builder.ToTable("list_item_group_lang", "db");
-        builder.HasKey(e => new { e.ListItemGroupCode });
+        builder.ToTable("list_item", "db");
+        builder.HasKey(e => new { e.ListItemGroupCode, e.ListItemCode });
     }
 }

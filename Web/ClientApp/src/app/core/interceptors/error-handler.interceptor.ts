@@ -9,6 +9,7 @@ import { Router } from '@angular/router';
 export type HandledError = {
   status: number;
   message: string;
+  code?: string;
 }
 export interface ErrorModel {
   code: string,
@@ -34,7 +35,9 @@ export class ErrorHandlerInterceptor implements HttpInterceptor {
     if (errorResponse.status === 0) this.ns.error(errorResponse.message)
     else this.handleBackendError(errorResponse);
 
-    const errer: HandledError = { status: errorResponse.status, message: errorResponse.message }
+    const parsedError = this.parseErrorBody(errorResponse.error);
+    const code = typeof parsedError?.code === 'string' ? parsedError.code : undefined;
+    const errer: HandledError = { status: errorResponse.status, message: errorResponse.message, code }
 
     return throwError(() => errer);
   }
@@ -47,11 +50,15 @@ export class ErrorHandlerInterceptor implements HttpInterceptor {
         break;
       case 401: this.router.navigate(["/"], { replaceUrl: true });
         break;
-      case 500: this.ns.error(errorResponse.error.code)
+      case 500: {
+        const parsedError = this.parseErrorBody(errorResponse.error);
+        if (typeof parsedError?.code === 'string' && parsedError.code.startsWith('CONFIRM:')) break;
+        this.ns.error(parsedError?.code ?? errorResponse.error)
         break;
+      }
       case 400:
       case 404:
-        const backendError = errorResponse.error;
+        const backendError = this.parseErrorBody(errorResponse.error);
         if (!backendError.code && errorResponse.status == 404) {
           this.ns.error("message.STD00006", [errorResponse.url])
         }
@@ -85,6 +92,13 @@ export class ErrorHandlerInterceptor implements HttpInterceptor {
         else this.ns.error(backendError)
         break;
     }
+  }
+
+  private parseErrorBody(error: any): any {
+    if (typeof error === 'string') {
+      try { return JSON.parse(error); } catch { return error; }
+    }
+    return error;
   }
 
 }

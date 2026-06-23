@@ -24,6 +24,5 @@ namespace Domain.Entities.QO
         public string? Note { get; set; }
         public string? ConfirmBy { get; set; }
         public DateTimeOffset? ConfirmDate { get; set; }
-        public bool Active { get; set; }
     }
 }

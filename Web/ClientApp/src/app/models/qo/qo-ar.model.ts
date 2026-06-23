@@ -15,7 +15,9 @@ export interface QoArListDTO {
   salesGroup?: string;
   salesGroupName?: string;
   zoneCode?: string;
+  zoneName?: string;
   empId?: string;
+  empName?: string;
   billingMethod?: string;
   arStatus?: ArStatus;
   arStatusName?: string;
@@ -23,6 +25,7 @@ export interface QoArListDTO {
   active?: boolean;
   soMaintypeName?: string;
   refDoctype?: string;
+  personalType?: string;
   taxId?: string;
   idCard?: string;
   phoneNo?: string;
@@ -41,6 +44,7 @@ export interface QoArDetailDTO {
   typeCode?: string;
   groupCode?: string;
   refDoctype?: string;
+  personalType?: string;
   taxId?: string;
   idCard?: string;
   registerLimit?: number;
@@ -68,14 +72,13 @@ export interface QoArDetailDTO {
   vatRate?: number;
   zoneCode?: string;
   salesGroup?: string;
-  soMaintypeId?: number;
-  soSubtypeId?: number;
+  soMaintypeId?: string;
+  soSubtypeId?: string;
   headSalesId?: string;
   salesId?: string;
   incoterms?: string;
   incotermsRemark?: string;
   logtypeCode?: string;
-  stdPricelist?: string;
   // TAB บัญชี
   receiveTypeCode?: string;
   empId?: string;
@@ -101,9 +104,6 @@ export interface QoArContactDTO {
   position?: string;
   phoneNo?: string;
   email?: string;
-  birthday?: string;
-  gender?: string;
-  religionCode?: string;
   isDefault?: boolean;
   contactFlag?: number;
   rowState?: RowState;
@@ -143,8 +143,17 @@ export interface QoArInvoiceAddrDTO {
 export interface QoArMasterData {
   ddlBillingMethod: { value: string; text: string }[];
   ddlSaleType: { value: string; text: string }[];
+  ddlSubType: { value: string; text: string }[];
   ddlSalesGroup: { value: string; text: string }[];
   ddlZone: { value: string; text: string }[];
   ddlVatType: { value: string; text: string }[];
   ddlCountryFlag: { value: string; text: string }[];
+  ddlCurrency: { value: string; label: string }[];
+  ddlIncoterms: { value: string; text: string }[];
+  ddlLogisticType: { value: string; text: string }[];
+  ddlCreditTerm: { value: string; text: string }[];
+  ddlReceiveType: { value: string; text: string }[];
+  ddlArGroup: { value: string; text: string }[];
+  ddlArType: { value: string; text: string }[];
+  ddlPrefix: { value: string; text: string }[];
 }

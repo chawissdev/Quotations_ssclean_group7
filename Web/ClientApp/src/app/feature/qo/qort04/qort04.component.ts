@@ -1,10 +1,10 @@
 import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NotifyService } from '@app/core/services/notify.service';
 import { ModalService } from '@app/shared/components/modal/modal.service';
-import { QoArListDTO } from '@app/models/qo/qo-ar.model';
+import { QoArListDTO, QoArMasterData } from '@app/models/qo/qo-ar.model';
 import { Qort04Service, Qort04ListQuery } from './qort04.service';
-import { filter, switchMap } from 'rxjs';
+import { filter, switchMap, forkJoin, of } from 'rxjs';
 
 @Component({
   selector: 'x-qort04',
@@ -13,6 +13,7 @@ import { filter, switchMap } from 'rxjs';
 export class Qort04Component implements OnInit {
   arList: QoArListDTO[] = [];
   selectedRows: QoArListDTO[] = [];
+  master!: QoArMasterData;
 
   filterQuery: Qort04ListQuery = { arStatus: 'W' };
 
@@ -37,11 +38,15 @@ export class Qort04Component implements OnInit {
   constructor(
     private sv: Qort04Service,
     private router: Router,
+    private activatedRoute: ActivatedRoute,
     private ms: NotifyService,
     private md: ModalService
   ) {}
 
   ngOnInit(): void {
+    this.activatedRoute.data.subscribe(({ master }) => {
+      this.master = master;
+    });
     this.search();
   }
 
@@ -94,7 +99,7 @@ export class Qort04Component implements OnInit {
       filter(c => c),
       switchMap(() => {
         const rejects = this.selectedRows.map(r => this.sv.reject(r.arMasterId));
-        return rejects[0]; // TODO: forkJoin สำหรับหลายรายการ
+        return rejects.length ? forkJoin(rejects) : of([]);
       }),
       switchMap(() => this.sv.list(this.filterQuery))
     ).subscribe(list => {

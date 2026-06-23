@@ -10,14 +10,21 @@ namespace Application.Features.QORT03.DTO
         public string? ArNameTha { get; set; }
         public string? ArNameEng { get; set; }
         public string? RefDoctype { get; set; }
+        public string? PersonalType { get; set; }
         public string? TaxId { get; set; }
         public string? IdCard { get; set; }
         public string? PhoneNo { get; set; }
         public string? SalesId { get; set; }
+        public string? SalesName { get; set; }
         public string? SalesGroup { get; set; }
+        public string? SalesGroupName { get; set; }
         public string? ZoneCode { get; set; }
+        public string? ZoneName { get; set; }
         public string? EmpId { get; set; }
+        public string? EmpName { get; set; }
         public string? BillingMethod { get; set; }
+        public string? SoMaintypeId { get; set; }
+        public string? SoMaintypeName { get; set; }
         public string? ArStatus { get; set; }
         public string? ArStatusName { get; set; }
         public DateTime? SalesApprovedDate { get; set; }
@@ -38,6 +45,7 @@ namespace Application.Features.QORT03.DTO
         public string? TypeCode { get; set; }
         public string? GroupCode { get; set; }
         public string? RefDoctype { get; set; }
+        public string? PersonalType { get; set; }
         public string? TaxId { get; set; }
         public string? IdCard { get; set; }
         public decimal? RegisterLimit { get; set; }
@@ -63,14 +71,13 @@ namespace Application.Features.QORT03.DTO
         public decimal? VatRate { get; set; }
         public string? ZoneCode { get; set; }
         public string? SalesGroup { get; set; }
-        public decimal? SoMaintypeId { get; set; }
-        public decimal? SoSubtypeId { get; set; }
+        public string? SoMaintypeId { get; set; }
+        public string? SoSubtypeId { get; set; }
         public string? HeadSalesId { get; set; }
         public string? SalesId { get; set; }
         public string? Incoterms { get; set; }
         public string? IncotermsRemark { get; set; }
         public string? LogtypeCode { get; set; }
-        public string? StdPricelist { get; set; }
         public string? ReceiveTypeCode { get; set; }
         public string? EmpId { get; set; }
         public string? PaymentCode { get; set; }
@@ -95,9 +102,6 @@ namespace Application.Features.QORT03.DTO
         public string? Position { get; set; }
         public string? PhoneNo { get; set; }
         public string? Email { get; set; }
-        public DateTime? Birthday { get; set; }
-        public string? Gender { get; set; }
-        public string? ReligionCode { get; set; }
         public bool? IsDefault { get; set; }
         public decimal? ContactFlag { get; set; }
         public RowState RowState { get; set; }

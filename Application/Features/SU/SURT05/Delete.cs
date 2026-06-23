@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 namespace Application.Features.SU.SURT05;
 public class Delete
 {
-    public class Command : ICommand
+    public class Command : ICommand<Unit>
     {
         public string MessageCode { get; set; }
         public string LanguageCode { get; set; }

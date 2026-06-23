@@ -47,8 +47,8 @@ namespace Application.Features.QORT06.Command
                     foreach (var item in items)
                     {
                         item.LineStatus = "N";
-                        item.ApproveBy = null;
-                        item.ApproveDate = null;
+                        item.ConfirmBy = null;
+                        item.ConfirmDate = null;
                     }
                 }
 
@@ -89,9 +89,26 @@ namespace Application.Features.QORT06.Command
                             $"แฟ้มราคา {master.PlCode} มีผลใช้งานแล้ว ไม่สามารถส่งกลับได้");
 
                     master.Status = "R";
-                    master.IsMaxRev = false;
                     master.ConfirmBy = null;
                     master.ConfirmDate = null;
+
+                    // is_max_rev: คงกติกา "มีแถวเดียวต่อ pl_code ที่เป็น true"
+                    // - revision > 0 ที่ถูกยกเลิกอนุมัติ/ส่งกลับ ต้องคืน is_max_rev=true ให้ revision ก่อนหน้า แล้วตั้งตัวนี้ false
+                    // - revision 0 ไม่มีตัวก่อนหน้า ปล่อย is_max_rev คงเดิม (true) ไม่ให้แฟ้มราคากำพร้า
+                    if (master.RevNo > 0 && master.IsMaxRev)
+                    {
+                        var prevMaster = await _context.Set<QoPriceMaster>()
+                            .Where(x => x.OuCode == master.OuCode
+                                     && x.PlCode == master.PlCode
+                                     && x.RevNo == master.RevNo - 1
+                                     && x.Status == "A")
+                            .FirstOrDefaultAsync(cancellationToken);
+
+                        if (prevMaster != null)
+                            prevMaster.IsMaxRev = true;
+
+                        master.IsMaxRev = false;
+                    }
 
                     var items = await _context.Set<QoPriceDetail>()
                         .Where(x => x.PlId == master.PlId)
@@ -100,8 +117,8 @@ namespace Application.Features.QORT06.Command
                     foreach (var item in items)
                     {
                         item.LineStatus = "N";
-                        item.ApproveBy = null;
-                        item.ApproveDate = null;
+                        item.ConfirmBy = null;
+                        item.ConfirmDate = null;
                     }
                 }
 

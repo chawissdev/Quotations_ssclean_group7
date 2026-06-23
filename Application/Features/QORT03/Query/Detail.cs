@@ -39,6 +39,7 @@ namespace Application.Features.QORT03.Query
                         TypeCode = x.TypeCode,
                         GroupCode = x.GroupCode,
                         RefDoctype = x.RefDoctype,
+                        PersonalType = x.PersonalType,
                         TaxId = x.TaxId,
                         IdCard = x.IdCard,
                         RegisterLimit = x.RegisterLimit,
@@ -71,7 +72,6 @@ namespace Application.Features.QORT03.Query
                         Incoterms = x.Incoterms,
                         IncotermsRemark = x.IncotermsRemark,
                         LogtypeCode = x.LogtypeCode,
-                        StdPricelist = x.StdPricelist,
                         ReceiveTypeCode = x.ReceiveTypeCode,
                         EmpId = x.EmpId,
                         PaymentCode = x.PaymentCode,
@@ -88,7 +88,8 @@ namespace Application.Features.QORT03.Query
 
                 ar.Contacts = await _context.Set<QoArContact>()
                     .AsNoTracking()
-                    .Where(x => x.ArMasterId == ar.ArMasterId && x.ContactFlag == 1)
+                    .Where(x => x.ArCode == ar.ArCode && x.ContactFlag == 1)
+                    .OrderBy(x => x.ContactSeq)
                     .Select(x => new QoArContactDTO
                     {
                         ArContactId = x.ArContactId,
@@ -96,16 +97,14 @@ namespace Application.Features.QORT03.Query
                         Position = x.Position,
                         PhoneNo = x.PhoneNo,
                         Email = x.Email,
-                        Birthday = x.Birthday,
-                        Gender = x.Gender,
-                        ReligionCode = x.ReligionCode,
                         IsDefault = x.IsDefault,
                         ContactFlag = x.ContactFlag,
                     }).ToListAsync(cancellationToken);
 
                 ar.EmergencyContacts = await _context.Set<QoArContact>()
                     .AsNoTracking()
-                    .Where(x => x.ArMasterId == ar.ArMasterId && x.ContactFlag == 2)
+                    .Where(x => x.ArCode == ar.ArCode && x.ContactFlag == 2)
+                    .OrderBy(x => x.ContactSeq)
                     .Select(x => new QoArContactDTO
                     {
                         ArContactId = x.ArContactId,
@@ -113,16 +112,14 @@ namespace Application.Features.QORT03.Query
                         Position = x.Position,
                         PhoneNo = x.PhoneNo,
                         Email = x.Email,
-                        Birthday = x.Birthday,
-                        Gender = x.Gender,
-                        ReligionCode = x.ReligionCode,
                         IsDefault = x.IsDefault,
                         ContactFlag = x.ContactFlag,
                     }).ToListAsync(cancellationToken);
 
                 ar.Currencies = await _context.Set<QoArCurrency>()
                     .AsNoTracking()
-                    .Where(x => x.ArMasterId == ar.ArMasterId)
+                    .Where(x => x.ArCode == ar.ArCode)
+                    .OrderBy(x => x.Seq)
                     .Select(x => new QoArCurrencyDTO
                     {
                         ArCurrencyId = x.ArCurrencyId,
@@ -132,7 +129,8 @@ namespace Application.Features.QORT03.Query
 
                 ar.Deliveries = await _context.Set<QoArDelivery>()
                     .AsNoTracking()
-                    .Where(x => x.ArMasterId == ar.ArMasterId)
+                    .Where(x => x.ArCode == ar.ArCode)
+                    .OrderBy(x => x.DeliverySeq)
                     .Select(x => new QoArDeliveryDTO
                     {
                         ArDeliveryId = x.ArDeliveryId,
@@ -157,7 +155,8 @@ namespace Application.Features.QORT03.Query
 
                 ar.InvoiceAddresses = await _context.Set<QoArInvoiceAddr>()
                     .AsNoTracking()
-                    .Where(x => x.ArMasterId == ar.ArMasterId)
+                    .Where(x => x.ArCode == ar.ArCode)
+                    .OrderBy(x => x.AddrSeq)
                     .Select(x => new QoArInvoiceAddrDTO
                     {
                         ArInvoiceAddrId = x.ArInvoiceAddrId,

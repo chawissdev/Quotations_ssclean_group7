@@ -1,7 +1,7 @@
 <div class="grid">
     <div class="col-12">
         <div class="card">
-            <h5>บันทึก Standard Price และ Price List</h5>
+            <h5>{{ 'label.QORT05.ProgramName' | translate }}</h5>
 
             <div class="grid p-fluid mb-2">
                 <!-- แถว 1: คำค้นหา | ประเภทชุดราคา -->
@@ -48,23 +48,23 @@
             </div>
 
             <div class="flex gap-2 mb-3">
-                <button icon="pi pi-search" label="ค้นหา" (click)="search()"></button>
-                <button icon="pi pi-times" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
-                <button icon="pi pi-plus" severity="success" label="เพิ่มใหม่" (click)="openDetail()"></button>
+                <button icon="pi pi-search" [label]="'label.ALL.Search' | translate" (click)="search()"></button>
+                <button icon="pi pi-times" severity="secondary" [label]="'label.ALL.Clear' | translate" (click)="clearFilter()"></button>
+                <button icon="pi pi-plus" severity="success" [label]="'label.ALL.Add' | translate" (click)="openDetail()"></button>
             </div>
 
             <datatable [rows]="priceList">
                 <ng-template pTemplate="header">
                     <tr>
-                        <th>รหัสแฟ้มราคา</th>
-                        <th>ชื่อแฟ้มราคา</th>
-                        <th>ประเภท</th>
-                        <th>สกุลเงิน</th>
-                        <th>ภาษี</th>
-                        <th class="text-center">วันที่เริ่ม</th>
-                        <th class="text-center">วันที่สิ้นสุด</th>
-                        <th class="text-center">Rev</th>
-                        <th class="text-center">สถานะ</th>
+                        <th>{{ 'label.QORT05.PlCode' | translate }}</th>
+                        <th>{{ 'label.QORT05.PlName' | translate }}</th>
+                        <th>{{ 'label.QORT05.PlType' | translate }}</th>
+                        <th>{{ 'label.QORT05.CurrCode' | translate }}</th>
+                        <th>{{ 'label.QORT05.VatType' | translate }}</th>
+                        <th class="text-center">{{ 'label.QORT05.StartDate' | translate }}</th>
+                        <th class="text-center">{{ 'label.QORT05.EndDate' | translate }}</th>
+                        <th class="text-center">{{ 'label.QORT05.Revision' | translate }}</th>
+                        <th class="text-center">{{ 'label.ALL.Status' | translate }}</th>
                     </tr>
                 </ng-template>
                 <ng-template pTemplate="body" let-row>
@@ -79,7 +79,9 @@
                         <td class="text-center">{{ row.startDate | date:'dd/MM/yyyy' }}</td>
                         <td class="text-center">{{ row.endDate | date:'dd/MM/yyyy' }}</td>
                         <td class="text-center">{{ row.revNo }}</td>
-                        <td class="text-center">{{ row.statusName }}</td>
+                        <td class="text-center">
+                            <p-tag [value]="statusKey(row.status) | translate" [severity]="statusSeverity(row.status)"></p-tag>
+                        </td>
                     </tr>
                 </ng-template>
             </datatable>

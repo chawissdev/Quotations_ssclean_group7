@@ -10,7 +10,8 @@ import {
 } from '@app/models/qo/qo-price.model';
 
 export interface Qort05ListQuery {
-  keywords?: string;
+  keywords?: string;     // q567 alias — backend รับทั้ง keywords และ searchText
+  searchText?: string;
   plType?: string;
   status?: string;
   arCode?: string;

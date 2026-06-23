@@ -44,6 +44,11 @@ namespace Web.Controllers.QO
             => Ok(await Mediator.Send(command));
 
         [AllowAnonymous]
+        [HttpPost("reject")]
+        public async Task<ActionResult<string>> Reject([FromBody] Reject.Command command)
+            => Ok(await Mediator.Send(command));
+
+        [AllowAnonymous]
         [HttpPost("delete")]
         public async Task<ActionResult<bool>> Delete([FromBody] Delete.Command command)
             => Ok(await Mediator.Send(command));

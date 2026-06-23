@@ -6,10 +6,13 @@ import {
   QoPriceDetailHeaderDTO,
   QoPriceItemDTO,
   QoPriceArDTO,
-  QoPriceMasterData
+  QoPriceMasterData,
+  priceStatusLabelKey,
+  priceStatusSeverity,
+  PTagSeverity
 } from '@app/models/qo/qo-price.model';
 import { Qort05Service } from '../qort05.service';
-import { filter, switchMap } from 'rxjs';
+import { filter, Subject, switchMap, of } from 'rxjs';
 
 @Component({
   selector: 'x-qort05-detail',
@@ -22,19 +25,52 @@ export class Qort05DetailComponent implements OnInit {
   ratioSetups: any[] = [];
 
   // productValue = "F1"/"S1" (unique key ของ dropdown), itemId = เลขจริงสำหรับ query ratio
-  newItem: { productValue?: string; itemId?: number; ratioSetupId?: number; exfacPrice?: number } = {};
+  // เซ็ต productValue: null ตั้งแต่แรก (ไม่ใช่ undefined) — แก้ปัญหา PrimeNG p-dropdown placeholder ไม่ขึ้นตอนเข้าหน้าครั้งแรก
+  // ref: https://github.com/primefaces/primeng/issues (placeholder ไม่ render จนกว่าจะมี value ผูกกับ ngModel)
+  newItem: { productValue?: string | null; itemId?: number; ratioSetupId?: number; exfacPrice?: number } = { productValue: null };
   newArCode: string = '';
 
+  // ใช้ Subject + switchMap แทน subscribe ตรงๆ เพื่อ cancel request หน่วยนับของสินค้าตัวก่อนหน้า
+  // ถ้าไม่ทำแบบนี้ เลือกสินค้าถี่ๆ จะมี request ค้างยิงซ้ำสะสมเรื่อยๆ (เห็นใน Network tab) และ response ที่มาทีหลังอาจทับค่าผิดตัว (race condition)
+  private productChange$ = new Subject<{ itemId?: number; productType?: string }>();
+
   get isNew(): boolean { return !this.detail.plId; }
+  get isExisting(): boolean { return !!this.detail.plId; }
+  // แก้ไข field ได้เมื่อ: เอกสารใหม่ หรือ สถานะ N(บันทึก)/R(ส่งกลับ) — ตาม requirement QORT05 (Process)
   get isEditable(): boolean {
     return !this.detail.status || this.detail.status === 'N' || this.detail.status === 'R';
   }
-  get isSpecific(): boolean { return this.detail.plType === 'N'; }
+  // ปุ่ม action (pattern เดียวกับ QORT03/04): ยืนยัน/ยกเลิก ทำได้เฉพาะเอกสารที่บันทึกแล้วและยังแก้ไขได้
+  get canSubmit(): boolean { return this.isExisting && this.isEditable; }
+  get canCancel(): boolean { return this.isExisting && this.isEditable; }
+  get isSpecific(): boolean { return this.detail.plType === 'S'; }
   get visibleItems(): QoPriceItemDTO[] {
     return this.detail.items.filter(i => i.rowState !== 3);
   }
   get visibleCustomers(): QoPriceArDTO[] {
     return this.detail.customers.filter(c => c.rowState !== 3);
+  }
+  // ลูกค้าที่ยังเลือกได้ใน dropdown = ตัด ar_code ที่ถูกเพิ่มไว้แล้ว (rowState !== 3) ออก
+  // ลูกค้าที่กดลบ (rowState === 3) จะกลับมาเลือกได้อีก
+  get availableCustomers(): { value: string; text: string }[] {
+    const usedArCodes = new Set(
+      this.detail.customers.filter(c => c.rowState !== 3).map(c => c.arCode)
+    );
+    return (this.master?.ddlCustomer ?? []).filter(c => !usedArCodes.has(c.value));
+  }
+
+  // p-tag สถานะ — translate key จาก su.program_label (หน้า detail ใช้ร่วม QORT05/06/07 → ใช้ key QORT05)
+  get statusKey(): string { return priceStatusLabelKey(this.detail.status, 'QORT05'); }
+  get statusSeverity(): PTagSeverity { return priceStatusSeverity(this.detail.status); }
+  // p-tag สถานะรายบรรทัด (line_status ของ qo_price_detail) — ใช้ชุดสถานะเดียวกับ master
+  statusKeyFor = (status?: string): string => priceStatusLabelKey(status, 'QORT05');
+  statusSeverityFor = (status?: string): PTagSeverity => priceStatusSeverity(status);
+
+  // p-calendar ต้องการ Date object — แปลงจาก ISO string ที่ backend ส่งมา
+  // ต้องเรียกทุกครั้งที่ this.detail ถูกแทนที่ด้วยข้อมูลใหม่จาก backend (ทั้งตอนโหลดและตอน save แล้ว reload)
+  private coerceDates(): void {
+    if (this.detail.startDate) this.detail.startDate = new Date(this.detail.startDate) as any;
+    if (this.detail.endDate) this.detail.endDate = new Date(this.detail.endDate) as any;
   }
 
   constructor(
@@ -48,12 +84,27 @@ export class Qort05DetailComponent implements OnInit {
   ngOnInit(): void {
     this.activatedRoute.data.subscribe(({ priceDetail, master }) => {
       this.detail = priceDetail ?? { plId: '', items: [], customers: [] };
-      // แปลง string จาก JSON เป็น Date object ให้ p-calendar แสดงค่าได้
-      if (this.detail.startDate) this.detail.startDate = new Date(this.detail.startDate) as any;
-      if (this.detail.endDate) this.detail.endDate = new Date(this.detail.endDate) as any;
+      this.coerceDates();
       this.master = master;
     });
     this.sv.products().subscribe(p => this.products = p);
+
+    // switchMap ยกเลิก request หน่วยนับของสินค้าตัวก่อนหน้าอัตโนมัติ ทุกครั้งที่มีการเลือกสินค้าใหม่เข้ามาใน Subject นี้
+    this.productChange$.pipe(
+      switchMap(({ itemId, productType }) =>
+        itemId && productType ? this.sv.ratioSetup(itemId, productType) : of([])
+      )
+    ).subscribe(r => this.ratioSetups = r);
+  }
+
+  // products มาเป็น groups (สินค้า/บริการ) สำหรับ p-dropdown [group]="true" — ต้อง flatten หาตัวจริงจาก items ของแต่ละกลุ่ม
+  private findProduct(value?: string): any {
+    if (!value) return undefined;
+    for (const group of this.products) {
+      const found = group.items?.find((p: any) => p.value === value);
+      if (found) return found;
+    }
+    return undefined;
   }
 
   // โหลดอัตราบรรจุ (in_ratio_setup) ตามสินค้าที่เลือก
@@ -61,15 +112,15 @@ export class Qort05DetailComponent implements OnInit {
     this.newItem.ratioSetupId = undefined;
     this.ratioSetups = [];
     // value ("F1"/"S1") unique; alias ใน SQL ครอบ "" บังคับ camelCase ตาม convention
-    const product = this.products.find(p => p.value === this.newItem.productValue);
+    const product = this.findProduct(this.newItem.productValue);
     this.newItem.itemId = product?.itemId;
-    // โหลดอัตราบรรจุตาม itemId + productType (F/S) — แยกสินค้า/บริการที่ id ชนกัน
-    if (this.newItem.itemId && product?.productType) {
-      this.sv.ratioSetup(this.newItem.itemId, product.productType).subscribe(r => this.ratioSetups = r);
-    }
+    // ส่งเข้า Subject ให้ switchMap จัดการ ยกเลิก request เก่าอัตโนมัติถ้ายังไม่ resolve
+    this.productChange$.next({ itemId: this.newItem.itemId, productType: product?.productType });
   }
 
   save(forceOverlap = false): void {
+    if (!this.validateBeforeSave()) return;
+
     this.sv.save({
       plId: this.detail.plId,
       plType: this.detail.plType,
@@ -87,10 +138,14 @@ export class Qort05DetailComponent implements OnInit {
     }).subscribe({
       next: (plId) => {
         this.ms.success('บันทึกเรียบร้อย');
-        this.sv.detail(plId).subscribe(d => this.detail = d);
+        // reload detail จาก backend แล้วแปลงวันที่ให้ p-calendar แสดงได้ (ไม่งั้น startDate/endDate ที่กรอกจะหาย)
+        this.sv.detail(plId).subscribe(d => {
+          this.detail = d;
+          this.coerceDates();
+        });
       },
       error: (err) => {
-        const msg: string = err?.error?.message ?? err?.message ?? 'เกิดข้อผิดพลาด';
+        const msg: string = err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด';
         if (msg.startsWith('CONFIRM:')) {
           this.md.confirm(msg.replace('CONFIRM:', '').trim()).pipe(
             filter(c => c)
@@ -102,13 +157,45 @@ export class Qort05DetailComponent implements OnInit {
     });
   }
 
+  private validateBeforeSave(): boolean {
+    if (!this.detail.plType) {
+      this.ms.warning('กรุณาเลือกประเภทแฟ้มราคา');
+      return false;
+    }
+    if (!this.detail.plNameTha?.trim()) {
+      this.ms.warning('กรุณาระบุชื่อแฟ้มราคา (ไทย)');
+      return false;
+    }
+    if (!this.detail.currCode) {
+      this.ms.warning('กรุณาเลือกสกุลเงิน');
+      return false;
+    }
+    if (!this.detail.vatType) {
+      this.ms.warning('กรุณาเลือกประเภทภาษีมูลค่าเพิ่ม');
+      return false;
+    }
+    if (!this.detail.startDate) {
+      this.ms.warning('กรุณาระบุวันที่เริ่มใช้งาน');
+      return false;
+    }
+    if (!this.detail.endDate) {
+      this.ms.warning('กรุณาระบุวันที่สิ้นสุด');
+      return false;
+    }
+    if (new Date(this.detail.endDate).getTime() < new Date(this.detail.startDate).getTime()) {
+      this.ms.warning('วันที่สิ้นสุดต้องมากกว่าหรือเท่ากับวันที่เริ่มใช้งาน');
+      return false;
+    }
+    return true;
+  }
+
   confirm(): void {
     this.md.confirm('ต้องการยืนยันส่งอนุมัติหรือไม่?').pipe(
       filter(c => c),
       switchMap(() => this.sv.confirm(this.detail.plId))
     ).subscribe({
       next: () => { this.ms.success('ยืนยันเรียบร้อย'); this.reload(); },
-      error: (err) => this.ms.error(err?.error?.message ?? 'เกิดข้อผิดพลาด')
+      error: (err) => this.ms.error(err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด')
     });
   }
 
@@ -120,17 +207,23 @@ export class Qort05DetailComponent implements OnInit {
       if (!note.trim()) { this.ms.warning('กรุณาระบุเหตุผล'); return; }
       this.sv.cancel(this.detail.plId, note).subscribe({
         next: () => { this.ms.success('ยกเลิกเรียบร้อย'); this.reload(); },
-        error: (err) => this.ms.error(err?.error?.message ?? 'เกิดข้อผิดพลาด')
+        error: (err) => this.ms.error(err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด')
       });
     });
   }
 
   addItem(): void {
-    if (!this.newItem.productValue || !this.newItem.ratioSetupId) {
-      this.ms.warning('กรุณาเลือกสินค้าและหน่วยนับ');
+    if (!this.newItem.productValue) {
+      this.ms.warning('กรุณาเลือกสินค้า');
       return;
     }
-    const product = this.products.find(p => p.value === this.newItem.productValue);
+    const product = this.findProduct(this.newItem.productValue);
+    const isService = product?.productType === 'S';
+    // บริการ (iv_service_item) ไม่มี ratio_setup/หน่วยนับ — บังคับเลือกหน่วยนับเฉพาะสินค้า (in_goods)
+    if (!isService && !this.newItem.ratioSetupId) {
+      this.ms.warning('กรุณาเลือกหน่วยนับ');
+      return;
+    }
     const ratio = this.ratioSetups.find(r => r.value === this.newItem.ratioSetupId);
     this.detail.items.push({
       plDetailId: '',
@@ -138,15 +231,15 @@ export class Qort05DetailComponent implements OnInit {
       itemCode: product?.itemCode,
       itemName: product?.text,
       productType: product?.productType,
-      ratioSetupId: this.newItem.ratioSetupId!,
+      ratioSetupId: this.newItem.ratioSetupId ?? null,
       ratioSetupName: ratio?.text,
-      unitId: ratio?.unitId,          // หน่วยนับ ดึงจาก ratio ที่เลือก
+      unitId: ratio?.unitId ?? null,  // หน่วยนับ ดึงจาก ratio ที่เลือก, null สำหรับบริการ
       exfacPrice: this.newItem.exfacPrice,
       lineStatus: 'N',
       revisionFlag: 'N',
       rowState: 1
     });
-    this.newItem = {};
+    this.newItem = { productValue: null };
   }
 
   removeItem(item: QoPriceItemDTO): void {
@@ -159,12 +252,19 @@ export class Qort05DetailComponent implements OnInit {
 
   addCustomer(): void {
     if (!this.newArCode.trim()) { this.ms.warning('กรุณาเลือกลูกค้า'); return; }
+
+    // กันเพิ่มลูกค้าคนเดิมซ้ำ — เทียบเฉพาะแถวที่ยังไม่ถูกลบ (rowState !== 3)
+    const dup = this.detail.customers.some(c => c.rowState !== 3 && c.arCode === this.newArCode);
+    if (dup) { this.ms.warning('ลูกค้ารายนี้ถูกเพิ่มไว้แล้ว'); return; }
+
     const found = this.master?.ddlCustomer?.find(c => c.value === this.newArCode);
     this.detail.customers.push({
       plArId: '',
       arCode: this.newArCode,
       arName: found?.text,
       revisionFlag: 'N',
+      // เงื่อนไขรายแถวตามโหมดที่เลือกอยู่ขณะเพิ่ม (เฉพาะ/ยกเว้น) — เผื่อรองรับกรณีสลับโหมดในอนาคต
+      custCond: this.detail.customerCond,
       rowState: 1
     });
     this.newArCode = '';
@@ -184,7 +284,10 @@ export class Qort05DetailComponent implements OnInit {
 
   private reload(): void {
     if (this.detail.plId) {
-      this.sv.detail(this.detail.plId).subscribe(d => this.detail = d);
+      this.sv.detail(this.detail.plId).subscribe(d => {
+        this.detail = d;
+        this.coerceDates();
+      });
     }
   }
 }

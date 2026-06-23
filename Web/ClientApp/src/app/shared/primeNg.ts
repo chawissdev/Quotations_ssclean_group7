@@ -65,6 +65,7 @@ import { StepsModule } from 'primeng/steps';
 import { TabMenuModule } from 'primeng/tabmenu';
 import { TieredMenuModule } from 'primeng/tieredmenu';
 import { ChartModule } from 'primeng/chart';
+import { MessageModule } from 'primeng/message';
 import { MessagesModule } from 'primeng/messages';
 import { ToastModule } from 'primeng/toast';
 import { CarouselModule } from 'primeng/carousel';
@@ -158,6 +159,7 @@ export const PrimeNgs = [
     TabMenuModule,
     TieredMenuModule,
     ChartModule,
+    MessageModule,
     MessagesModule,
     ToastModule,
     CarouselModule,

@@ -12,6 +12,6 @@ namespace Domain.Entities.DB
         public string OuCode { get; set; }
         public string? CurNameTha { get; set; }
         public string? CurNameEng { get; set; }
-        public string Active { get; set; }
+        public bool Active { get; set; }
     }
 }

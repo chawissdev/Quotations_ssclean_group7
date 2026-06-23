@@ -11,7 +11,7 @@ namespace Application.Features.DB.DBRT01;
 
 public class Delete
 {
-    public class Command : ICommand
+    public class Command : ICommand<Unit>
     {
         public string LanguageCode { get; set; }
     }

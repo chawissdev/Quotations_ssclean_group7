@@ -57,9 +57,9 @@ namespace Application.Features.QORT05.DTO
         public string? ItemCode { get; set; }
         public string? ItemName { get; set; }
         public string? ProductType { get; set; }
-        public long RatioSetupId { get; set; }
+        public long? RatioSetupId { get; set; }
         public string? RatioSetupName { get; set; }
-        public long UnitId { get; set; }
+        public long? UnitId { get; set; }
         public decimal? ExfacPrice { get; set; }
         public string? LineStatus { get; set; }
         public string? RevisionFlag { get; set; }
@@ -74,6 +74,7 @@ namespace Application.Features.QORT05.DTO
         public string? ArCode { get; set; }
         public string? ArName { get; set; }
         public string? RevisionFlag { get; set; }
+        public string? CustCond { get; set; }   // เงื่อนไขรายแถว: 1=เฉพาะลูกค้านี้, 2=ยกเว้นลูกค้านี้
         public PriceRowState RowState { get; set; }
     }
 

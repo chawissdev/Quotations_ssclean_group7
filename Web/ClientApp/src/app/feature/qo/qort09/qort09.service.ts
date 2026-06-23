@@ -1,0 +1,54 @@
+// feature/qo/qort09/qort09.service.ts
+
+import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import {
+  QoProMasterListDTO,
+  QoProMasterDetailDTO,
+  QoProMasterData,
+} from '@app/models/qo/qo-promotion.model';
+
+export interface ListQuery {
+  proNo?: string;
+  proDescTh?: string;
+  proTypeId?: string;
+  arCode?: string; 
+  currCode?: string;
+  status?: string;
+  startDateFrom?: string;
+  startDateTo?: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class Qort09Service {
+  constructor(private http: HttpClient) {}
+
+  list = (query: ListQuery = {}): Observable<QoProMasterListDTO[]> =>
+    this.http.post<QoProMasterListDTO[]>('qort09/list', query);
+
+  detail = (proId: string): Observable<QoProMasterDetailDTO> =>
+    this.http.get<QoProMasterDetailDTO>('qort09/detail', { params: { proId } });
+
+  master = (): Observable<QoProMasterData> =>
+    this.http.get<QoProMasterData>('qort09/master');
+
+  // รายการสินค้า/บริการ (group สินค้า/บริการ) — ใช้แหล่งเดียวกับ QORT05 (in_goods + iv_service_item)
+  products = (): Observable<any[]> =>
+    this.http.get<any[]>('qort05/products');
+
+  // controller คืน Guid (plain) — pattern เดียวกับ QORT05
+  save = (data: Partial<QoProMasterDetailDTO>): Observable<string> =>
+    this.http.post<string>('qort09/save', data);
+
+  // controller คืน bool (plain)
+  submit = (proId: string): Observable<boolean> =>
+    this.http.post<boolean>('qort09/submit', { proId });
+
+  // ไม่มี endpoint qort09/new-revision — แตก revision ที่ qort11/revise คืน Guid ใหม่ (plain)
+  newRevision = (proId: string): Observable<string> =>
+    this.http.post<string>('qort11/revise', { proId });
+
+  cancel = (proId: string): Observable<string> =>
+    this.http.post('qort09/cancel', { proId }, { responseType: 'text' });
+}

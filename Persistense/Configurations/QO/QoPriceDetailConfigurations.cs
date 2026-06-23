@@ -14,15 +14,16 @@ namespace Persistense.Configurations.QO
 
             builder.Property(a => a.PlDetailId).HasColumnName("pl_detail_id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAdd();
 
-            // audit ย่อ (ตาม requirement)
-            builder.Property(a => a.CreatedBy).HasColumnName("cr_by");
-            builder.Property(a => a.CreatedDate).HasColumnName("cr_date");
-            builder.Property(a => a.CreatedProgram).HasColumnName("prog_id");
-            builder.Property(a => a.UpdatedBy).HasColumnName("upd_by");
-            builder.Property(a => a.UpdatedDate).HasColumnName("upd_date");
-            builder.Property(a => a.UpdatedProgram).HasColumnName("upd_prog_id");
+            builder.Property(a => a.CreatedBy).HasColumnName("created_by");
+            builder.Property(a => a.CreatedDate).HasColumnName("created_date");
+            builder.Property(a => a.CreatedProgram).HasColumnName("created_program");
+            builder.Property(a => a.UpdatedBy).HasColumnName("updated_by");
+            builder.Property(a => a.UpdatedDate).HasColumnName("updated_date");
+            builder.Property(a => a.UpdatedProgram).HasColumnName("updated_program");
             builder.Property(a => a.PlId).HasColumnName("pl_id");
-            builder.HasAlternateKey(a => new { a.OuCode, a.PlId, a.ItemId, a.UnitId });
+            // หมายเหตุ: เดิมมี HasAlternateKey รวม UnitId แต่ลบออกเพราะ EF ไม่อนุญาต nullable column ใน alternate key
+            // (UnitId เปลี่ยนเป็น nullable เพื่อรองรับบริการที่ไม่มีหน่วยนับ) ไม่มี FK อ้างอิง key นี้อยู่แล้วจึงปลอดภัย
+            builder.HasIndex(a => new { a.OuCode, a.PlId, a.ItemId });
         }
     }
 }

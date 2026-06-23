@@ -20,6 +20,7 @@ namespace Domain.Entities.QO
         public string? ReceiveTypeCode { get; set; }
         public DateTime? Effective { get; set; }
         public string? RefDoctype { get; set; }
+        public string? PersonalType { get; set; }
         public string? TaxId { get; set; }
         public string? IdCard { get; set; }
         public decimal? RegisterLimit { get; set; }
@@ -44,15 +45,14 @@ namespace Domain.Entities.QO
         public string? ZoneCode { get; set; }
         public string? ZoneGroupCode { get; set; }
         public string? SalesGroup { get; set; }
-        public decimal? SoMaintypeId { get; set; }
-        public decimal? SoSubtypeId { get; set; }
+        public string? SoMaintypeId { get; set; }
+        public string? SoSubtypeId { get; set; }
         public string? HeadSalesId { get; set; }
         public string? SalesId { get; set; }
         public string? SalesType { get; set; }
         public string? Incoterms { get; set; }
         public string? IncotermsRemark { get; set; }
         public string? LogtypeCode { get; set; }
-        public string? StdPricelist { get; set; }
         public string? PaymentCode { get; set; }
         public string? CreditCode { get; set; }
         public decimal? CreditLimit { get; set; }

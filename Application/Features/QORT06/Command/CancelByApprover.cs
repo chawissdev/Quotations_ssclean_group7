@@ -41,7 +41,24 @@ namespace Application.Features.QORT06.Command
 
                     master.Status = "C";
                     master.Note = request.Note;
-                    master.IsMaxRev = false;
+
+                    // is_max_rev: ต้องมีแถวเดียวต่อ pl_code ที่เป็น true เสมอ
+                    // - ถ้ายกเลิก revision > 0 ที่เป็นตัวล่าสุด ให้คืน is_max_rev=true ให้ revision ก่อนหน้าที่อนุมัติไว้ แล้วตั้งตัวนี้เป็น false
+                    // - ถ้าเป็น revision 0 (แฟ้มราคาใหม่ทั้งแฟ้ม) ไม่มี revision ก่อนหน้า ปล่อย is_max_rev คงเดิม (true)
+                    if (master.RevNo > 0 && master.IsMaxRev)
+                    {
+                        var prevMaster = await _context.Set<QoPriceMaster>()
+                            .Where(x => x.OuCode == master.OuCode
+                                     && x.PlCode == master.PlCode
+                                     && x.RevNo == master.RevNo - 1
+                                     && x.Status == "A")
+                            .FirstOrDefaultAsync(cancellationToken);
+
+                        if (prevMaster != null)
+                            prevMaster.IsMaxRev = true;
+
+                        master.IsMaxRev = false;
+                    }
 
                     var items = await _context.Set<QoPriceDetail>()
                         .Where(x => x.PlId == master.PlId)
