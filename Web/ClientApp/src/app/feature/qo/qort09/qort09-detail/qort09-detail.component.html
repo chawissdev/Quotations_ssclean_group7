@@ -10,6 +10,8 @@
             <p-tag
               [value]="statusLabel(data.status)"
               [severity]="statusSeverity(data.status)"
+              styleClass="text-xs whitespace-nowrap"
+              [ngStyle]="{'padding': '0.25rem 0.5rem'}"
             ></p-tag>
           }
         </div>

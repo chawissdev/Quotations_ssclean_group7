@@ -6,62 +6,62 @@
             <div class="grid mb-2">
                 <!-- แถว 1: สถานะ | ประเภทชุดราคา -->
                 <div class="col-12 lg:col-6">
-                    <label class="font-semibold block mb-1">สถานะ</label>
+                    <label class="font-semibold block mb-1">{{ 'label.ALL.Status' | translate }}</label>
                     <radio [(ngModel)]="filterQuery.status" [items]="statusOptions"></radio>
                 </div>
                 <div class="col-12 lg:col-6">
-                    <label class="font-semibold block mb-1">ประเภทชุดราคา</label>
+                    <label class="font-semibold block mb-1">{{ 'label.QORT07.PlType' | translate }}</label>
                     <radio [(ngModel)]="filterQuery.plType" [items]="plTypeOptions"></radio>
                 </div>
                 <!-- แถว 2: วันที่มีผลใช้งาน | วันที่สิ้นสุด | สกุลเงิน -->
                 <div class="col-12 lg:col-4 p-fluid">
-                    <p-calendar [(ngModel)]="filterQuery.startDateFrom" placeholder="วันที่มีผลใช้งาน"
+                    <p-calendar [(ngModel)]="filterQuery.startDateFrom" [placeholder]="'label.QORT05.StartDate' | translate"
                         dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true" [showClear]="true"></p-calendar>
                 </div>
                 <div class="col-12 lg:col-4 p-fluid">
-                    <p-calendar [(ngModel)]="filterQuery.endDate" placeholder="วันที่สิ้นสุด"
+                    <p-calendar [(ngModel)]="filterQuery.endDate" [placeholder]="'label.QORT05.EndDate' | translate"
                         dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true" [showClear]="true"></p-calendar>
                 </div>
                 <div class="col-12 lg:col-4 p-fluid">
                     <p-dropdown [(ngModel)]="filterQuery.currCode" [options]="currOptions" optionLabel="text" optionValue="value"
-                        placeholder="สกุลเงิน" [showClear]="true" [filter]="true" filterBy="text"
+                        [placeholder]="'label.QORT07.CurrCode' | translate" [showClear]="true" [filter]="true" filterBy="text"
                         styleClass="w-full">
                     </p-dropdown>
                 </div>
                 <!-- แถว 3: ตั้งแต่สินค้า | ถึงสินค้า -->
                 <div class="col-12 lg:col-6 p-fluid">
                     <p-dropdown [(ngModel)]="filterQuery.itemCodeFrom" [options]="itemOptions" optionLabel="text" optionValue="value"
-                        placeholder="ตั้งแต่สินค้า" [showClear]="true" [filter]="true" filterBy="text"
+                        [placeholder]="'label.QORT07.ItemCodeFrom' | translate" [showClear]="true" [filter]="true" filterBy="text"
                         styleClass="w-full">
                     </p-dropdown>
                 </div>
                 <div class="col-12 lg:col-6 p-fluid">
                     <p-dropdown [(ngModel)]="filterQuery.itemCodeTo" [options]="itemOptions" optionLabel="text" optionValue="value"
-                        placeholder="ถึงสินค้า" [showClear]="true" [filter]="true" filterBy="text"
+                        [placeholder]="'label.QORT07.ItemCodeTo' | translate" [showClear]="true" [filter]="true" filterBy="text"
                         styleClass="w-full">
                     </p-dropdown>
                 </div>
                 <!-- แถว 4: แฟ้มราคา | Revision | เฉพาะ Revision ล่าสุด -->
                 <div class="col-12 lg:col-4 p-fluid">
                     <p-dropdown [(ngModel)]="filterQuery.plCode" [options]="plOptions" optionLabel="text" optionValue="value"
-                        placeholder="แฟ้มราคา" [showClear]="true" [filter]="true" filterBy="text"
+                        [placeholder]="'label.QORT07.PlCode' | translate" [showClear]="true" [filter]="true" filterBy="text"
                         styleClass="w-full">
                     </p-dropdown>
                 </div>
                 <div class="col-12 lg:col-4 p-fluid">
-                    <p-inputNumber [(ngModel)]="filterQuery.revNo" placeholder="Revision"
+                    <p-inputNumber [(ngModel)]="filterQuery.revNo" [placeholder]="'label.QORT05.Revision' | translate"
                         [showButtons]="false" styleClass="w-full" [min]="0"></p-inputNumber>
                 </div>
                 <div class="col-12 lg:col-4 flex align-items-center">
                     <p-checkbox [binary]="true" [(ngModel)]="filterQuery.onlyMaxRev" inputId="onlyMaxRev07"></p-checkbox>
-                    <label for="onlyMaxRev07" class="ml-2">เฉพาะ Revision ล่าสุด</label>
+                    <label for="onlyMaxRev07" class="ml-2">{{ 'label.QORT05.LatestRevOnly' | translate }}</label>
                 </div>
             </div>
 
             <div class="flex gap-2 mb-3">
                 <button icon="pi pi-search" [label]="'label.ALL.Search' | translate" (click)="search()"></button>
                 <button icon="pi pi-times" severity="secondary" [label]="'label.ALL.Clear' | translate" (click)="clearFilter()"></button>
-                <button icon="pi pi-plus" severity="success" label="สร้าง Revision ใหม่" (click)="openNew()"></button>
+                <button icon="pi pi-plus" severity="success" [label]="'label.QORT07.CreateNewRevision' | translate" (click)="openNew()"></button>
             </div>
 
             <datatable [rows]="priceList">
@@ -90,7 +90,8 @@
                         <td class="text-center">{{ row.endDate | date:'dd/MM/yyyy' }}</td>
                         <td class="text-center">{{ row.revNo }}</td>
                         <td class="text-center">
-                            <p-tag [value]="statusKey(row.status) | translate" [severity]="statusSeverity(row.status)"></p-tag>
+                            <p-tag [value]="statusKey(row.status) | translate" [severity]="statusSeverity(row.status)"
+                                styleClass="text-xs whitespace-nowrap" [ngStyle]="{'padding': '0.25rem 0.5rem'}"></p-tag>
                         </td>
                         <td class="text-center w-1">
                             @if(row.canNewRevision) {

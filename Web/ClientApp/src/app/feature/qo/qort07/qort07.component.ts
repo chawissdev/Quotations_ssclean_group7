@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ModalService } from '@app/shared/components/modal/modal.service';
 import { NotifyService } from '@app/core/services/notify.service';
+import { TranslateService } from '@ngx-translate/core';
 import { QoPriceListDTO, priceStatusLabelKey, priceStatusSeverity, PTagSeverity } from '@app/models/qo/qo-price.model';
 import { Qort07Service, Qort07ListQuery } from './qort07.service';
 import { filter, switchMap } from 'rxjs';
@@ -18,17 +19,18 @@ export class Qort07Component implements OnInit {
   statusKey = (status?: string): string => priceStatusLabelKey(status, 'QORT07');
   statusSeverity = (status?: string): PTagSeverity => priceStatusSeverity(status);
 
+  // label เป็น translate key — QORT07 ไม่มี Status label ของตัวเองใน DB จึงใช้ key ของ QORT05 ร่วม (เหมือน priceStatusLabelKey)
   statusOptions = [
-    { value: 'N', label: 'บันทึก' },
-    { value: 'W', label: 'รออนุมัติ' },
-    { value: 'R', label: 'ส่งกลับ' },
-    { value: '', label: 'ทั้งหมด' },
+    { value: 'N', label: this.translate.instant('label.QORT05.StatusN') },
+    { value: 'W', label: this.translate.instant('label.QORT05.StatusW') },
+    { value: 'R', label: this.translate.instant('label.QORT05.StatusR') },
+    { value: '', label: this.translate.instant('label.QORT07.StatusAll') },
   ];
 
   plTypeOptions = [
-    { value: 'S', label: 'Standard Price' },
-    { value: 'N', label: 'Specific Price' },
-    { value: '', label: 'ทั้งหมด' },
+    { value: 'S', label: this.translate.instant('label.QORT07.PlTypeStandard') },
+    { value: 'N', label: this.translate.instant('label.QORT07.PlTypeSpecific') },
+    { value: '', label: this.translate.instant('label.QORT07.PlTypeAll') },
   ];
 
   currOptions: { value: string; text: string }[] = [];
@@ -39,7 +41,8 @@ export class Qort07Component implements OnInit {
     private sv: Qort07Service,
     private router: Router,
     private ms: NotifyService,
-    private md: ModalService
+    private md: ModalService,
+    private translate: TranslateService
   ) {}
 
   ngOnInit(): void {
@@ -69,16 +72,16 @@ export class Qort07Component implements OnInit {
   }
 
   createRevision(row: QoPriceListDTO): void {
-    this.md.confirm(`ต้องการสร้าง Revision ใหม่จากแฟ้มราคา ${row.plCode} หรือไม่?`).pipe(
+    this.md.confirm(this.translate.instant('label.QORT07.ConfirmCreateRevision', { 0: row.plCode })).pipe(
       filter(c => c),
       switchMap(() => this.sv.createRevision(row.plId))
     ).subscribe({
       next: (newPlId) => {
-        this.ms.success('สร้าง Revision ใหม่เรียบร้อย');
+        this.ms.success('label.QORT07.CreateRevisionSuccess');
         this.search();
         this.router.navigate(['qo/qort05/detail'], { state: { plId: newPlId } });
       },
-      error: (err) => this.ms.error(err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด')
+      error: (err) => this.ms.error(err?.code ?? err?.message ?? 'label.ALL.GenericError')
     });
   }
 }

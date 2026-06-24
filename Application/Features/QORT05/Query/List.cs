@@ -19,6 +19,7 @@ namespace Application.Features.QORT05.Query
             public string? Keywords { get; set; }  // alias — q567 frontend ใช้ keywords
             public string? ArCode { get; set; }
             public string? PlType { get; set; }
+            public string? VatType { get; set; }
             public string? Status { get; set; }
             public DateTimeOffset? StartDate { get; set; }
             public string? CurrCode { get; set; }
@@ -71,6 +72,9 @@ namespace Application.Features.QORT05.Query
 
                 if (!string.IsNullOrWhiteSpace(request.PlType))
                     query = query.Where(x => x.PlType == request.PlType);
+
+                if (!string.IsNullOrWhiteSpace(request.VatType))
+                    query = query.Where(x => x.VatType == request.VatType);
 
                 if (!string.IsNullOrWhiteSpace(request.Status))
                     query = query.Where(x => x.Status == request.Status);

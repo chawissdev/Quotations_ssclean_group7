@@ -2,7 +2,13 @@
 <div class="grid">
   <div class="col-12">
     <div class="card">
-      <h5>QORT11 บันทึกขอเปลี่ยนแปลงโปรโมชัน</h5>
+      <div class="flex align-items-center gap-3 mb-2">
+        <h5 class="m-0">QORT11 บันทึกขอเปลี่ยนแปลงโปรโมชัน</h5>
+        @if (isLoaded) {
+          <p-tag [value]="statusLabel(data.status)" [severity]="statusSeverity(data.status)"
+            styleClass="text-xs whitespace-nowrap" [ngStyle]="{'padding': '0.25rem 0.5rem'}"></p-tag>
+        }
+      </div>
 
       <!-- ===== ข้อมูลโปรโมชัน ===== -->
       <div class="card mb-3">

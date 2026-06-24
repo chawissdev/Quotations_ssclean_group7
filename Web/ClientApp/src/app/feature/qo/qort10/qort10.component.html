@@ -88,7 +88,8 @@
               </p-checkbox>
             </td>
             <td class="text-center">
-              <p-tag [value]="statusLabel(row.status)" [severity]="statusSeverity(row.status)"></p-tag>
+              <p-tag [value]="statusLabel(row.status)" [severity]="statusSeverity(row.status)"
+                styleClass="text-xs whitespace-nowrap" [ngStyle]="{'padding': '0.25rem 0.5rem'}"></p-tag>
             </td>
             <td>
               <a href="javascript:void(0)" (click)="openDetail(row)">{{ row.proNo }}</a>

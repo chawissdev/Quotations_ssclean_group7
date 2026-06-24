@@ -31,6 +31,30 @@ export class Qodt01Component implements OnInit {
   soSubtypeOptions: { label: string; value: any }[] = [];
   paymentOptions: { label: string; value: any }[] = [];
 
+  // p-tag สถานะ — pattern เดียวกับหน้า detail (qo-detail.component.ts)
+  statusKey = (status?: string): string => {
+    switch (status) {
+      case 'N': return 'label.QODT01.StatusN';
+      case 'W': return 'label.QODT01.StatusW';
+      case 'A': return 'label.QODT01.StatusA';
+      case 'C': return 'label.QODT01.StatusC';
+      case 'R': return 'label.QODT01.StatusR';
+      case 'O': return 'label.QODT01.StatusO';
+      default:  return '';
+    }
+  };
+
+  statusSeverity = (status?: string): 'success' | 'warning' | 'info' | 'danger' => {
+    switch (status) {
+      case 'A': return 'success';
+      case 'W': return 'warning';
+      case 'R': return 'danger';
+      case 'C': return 'danger';
+      case 'O': return 'info';
+      default:  return 'info';
+    }
+  };
+
   constructor(
     private sv: Qodt01Service,
     private router: Router

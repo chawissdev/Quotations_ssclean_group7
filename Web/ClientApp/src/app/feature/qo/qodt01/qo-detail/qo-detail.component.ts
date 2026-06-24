@@ -110,11 +110,20 @@ export class QoDetailComponent implements OnInit {
     this.loadDropdownData();
   }
 
+  // p-calendar ต้องการ Date object — แปลงจาก ISO string ที่ backend ส่งมา
+  // (pattern เดียวกับ qort05-detail.component.ts) ไม่งั้น qoDate/endDate จะแสดงเป็นช่องว่างเปล่า
+  private coerceDates(): void {
+    if (!this.detail) return;
+    if (this.detail.qoDate) this.detail.qoDate = new Date(this.detail.qoDate) as any;
+    if (this.detail.endDate) this.detail.endDate = new Date(this.detail.endDate) as any;
+  }
+
   loadData(): void {
     this.loading = true;
     this.sv.qoMasterDetail(this.arMasterId).subscribe({
       next: (data) => {
         this.detail = data;
+        this.coerceDates();
         this.loading = false;
         this.triggerPreview();
       },

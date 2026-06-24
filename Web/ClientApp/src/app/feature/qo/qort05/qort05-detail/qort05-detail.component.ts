@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ModalService } from '@app/shared/components/modal/modal.service';
 import { NotifyService } from '@app/core/services/notify.service';
+import { TranslateService } from '@ngx-translate/core';
 import {
   QoPriceDetailHeaderDTO,
   QoPriceItemDTO,
@@ -79,7 +80,8 @@ export class Qort05DetailComponent implements OnInit {
     private activatedRoute: ActivatedRoute,
     private router: Router,
     private md: ModalService,
-    private ms: NotifyService
+    private ms: NotifyService,
+    private translate: TranslateService
   ) {}
 
   ngOnInit(): void {
@@ -138,7 +140,7 @@ export class Qort05DetailComponent implements OnInit {
       customers: this.detail.customers,
     }).subscribe({
       next: (plId) => {
-        this.ms.success('บันทึกเรียบร้อย');
+        this.ms.success('message.STD00014');
         // reload detail จาก backend แล้วแปลงวันที่ให้ p-calendar แสดงได้ (ไม่งั้น startDate/endDate ที่กรอกจะหาย)
         this.sv.detail(plId).subscribe(d => {
           this.detail = d;
@@ -146,7 +148,7 @@ export class Qort05DetailComponent implements OnInit {
         });
       },
       error: (err) => {
-        const msg: string = err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด';
+        const msg: string = err?.code ?? err?.message ?? 'label.ALL.GenericError';
         if (msg.startsWith('CONFIRM:')) {
           this.md.confirm(msg.replace('CONFIRM:', '').trim()).pipe(
             filter(c => c)
@@ -160,43 +162,43 @@ export class Qort05DetailComponent implements OnInit {
 
   private validateBeforeSave(): boolean {
     if (!this.detail.plType) {
-      this.ms.warning('กรุณาเลือกประเภทแฟ้มราคา');
+      this.ms.warning('label.QORT05.PleaseSelectPlType');
       return false;
     }
     if (!this.detail.plNameTha?.trim()) {
-      this.ms.warning('กรุณาระบุชื่อแฟ้มราคา (ไทย)');
+      this.ms.warning('label.QORT05.PleaseEnterPlNameTha');
       return false;
     }
     if (!this.detail.currCode) {
-      this.ms.warning('กรุณาเลือกสกุลเงิน');
+      this.ms.warning('label.QORT05.PleaseSelectCurrCode');
       return false;
     }
     if (!this.detail.vatType) {
-      this.ms.warning('กรุณาเลือกประเภทภาษีมูลค่าเพิ่ม');
+      this.ms.warning('label.QORT05.PleaseSelectVatType');
       return false;
     }
     if (!this.detail.startDate) {
-      this.ms.warning('กรุณาระบุวันที่เริ่มใช้งาน');
+      this.ms.warning('label.QORT05.PleaseEnterStartDate');
       return false;
     }
     if (!this.detail.endDate) {
-      this.ms.warning('กรุณาระบุวันที่สิ้นสุด');
+      this.ms.warning('label.QORT05.PleaseEnterEndDate');
       return false;
     }
     if (new Date(this.detail.endDate).getTime() < new Date(this.detail.startDate).getTime()) {
-      this.ms.warning('วันที่สิ้นสุดต้องมากกว่าหรือเท่ากับวันที่เริ่มใช้งาน');
+      this.ms.warning('label.QORT05.EndDateMustAfterStartDate');
       return false;
     }
     return true;
   }
 
   confirm(): void {
-    this.md.confirm('ต้องการยืนยันส่งอนุมัติหรือไม่?').pipe(
+    this.md.confirm('label.QORT05.ConfirmSubmit').pipe(
       filter(c => c),
       switchMap(() => this.sv.confirm(this.detail.plId))
     ).subscribe({
-      next: () => { this.ms.success('ยืนยันเรียบร้อย'); this.reload(); },
-      error: (err) => this.ms.error(err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด')
+      next: () => { this.ms.success('message.QO00001'); this.reload(); },
+      error: (err) => this.ms.error(err?.code ?? err?.message ?? 'label.ALL.GenericError')
     });
   }
 
@@ -204,29 +206,29 @@ export class Qort05DetailComponent implements OnInit {
     // ฟอร์มยืนยัน + เหตุผลการยกเลิก รวมอยู่ใน modal เดียว (CancelReasonComponent) แทน md.confirm + window.prompt เดิม
     this.md.openComponent({
       content: CancelReasonComponent,
-      header: 'ยกเลิกแฟ้มราคา',
+      header: this.translate.instant('label.QORT05.CancelDocHeader'),
       size: 30,
-      data: { message: 'ต้องการยกเลิกแฟ้มราคานี้หรือไม่?' }
+      data: { message: this.translate.instant('label.QORT05.ConfirmCancel') }
     }).pipe(
       filter((note: string | undefined) => !!note)
     ).subscribe((note: string) => {
       this.sv.cancel(this.detail.plId, note).subscribe({
-        next: () => { this.ms.success('ยกเลิกเรียบร้อย'); this.reload(); },
-        error: (err) => this.ms.error(err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด')
+        next: () => { this.ms.success('label.QORT05.CancelSuccess'); this.reload(); },
+        error: (err) => this.ms.error(err?.code ?? err?.message ?? 'label.ALL.GenericError')
       });
     });
   }
 
   addItem(): void {
     if (!this.newItem.productValue) {
-      this.ms.warning('กรุณาเลือกสินค้า');
+      this.ms.warning('label.QORT05.PleaseSelectItem');
       return;
     }
     const product = this.findProduct(this.newItem.productValue);
     const isService = product?.productType === 'S';
     // บริการ (iv_service_item) ไม่มี ratio_setup/หน่วยนับ — บังคับเลือกหน่วยนับเฉพาะสินค้า (in_goods)
     if (!isService && !this.newItem.ratioSetupId) {
-      this.ms.warning('กรุณาเลือกหน่วยนับ');
+      this.ms.warning('label.QORT05.PleaseSelectRatio');
       return;
     }
     const ratio = this.ratioSetups.find(r => r.value === this.newItem.ratioSetupId);
@@ -256,11 +258,11 @@ export class Qort05DetailComponent implements OnInit {
   }
 
   addCustomer(): void {
-    if (!this.newArCode.trim()) { this.ms.warning('กรุณาเลือกลูกค้า'); return; }
+    if (!this.newArCode.trim()) { this.ms.warning('label.QORT05.PleaseSelectCustomer'); return; }
 
     // กันเพิ่มลูกค้าคนเดิมซ้ำ — เทียบเฉพาะแถวที่ยังไม่ถูกลบ (rowState !== 3)
     const dup = this.detail.customers.some(c => c.rowState !== 3 && c.arCode === this.newArCode);
-    if (dup) { this.ms.warning('ลูกค้ารายนี้ถูกเพิ่มไว้แล้ว'); return; }
+    if (dup) { this.ms.warning('label.QORT05.CustomerAlreadyAdded'); return; }
 
     const found = this.master?.ddlCustomer?.find(c => c.value === this.newArCode);
     this.detail.customers.push({

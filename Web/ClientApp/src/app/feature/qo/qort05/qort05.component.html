@@ -4,46 +4,73 @@
             <h5>{{ 'label.QORT05.ProgramName' | translate }}</h5>
 
             <div class="grid p-fluid mb-2">
-                <!-- แถว 1: คำค้นหา | ประเภทชุดราคา -->
+                <!-- แถว 1: คำค้นหา -->
                 <div class="col-12 lg:col-6">
-                    <textbox [(ngModel)]="filter.keywords" [hasLabel]="false" placeholder="รหัส / ชื่อแฟ้มราคา"></textbox>
+                    <textbox [(ngModel)]="filter.keywords" [hasLabel]="false" [placeholder]="'label.QORT05.KeywordPlaceholder' | translate"></textbox>
                 </div>
+                <div class="col-12 lg:col-6"></div>
+                <!-- แถว 2: ลูกค้า | ประเภทแฟ้มราคา -->
                 <div class="col-12 lg:col-6">
-                    <p-dropdown [(ngModel)]="filter.plType" [options]="plTypeOptions" optionLabel="text" optionValue="value"
-                        placeholder="ประเภทชุดราคาทั้งหมด" [showClear]="true" styleClass="w-full">
-                    </p-dropdown>
-                </div>
-                <!-- แถว 2: ลูกค้า | วันที่มีผลใช้งาน | สกุลเงิน -->
-                <div class="col-12 lg:col-4">
                     <p-dropdown [(ngModel)]="filter.arCode" [options]="arOptions" optionLabel="text" optionValue="value"
-                        placeholder="ลูกค้า" [showClear]="true" [filter]="true" filterBy="text"
+                        [placeholder]="'label.QORT05.ArCode' | translate" [showClear]="true" [filter]="true" filterBy="text"
                         styleClass="w-full">
                     </p-dropdown>
                 </div>
-                <div class="col-12 lg:col-4">
-                    <p-calendar [(ngModel)]="filter.startDate" placeholder="วันที่มีผลใช้งาน"
+                <div class="col-12 lg:col-6">
+                    <label class="block mb-1 font-semibold">{{ 'label.QORT05.PlType' | translate }}</label>
+                    <div class="flex flex-wrap gap-4 align-items-center" style="min-height: 2.5rem;">
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="plType" [value]="'N'" [(ngModel)]="filter.plType" inputId="plTypeN"></p-radioButton>
+                            <label for="plTypeN" class="cursor-pointer">{{ 'label.QORT05.PlTypeStandard' | translate }}</label>
+                        </div>
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="plType" [value]="'S'" [(ngModel)]="filter.plType" inputId="plTypeS"></p-radioButton>
+                            <label for="plTypeS" class="cursor-pointer">{{ 'label.QORT05.PlTypeSpecific' | translate }}</label>
+                        </div>
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="plType" [value]="''" [(ngModel)]="filter.plType" inputId="plTypeAll"></p-radioButton>
+                            <label for="plTypeAll" class="cursor-pointer">{{ 'label.ALL.All' | translate }}</label>
+                        </div>
+                    </div>
+                </div>
+                <!-- แถว 3: วันที่มีผลใช้งาน + สกุลเงิน -->
+                <div class="col-12 lg:col-3">
+                    <p-calendar [(ngModel)]="filter.startDate" [placeholder]="'label.QORT05.StartDate' | translate"
                         dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true" [showClear]="true"></p-calendar>
                 </div>
-                <div class="col-12 lg:col-4">
+                <div class="col-12 lg:col-3">
                     <p-dropdown [(ngModel)]="filter.currCode" [options]="currOptions" optionLabel="text" optionValue="value"
-                        placeholder="สกุลเงิน" [showClear]="true" [filter]="true" filterBy="text"
+                        [placeholder]="'label.QORT05.CurrCode' | translate" [showClear]="true" [filter]="true" filterBy="text"
                         styleClass="w-full">
                     </p-dropdown>
                 </div>
-                <!-- แถว 3: แฟ้มราคา | Revision | เฉพาะ Revision ล่าสุด -->
-                <div class="col-12 lg:col-4">
+                <div class="col-12 lg:col-6">
+                    <label class="block mb-1 font-semibold">{{ 'label.QORT05.VatType' | translate }}</label>
+                    <div class="flex flex-wrap gap-4 align-items-center" style="min-height: 2.5rem;">
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="vatType" [value]="'E'" [(ngModel)]="filter.vatType" inputId="vatTypeE"></p-radioButton>
+                            <label for="vatTypeE" class="cursor-pointer">{{ 'label.QORT05.ExcludeVat' | translate }}</label>
+                        </div>
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="vatType" [value]="'I'" [(ngModel)]="filter.vatType" inputId="vatTypeI"></p-radioButton>
+                            <label for="vatTypeI" class="cursor-pointer">{{ 'label.QORT05.IncludeVat' | translate }}</label>
+                        </div>
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="vatType" [value]="''" [(ngModel)]="filter.vatType" inputId="vatTypeAll"></p-radioButton>
+                            <label for="vatTypeAll" class="cursor-pointer">{{ 'label.ALL.All' | translate }}</label>
+                        </div>
+                    </div>
+                </div>
+                <!-- แถว 4: แฟ้มราคา | เฉพาะ Revision ล่าสุด -->
+                <div class="col-12 lg:col-6">
                     <p-dropdown [(ngModel)]="filter.plCode" [options]="plOptions" optionLabel="text" optionValue="value"
-                        placeholder="แฟ้มราคา" [showClear]="true" [filter]="true" filterBy="text"
+                        [placeholder]="'label.QORT05.PlCode' | translate" [showClear]="true" [filter]="true" filterBy="text"
                         styleClass="w-full">
                     </p-dropdown>
                 </div>
-                <div class="col-12 lg:col-4">
-                    <p-inputNumber [(ngModel)]="filter.revNo" placeholder="Revision"
-                        [showButtons]="false" styleClass="w-full" [min]="0"></p-inputNumber>
-                </div>
-                <div class="col-12 lg:col-4 flex align-items-center">
+                <div class="col-12 lg:col-6 flex align-items-center">
                     <p-checkbox [binary]="true" [(ngModel)]="filter.onlyMaxRev" inputId="onlyMaxRev"></p-checkbox>
-                    <label for="onlyMaxRev" class="ml-2">เฉพาะ Revision ล่าสุด</label>
+                    <label for="onlyMaxRev" class="ml-2 cursor-pointer">{{ 'label.QORT05.LatestRevOnly' | translate }}</label>
                 </div>
             </div>
 
@@ -80,7 +107,8 @@
                         <td class="text-center">{{ row.endDate | date:'dd/MM/yyyy' }}</td>
                         <td class="text-center">{{ row.revNo }}</td>
                         <td class="text-center">
-                            <p-tag [value]="statusKey(row.status) | translate" [severity]="statusSeverity(row.status)"></p-tag>
+                            <p-tag [value]="statusKey(row.status) | translate" [severity]="statusSeverity(row.status)"
+                                styleClass="text-xs whitespace-nowrap" [ngStyle]="{'padding': '0.25rem 0.5rem'}"></p-tag>
                         </td>
                     </tr>
                 </ng-template>

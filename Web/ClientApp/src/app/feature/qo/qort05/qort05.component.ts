@@ -9,25 +9,10 @@ import { Qort05Service, Qort05ListQuery } from './qort05.service';
 })
 export class Qort05Component implements OnInit {
   priceList: QoPriceListDTO[] = [];
-  // default ดึงเฉพาะ Revision ล่าสุด (is_max_rev) ตาม requirement QORT05 — ผู้ใช้ปลด checkbox เพื่อดูทุก revision ได้
-  filter: Qort05ListQuery = { onlyMaxRev: true };
+  filter: Qort05ListQuery = { onlyMaxRev: true, plType: '', vatType: '' };
 
-  // p-tag สถานะ — ใช้ translate key จาก su.program_label (เหมือน QORT03)
   statusKey = (status?: string): string => priceStatusLabelKey(status, 'QORT05');
   statusSeverity = (status?: string): PTagSeverity => priceStatusSeverity(status);
-
-  plTypeOptions = [
-    { value: 'N', text: 'Standard Price' },
-    { value: 'S', text: 'Specific Price' },
-  ];
-
-  statusOptions = [
-    { value: 'N', text: 'บันทึก' },
-    { value: 'W', text: 'รออนุมัติ' },
-    { value: 'A', text: 'อนุมัติ' },
-    { value: 'C', text: 'ยกเลิก' },
-    { value: 'R', text: 'ส่งกลับ' },
-  ];
 
   currOptions: { value: string; text: string }[] = [];
   arOptions: { value: string; text: string }[] = [];
@@ -53,7 +38,7 @@ export class Qort05Component implements OnInit {
   }
 
   clearFilter(): void {
-    this.filter = { onlyMaxRev: true };
+    this.filter = { onlyMaxRev: true, plType: '', vatType: '' };
     this.search();
   }
 

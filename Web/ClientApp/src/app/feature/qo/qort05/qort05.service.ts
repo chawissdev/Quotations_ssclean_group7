@@ -13,6 +13,7 @@ export interface Qort05ListQuery {
   keywords?: string;     // q567 alias — backend รับทั้ง keywords และ searchText
   searchText?: string;
   plType?: string;
+  vatType?: string;
   status?: string;
   arCode?: string;
   startDate?: Date;

@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ModalService } from '@app/shared/components/modal/modal.service';
 import { NotifyService } from '@app/core/services/notify.service';
+import { TranslateService } from '@ngx-translate/core';
 import { QoPriceListDTO, priceStatusLabelKey, priceStatusSeverity, PTagSeverity } from '@app/models/qo/qo-price.model';
 import { Qort06Service, Qort06ListQuery } from './qort06.service';
 import { Qort05Service } from '../qort05/qort05.service';
@@ -27,23 +28,9 @@ export class Qort06Component implements OnInit {
   statusKey = (status?: string): string => priceStatusLabelKey(status, 'QORT06');
   statusSeverity = (status?: string): PTagSeverity => priceStatusSeverity(status);
 
-  statusOptions = [
-    { value: 'W', label: 'รออนุมัติ' },
-    { value: 'A', label: 'อนุมัติ' },
-    { value: 'C', label: 'ยกเลิก' },
-  ];
-
-  vatTypeOptions = [
-    { value: 'E', label: 'Exclude VAT' },
-    { value: 'I', label: 'Include VAT' },
-    { value: '', label: 'ทั้งหมด' },
-  ];
-
-  plTypeOptions = [
-    { value: 'S', label: 'Standard Price' },
-    { value: 'N', label: 'Specific Price' },
-    { value: '', label: 'ทั้งหมด' },
-  ];
+  // ป้ายกำกับ radio (Status / VatType / PlType) ใช้ | translate pipe ตรงใน template (เหมือน QORT05)
+  // ไม่ใช้ translate.instant() สร้าง array ที่นี่ เพราะตอนรีเฟรชหน้า ngx-translate ยังโหลดไฟล์ภาษาไม่เสร็จ
+  // instant() จะคืน key ดิบมาแทนคำแปล (หายเฉพาะตอน navigate ออกแล้วกลับมาเพราะ component ถูกสร้างใหม่หลังโหลดเสร็จ)
 
   currOptions: { value: string; text: string }[] = [];
   plOptions: { value: string; text: string }[] = [];
@@ -53,7 +40,8 @@ export class Qort06Component implements OnInit {
     private sv05: Qort05Service,
     private router: Router,
     private ms: NotifyService,
-    private md: ModalService
+    private md: ModalService,
+    private translate: TranslateService
   ) {}
 
   ngOnInit(): void {
@@ -99,13 +87,13 @@ export class Qort06Component implements OnInit {
     const ids = this.selectedRows.map(r => r.plId);
     const approve$ = skipInitialConfirm
       ? this.sv.approve(ids, forceEarlyStart, forceOverlap)
-      : this.md.confirm(`ต้องการอนุมัติ ${ids.length} รายการหรือไม่?`).pipe(
+      : this.md.confirm(this.translate.instant('label.QORT06.ConfirmApprove', { 0: ids.length })).pipe(
           filter(c => c),
           switchMap(() => this.sv.approve(ids, forceEarlyStart, forceOverlap))
         );
 
     approve$.subscribe({
-      next: () => { this.ms.success('อนุมัติเรียบร้อย'); this.search(); },
+      next: () => { this.ms.success('message.QO00002'); this.search(); },
       error: (err) => {
         const msg = this.getErrorMessage(err);
         if (msg.startsWith('CONFIRM:')) {
@@ -121,11 +109,11 @@ export class Qort06Component implements OnInit {
   rejectSelected(): void {
     if (!this.selectedRows.length) return;
     const ids = this.selectedRows.map(r => r.plId);
-    this.md.confirm(`ต้องการส่งกลับ ${ids.length} รายการหรือไม่?`).pipe(
+    this.md.confirm(this.translate.instant('label.QORT06.ConfirmReject', { 0: ids.length })).pipe(
       filter(c => c),
       switchMap(() => this.sv.reject(ids))
     ).subscribe({
-      next: () => { this.ms.success('ส่งกลับเรียบร้อย'); this.search(); },
+      next: () => { this.ms.success('message.QO00003'); this.search(); },
       error: (err) => this.ms.error(this.getErrorMessage(err))
     });
   }
@@ -133,11 +121,11 @@ export class Qort06Component implements OnInit {
   revokeApproveSelected(): void {
     if (!this.selectedRows.length) return;
     const ids = this.selectedRows.map(r => r.plId);
-    this.md.confirm(`ต้องการเพิกถอนการอนุมัติ ${ids.length} รายการหรือไม่?`).pipe(
+    this.md.confirm(this.translate.instant('label.QORT06.ConfirmRevokeApprove', { 0: ids.length })).pipe(
       filter(c => c),
       switchMap(() => this.sv.revokeApprove(ids))
     ).subscribe({
-      next: () => { this.ms.success('เพิกถอนการอนุมัติเรียบร้อย'); this.search(); },
+      next: () => { this.ms.success('label.QORT06.RevokeApproveSuccess'); this.search(); },
       error: (err) => this.ms.error(this.getErrorMessage(err))
     });
   }
@@ -148,19 +136,19 @@ export class Qort06Component implements OnInit {
     // ฟอร์มยืนยัน + เหตุผลการยกเลิก รวมอยู่ใน modal เดียว (CancelReasonComponent) แทน window.prompt + md.confirm เดิม
     this.md.openComponent({
       content: CancelReasonComponent,
-      header: 'ยกเลิกรายการ',
+      header: this.translate.instant('label.QORT06.CancelHeader'),
       size: 30,
-      data: { message: `ต้องการยกเลิก ${ids.length} รายการหรือไม่?` }
+      data: { message: this.translate.instant('label.QORT06.ConfirmCancel', { 0: ids.length }) }
     }).pipe(
       filter((note: string | undefined) => !!note),
       switchMap((note: string) => this.sv.cancel(ids, note))
     ).subscribe({
-      next: () => { this.ms.success('ยกเลิกเรียบร้อย'); this.search(); },
+      next: () => { this.ms.success('label.QORT06.CancelSuccess'); this.search(); },
       error: (err) => this.ms.error(this.getErrorMessage(err))
     });
   }
 
   private getErrorMessage(err: any): string {
-    return err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด';
+    return err?.code ?? err?.message ?? 'label.ALL.GenericError';
   }
 }

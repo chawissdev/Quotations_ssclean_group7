@@ -5,7 +5,8 @@
       <div class="qo-page-header">
         <div class="qo-page-title">
           <h5 class="m-0">{{ 'label.QODT01.DetailPage' | translate }}</h5>
-          <p-tag [value]="statusKey ? (statusKey | translate) : (detail.statusName || ('label.QODT01.StatusN' | translate))" [severity]="statusSeverity"></p-tag>
+          <p-tag [value]="statusKey ? (statusKey | translate) : (detail.statusName || ('label.QODT01.StatusN' | translate))" [severity]="statusSeverity"
+            styleClass="text-xs whitespace-nowrap" [ngStyle]="{'padding': '0.25rem 0.5rem'}"></p-tag>
         </div>
         <div class="qo-page-actions flex gap-2">
           <button pButton [label]="'label.QODT01.PrintReport' | translate" icon="pi pi-print" class="p-button-danger action-button w-auto" (click)="openPrintDialog()" [disabled]="!detail.qoId" [pTooltip]="'label.QODT01.PrintReportTooltip' | translate"></button>

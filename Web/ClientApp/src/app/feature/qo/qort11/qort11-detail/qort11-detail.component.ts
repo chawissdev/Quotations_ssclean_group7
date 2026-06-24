@@ -4,7 +4,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NotifyService } from '@app/core/services/notify.service';
 import { ModalService } from '@app/shared/components/modal/modal.service';
-import { QoProMasterListDTO, QoProMasterData, QoProType, PromoTypeCode } from '@app/models/qo/qo-promotion.model';
+import { QoProMasterListDTO, QoProMasterData, QoProType, PromoTypeCode, promoStatusLabel, promoStatusSeverity, PTagSeverity } from '@app/models/qo/qo-promotion.model';
 import { AutoCompleteSelectEvent } from 'primeng/autocomplete';
 import {
   QoProMasterRevisionDTO,
@@ -39,6 +39,10 @@ export class Qort11DetailComponent implements OnInit {
   promotionSuggestions: QoProMasterListDTO[] = [];
   selectedPromotion: QoProMasterListDTO | null = null;
   isLoaded = false; // โปรแกรม default ข้อมูลแล้วหรือยัง
+
+  // p-tag สถานะ — pattern เดียวกับ QORT05/09 (header)
+  statusLabel = (status?: string): string => promoStatusLabel(status);
+  statusSeverity = (status?: string): PTagSeverity => promoStatusSeverity(status);
 
   RevisionFlag = RevisionFlag; // expose enum ให้ template ใช้
 
