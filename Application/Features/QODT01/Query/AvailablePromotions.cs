@@ -23,6 +23,9 @@ namespace Application.Features.QODT01.Query
             public string? CurrCode { get; set; }
             public string? Status { get; set; }
             public string? StatusName { get; set; }
+            // ประเภทโปรโมชั่น (qo_pro_master.pro_type_id -> qo_pro_type.pro_name_tha)
+            // ตาม requirement Q85/D127: "แสดง description เป็นประเภทโปรโมชั่น"
+            public string? ProType { get; set; }
         }
 
         public class Query : IRequest<List<Item>> { }
@@ -48,9 +51,38 @@ namespace Application.Features.QODT01.Query
                         EndDate = p.EndDate,
                         CurrCode = p.CurrCode,
                         Status = p.Status,
-                        StatusName = "อนุมัติ"
+                        StatusName = "อนุมัติ",
+                        ProType = null
                     })
                     .ToListAsync(cancellationToken);
+
+                // เติมชื่อประเภทโปรโมชั่น (join แยกเพราะ pro_type_id เป็น nullable
+                // และ EF ไม่มี navigation property ตรงจาก QoProMaster -> QoProType)
+                var typeIds = await _context.Set<QoProMaster>()
+                    .Where(x => x.OuCode == "1001" && x.IsMaxRev && x.Status == "A" && x.ProTypeId.HasValue)
+                    .Select(x => new { x.ProId, x.ProTypeId })
+                    .ToListAsync(cancellationToken);
+
+                var distinctTypeIds = typeIds.Where(x => x.ProTypeId.HasValue)
+                    .Select(x => x.ProTypeId!.Value).Distinct().ToList();
+
+                if (distinctTypeIds.Any())
+                {
+                    var typeNames = await _context.Set<QoProType>()
+                        .Where(x => distinctTypeIds.Contains(x.ProTypeId))
+                        .ToDictionaryAsync(x => x.ProTypeId, x => x.ProNameTha, cancellationToken);
+
+                    var proIdToTypeId = typeIds.ToDictionary(x => x.ProId, x => x.ProTypeId);
+
+                    foreach (var promo in promotions)
+                    {
+                        if (proIdToTypeId.TryGetValue(promo.ProId, out var typeId) && typeId.HasValue
+                            && typeNames.TryGetValue(typeId.Value, out var typeName))
+                        {
+                            promo.ProType = typeName;
+                        }
+                    }
+                }
 
                 return promotions;
             }

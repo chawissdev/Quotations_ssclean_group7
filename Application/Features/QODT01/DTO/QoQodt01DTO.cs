@@ -342,6 +342,7 @@ namespace Application.Features.QODT01.DTO
         public string? CurrCode { get; set; }
         public string? Status { get; set; }
         public string? StatusName { get; set; }
+        public string? ProType { get; set; }     // ประเภทโปรโมชั่น — สำหรับแสดงคอลัมน์ตาม requirement
         public bool Selected { get; set; }       // true = user has selected this promotion
         public bool? RevisionFlag { get; set; }
     }

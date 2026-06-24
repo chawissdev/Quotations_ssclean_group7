@@ -1,10 +1,12 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Qodt01Service } from '../qodt01.service';
-import { QoMasterDetailDTO } from '@app/models/qo/qo-qodt01.model';
+import { QoMasterDetailDTO, PreviewDiscountResult } from '@app/models/qo/qo-qodt01.model';
 import { ContentUploadService } from '@app/shared/services/content-upload.service';
 import { AttachmentType, Category } from '@app/shared/types/data.types';
 import { MessageService } from 'primeng/api';
+import { Subject } from 'rxjs';
+import { debounceTime } from 'rxjs/operators';
 
 @Component({
   selector: 'x-qo-detail',
@@ -33,13 +35,21 @@ export class QoDetailComponent implements OnInit {
   showRemarkDialog = false;
   revisionRemark = '';
 
+  // preview ส่วนลดทันทีตอนเลือก/ลบโปรโมชั่น หรือแก้ไขจำนวน/ราคาเสนอขาย — ไม่ต้องกด "บันทึก" ก่อน
+  previewResult?: PreviewDiscountResult;
+  previewLoading = false;
+  private previewTrigger$ = new Subject<void>();
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private sv: Qodt01Service,
     private uploadService: ContentUploadService,
     private messageService: MessageService
-  ) {}
+  ) {
+    // debounce กันยิง API ถี่เกินไปตอนผู้ใช้พิมพ์แก้ราคา/จำนวนรัว ๆ
+    this.previewTrigger$.pipe(debounceTime(300)).subscribe(() => this.runPreview());
+  }
 
   ngOnInit(): void {
     this.arMasterId = this.route.snapshot.paramMap.get('id') ?? '';
@@ -55,6 +65,7 @@ export class QoDetailComponent implements OnInit {
       next: (data) => {
         this.detail = data;
         this.loading = false;
+        this.triggerPreview();
       },
       error: (err) => {
         this.messageService.add({
@@ -63,6 +74,28 @@ export class QoDetailComponent implements OnInit {
           detail: err.message || 'ไม่สามารถโหลดข้อมูลได้'
         });
         this.loading = false;
+      }
+    });
+  }
+
+  // เรียกทุกครั้งที่โปรโมชั่นหรือรายการสินค้าเปลี่ยน (debounce 300ms กันยิงถี่)
+  triggerPreview(): void {
+    this.previewTrigger$.next();
+  }
+
+  private runPreview(): void {
+    if (!this.detail) return;
+    const selectedProIds = this.detail.promotions.map(p => p.proId);
+
+    this.previewLoading = true;
+    this.sv.previewDiscount(this.detail.items, selectedProIds).subscribe({
+      next: (res) => {
+        this.previewResult = res;
+        this.previewLoading = false;
+      },
+      error: () => {
+        // preview ล้มเหลวไม่ต้องกวนผู้ใช้ด้วย error toast — แค่ใช้ค่าจาก detail.discRate/discAmt เดิมไปก่อน
+        this.previewLoading = false;
       }
     });
   }
@@ -102,9 +135,10 @@ export class QoDetailComponent implements OnInit {
     return this.availableGoodsList.filter(g => !usedItemIds.has(g.itemId));
   }
 
-  // ตัดโปรโมชั่นที่ถูกเลือกแล้วออกจาก dropdown
+  // ตัดโปรโมชั่นที่ถูกเพิ่มในรายการแล้วออกจาก dropdown (grid ไม่มี checkbox เลือก/ไม่เลือกแล้ว —
+  // ทุกแถวใน detail.promotions ถือว่า "เลือกใช้" เสมอ, ลบออกจาก grid ด้วยปุ่ม "ลบ" แทน)
   get availablePromotionsToAdd(): any[] {
-    const usedProIds = new Set((this.detail?.promotions ?? []).filter(p => p.selected).map(p => p.proId));
+    const usedProIds = new Set((this.detail?.promotions ?? []).map(p => p.proId));
     return this.availablePromotionsList.filter(p => !usedProIds.has(p.proId));
   }
 
@@ -113,6 +147,7 @@ export class QoDetailComponent implements OnInit {
     if (item.uPriceEx !== item.uPriceList) {
       item.revisionFlag = true;
     }
+    this.triggerPreview();
   }
 
   // รวมทั้งสิ้น (แสดงผลเท่านั้น คำนวณจริงฝั่ง backend ตอนบันทึก)
@@ -138,6 +173,7 @@ export class QoDetailComponent implements OnInit {
       summary: 'ลบรายการ',
       detail: 'ลบสินค้า/บริการออกจากรายการแล้ว'
     });
+    this.triggerPreview();
   }
 
   // ปุ่ม "+" ข้างคำอธิบายเพิ่มเติม: บันทึก item_desc ปัจจุบันเป็นค่าเริ่มต้นของรายการนี้ใน master (qo_detail_desc)
@@ -327,10 +363,7 @@ export class QoDetailComponent implements OnInit {
     if (!this.selectedPromotionToAdd || !this.detail) return;
 
     const existing = this.detail.promotions.find(p => p.proId === this.selectedPromotionToAdd.proId);
-    if (existing) {
-      existing.selected = true;
-      existing.revisionFlag = true;
-    } else {
+    if (!existing) {
       this.detail.promotions.push({
         proId: this.selectedPromotionToAdd.proId,
         proNo: this.selectedPromotionToAdd.proNo,
@@ -341,6 +374,7 @@ export class QoDetailComponent implements OnInit {
         currCode: this.selectedPromotionToAdd.currCode,
         status: this.selectedPromotionToAdd.status,
         statusName: this.selectedPromotionToAdd.statusName || 'อนุมัติ',
+        proType: this.selectedPromotionToAdd.proType,
         selected: true,
         revisionFlag: true
       });
@@ -352,6 +386,18 @@ export class QoDetailComponent implements OnInit {
       summary: 'เพิ่มโปรโมชั่นสำเร็จ',
       detail: 'เพิ่มโปรโมชั่นในรายการแล้ว'
     });
+    this.triggerPreview();
+  }
+
+  // ปุ่ม "ลบ" ในแท็บโปรโมชั่น (requirement ใช้ปุ่มลบแทนการ uncheck "เลือก")
+  removePromotion(index: number): void {
+    this.detail?.promotions.splice(index, 1);
+    this.messageService.add({
+      severity: 'info',
+      summary: 'ลบโปรโมชั่น',
+      detail: 'ลบโปรโมชั่นออกจากรายการแล้ว'
+    });
+    this.triggerPreview();
   }
 
   addProduct(): void {
@@ -393,6 +439,7 @@ export class QoDetailComponent implements OnInit {
       summary: 'เพิ่มสินค้า/บริการสำเร็จ',
       detail: 'เพิ่มสินค้า/บริการในรายการแล้ว'
     });
+    this.triggerPreview();
   }
 
   back(): void {

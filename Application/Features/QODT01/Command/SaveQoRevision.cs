@@ -300,56 +300,14 @@ namespace Application.Features.QODT01.Command
                 }
 
                 // ── คำนวณส่วนลดจากโปรโมชั่นที่เลือก (ส่วนลดท้ายบิล) ──
-                // อ้างอิง: qo_pro_master.base_on (Q=ปริมาณชิ้น, A=มูลค่าสินค้า) + qo_pro_cond
-                // (ขั้นบันได from_qty-to_qty, disc_type 1=จำนวนเงิน 2=เปอร์เซ็นต์)
-                // ใช้ logic เดียวกับ PromotionValidationRules.CalculateDiscountAmount (QORT09)
-                // เพื่อไม่ให้สูตรคำนวณส่วนลดเพี้ยนไปจากที่ทีมแฟ้มโปรโมชั่นกำหนดไว้
-                decimal totalQty = request.Items.Where(x => x.Qty > 0).Sum(x => x.Qty);
-                decimal totDiscAmtTotal = 0;
+                // ใช้ PromotionDiscountCalculator ตัวเดียวกับที่ PreviewDiscount เรียกใช้
+                // (ดึง logic ออกมาจากตรงนี้) เพื่อไม่ให้สูตรคำนวณส่วนลดเพี้ยนกันระหว่าง
+                // ตอน preview (เลือกโปรแล้วเห็นทันที) กับตอน save จริง
+                var discountResult = await PromotionDiscountCalculator.CalculateAsync(
+                    _context, request.Items, selectedProIds, cancellationToken);
 
-                if (selectedProIds.Any())
-                {
-                    var selectedProMasters = await _context.Set<QoProMaster>()
-                        .Where(x => selectedProIds.Contains(x.ProId))
-                        .ToListAsync(cancellationToken);
-
-                    var selectedProConds = await _context.Set<QoProCond>()
-                        .Where(x => selectedProIds.Contains(x.ProId))
-                        .ToListAsync(cancellationToken);
-
-                    foreach (var proMaster in selectedProMasters)
-                    {
-                        // ฐานคำนวณ: Q = จำนวนชิ้นรวม, A = มูลค่าสินค้ารวม (default เป็น A ถ้าไม่ระบุ)
-                        decimal baseValue = proMaster.BaseOn == "Q" ? totalQty : grossAmtTotal;
-
-                        // หาเงื่อนไขขั้นบันไดที่ตรงกับ baseValue (from_qty <= baseValue <= to_qty)
-                        var matchedCond = selectedProConds
-                            .Where(c => c.ProId == proMaster.ProId)
-                            .FirstOrDefault(c =>
-                                (!c.FromQty.HasValue || baseValue >= c.FromQty) &&
-                                (!c.ToQty.HasValue || baseValue <= c.ToQty));
-
-                        if (matchedCond != null)
-                        {
-                            decimal discForThisPro = PromotionValidationRules.CalculateDiscountAmount(
-                                baseValue, matchedCond, grossAmtTotal);
-
-                            // จำกัดสิทธิ์ส่วนลดสูงสุดต่อคำสั่งซื้อ (max_pro_amt) ถ้ามีกำหนด
-                            if (proMaster.MaxProAmt.HasValue && discForThisPro > proMaster.MaxProAmt.Value)
-                                discForThisPro = proMaster.MaxProAmt.Value;
-
-                            totDiscAmtTotal += discForThisPro;
-                        }
-                    }
-
-                    // ส่วนลดรวมต้องไม่เกินมูลค่าสินค้ารวม
-                    if (totDiscAmtTotal > grossAmtTotal)
-                        totDiscAmtTotal = grossAmtTotal;
-                }
-
-                decimal discRateTotal = grossAmtTotal > 0
-                    ? Math.Round((totDiscAmtTotal / grossAmtTotal) * 100, 2)
-                    : 0;
+                decimal totDiscAmtTotal = discountResult.TotDiscAmt;
+                decimal discRateTotal = discountResult.DiscRate;
 
                 // Collect attachments
                 var contentsToAdd = new List<QoContent>();

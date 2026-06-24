@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { QoQodt01DetailDTO, QoQodt01ListDTO, Qodt01ListQuery, QoMasterDetailDTO, CustomerForNewQuote, AvailableGood, AvailablePromotion, AvailableUnit } from '@app/models/qo/qo-qodt01.model';
+import { QoQodt01DetailDTO, QoQodt01ListDTO, Qodt01ListQuery, QoMasterDetailDTO, CustomerForNewQuote, AvailableGood, AvailablePromotion, AvailableUnit, QoDetailItemDTO, PreviewDiscountResult } from '@app/models/qo/qo-qodt01.model';
 
 @Injectable({ providedIn: 'root' })
 export class Qodt01Service {
@@ -34,6 +34,10 @@ export class Qodt01Service {
 
   availableUnits = (): Observable<AvailableUnit[]> =>
     this.http.get<AvailableUnit[]>('qodt01/available-units');
+
+  // preview ส่วนลดทันทีตอนเลือก/ลบโปรโมชั่นในแท็บโปรโมชั่น (ไม่ต้องกด "บันทึก" ก่อน)
+  previewDiscount = (items: QoDetailItemDTO[], selectedProIds: string[]): Observable<PreviewDiscountResult> =>
+    this.http.post<PreviewDiscountResult>('qodt01/preview-discount', { items, selectedProIds });
 
   addItemDesc = (itemId: number, itemDesc: string): Observable<string> =>
     this.http.post<string>('qodt01/save-item-desc', { itemId, itemDesc });

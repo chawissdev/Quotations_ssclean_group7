@@ -13,6 +13,7 @@ import {
 } from '@app/models/qo/qo-price.model';
 import { Qort05Service } from '../qort05.service';
 import { filter, Subject, switchMap, of } from 'rxjs';
+import { CancelReasonComponent } from '@app/shared/components/cancel-reason/cancel-reason.component';
 
 @Component({
   selector: 'x-qort05-detail',
@@ -200,11 +201,15 @@ export class Qort05DetailComponent implements OnInit {
   }
 
   cancel(): void {
-    this.md.confirm('ต้องการยกเลิกแฟ้มราคานี้หรือไม่?').pipe(
-      filter(c => c)
-    ).subscribe(() => {
-      const note = window.prompt('กรุณาระบุเหตุผลการยกเลิก') ?? '';
-      if (!note.trim()) { this.ms.warning('กรุณาระบุเหตุผล'); return; }
+    // ฟอร์มยืนยัน + เหตุผลการยกเลิก รวมอยู่ใน modal เดียว (CancelReasonComponent) แทน md.confirm + window.prompt เดิม
+    this.md.openComponent({
+      content: CancelReasonComponent,
+      header: 'ยกเลิกแฟ้มราคา',
+      size: 30,
+      data: { message: 'ต้องการยกเลิกแฟ้มราคานี้หรือไม่?' }
+    }).pipe(
+      filter((note: string | undefined) => !!note)
+    ).subscribe((note: string) => {
       this.sv.cancel(this.detail.plId, note).subscribe({
         next: () => { this.ms.success('ยกเลิกเรียบร้อย'); this.reload(); },
         error: (err) => this.ms.error(err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด')

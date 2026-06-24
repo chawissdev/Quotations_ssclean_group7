@@ -319,6 +319,7 @@ export interface QoDetailProDTO {
   currCode?: string;
   status?: string;
   statusName?: string;
+  proType?: string;
   selected: boolean;
   revisionFlag?: boolean;
 }
@@ -331,6 +332,14 @@ export interface QoDetailContentDTO {
   fileName?: string;
   filePath?: string;
   revisionFlag?: boolean;
+}
+
+// preview ส่วนลดทันทีตอนเลือก/ลบโปรโมชั่น (ไม่ต้องรอกด "บันทึก")
+export interface PreviewDiscountResult {
+  grossAmt: number;
+  discRate: number;
+  discAmt: number;
+  totDiscAmt: number;
 }
 
 export interface CustomerForNewQuote {
@@ -374,4 +383,5 @@ export interface AvailablePromotion {
   currCode?: string;
   status?: string;
   statusName?: string;
+  proType?: string;
 }

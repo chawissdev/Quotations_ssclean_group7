@@ -61,6 +61,14 @@ namespace Web.Controllers.QO
             return Ok(await Mediator.Send(new AvailablePromotions.Query()));
         }
 
+        // preview ส่วนลดทันทีตอนเลือก/ลบโปรโมชั่นในแท็บโปรโมชั่น (ไม่ต้องกด "บันทึก" ก่อน)
+        [AllowAnonymous]
+        [HttpPost("preview-discount")]
+        public async Task<ActionResult<object>> PreviewDiscount([FromBody] PreviewDiscount.Query query)
+        {
+            return Ok(await Mediator.Send(query));
+        }
+
         [AllowAnonymous]
         [HttpGet("available-units")]
         public async Task<ActionResult<object>> AvailableUnits()

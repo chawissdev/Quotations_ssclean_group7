@@ -157,34 +157,29 @@
                         appendTo="body" styleClass="w-20rem"></p-dropdown>
             <button pButton label="เพิ่ม" icon="pi pi-plus" class="p-button-outlined action-button w-auto" [disabled]="!selectedPromotionToAdd" (click)="addPromotion()"></button>
           </div>
+          <!-- คอลัมน์ตาม requirement (sheet IVDT10 แถว 84-88): โปรโมชั่น / วันที่มีผลใช้งาน / ประเภทโปรโมชั่น / ลบ -->
           <p-table [value]="detail.promotions" [responsiveLayout]="'scroll'" styleClass="p-datatable-striped p-datatable-gridlines p-datatable-sm">
             <ng-template pTemplate="header">
               <tr>
-                <th style="width: 3rem;" class="text-center">เลือก</th>
-                <th style="width: 15rem;">เลขที่โปรโมชั่น</th>
-                <th>ชื่อโปรโมชั่น (ไทย)</th>
-                <th style="width: 10rem;" class="text-center">วันเริ่มต้น</th>
-                <th style="width: 10rem;" class="text-center">วันสิ้นสุด</th>
-                <th style="width: 3rem;" class="text-center">Rev</th>
+                <th>โปรโมชั่น</th>
+                <th style="width: 14rem;" class="text-center">วันที่มีผลใช้งาน</th>
+                <th style="width: 12rem;">ประเภทโปรโมชั่น</th>
+                <th style="width: 3rem;" class="text-center">ลบ</th>
               </tr>
             </ng-template>
-            <ng-template pTemplate="body" let-pro>
+            <ng-template pTemplate="body" let-pro let-i="rowIndex">
               <tr>
+                <td class="font-semibold">{{ pro.proNo }} - {{ pro.proDescTh }}</td>
+                <td class="text-center">{{ pro.startDate | date:'dd/MM/yyyy' }} - {{ pro.endDate | date:'dd/MM/yyyy' }}</td>
+                <td>{{ pro.proType || '-' }}</td>
                 <td class="text-center">
-                  <p-checkbox [(ngModel)]="pro.selected" [binary]="true"></p-checkbox>
-                </td>
-                <td class="font-semibold">{{ pro.proNo }}</td>
-                <td>{{ pro.proDescTh }}</td>
-                <td class="text-center">{{ pro.startDate | date:'dd/MM/yyyy' }}</td>
-                <td class="text-center">{{ pro.endDate | date:'dd/MM/yyyy' }}</td>
-                <td class="text-center">
-                  <p-checkbox [(ngModel)]="pro.revisionFlag" [binary]="true" [disabled]="!pro.selected"></p-checkbox>
+                  <button pButton icon="pi pi-trash" class="p-button-danger p-button-text p-button-sm m-0 p-1" (click)="removePromotion(i)"></button>
                 </td>
               </tr>
             </ng-template>
             <ng-template pTemplate="emptymessage">
               <tr>
-                <td colspan="6" class="text-center p-4 text-secondary">ไม่พบรายการโปรโมชั่นสำหรับลูกค้ารายนี้</td>
+                <td colspan="4" class="text-center p-4 text-secondary">ไม่พบรายการโปรโมชั่นสำหรับลูกค้ารายนี้</td>
               </tr>
             </ng-template>
           </p-table>
@@ -300,30 +295,32 @@
       </p-tabView>
 
       <!-- สรุปยอด/ส่วนลด — อยู่นอก p-tabView เพื่อให้เห็นตลอด ไม่ว่าจะสลับแท็บใด -->
+      <!-- ส่วนลด % / ส่วนลดจำนวนเงิน / มูลค่าส่วนลด preview ทันทีตอนเลือก/ลบโปรโมชั่นหรือแก้ไขรายการสินค้า
+           (เรียก previewDiscount() ผ่าน Qodt01Service ใช้สูตรเดียวกับตอนบันทึกจริง — ดู PromotionDiscountCalculator)
+           จนกว่าจะ preview เสร็จครั้งแรกจะใช้ค่าจาก detail.discRate/discAmt ที่โหลดมาตอนเปิดหน้าไปก่อน -->
       <div class="qo-summary-wrap flex flex-wrap  gap-4 mt-3 p-3">
-        <!-- ส่วนลด % / ส่วนลดจำนวนเงิน คำนวณจากโปรโมชั่นที่เลือกฝั่ง backend เสมอ — แสดงผลอย่างเดียว, จัดวางตาม requirement (ติดกัน 2 กล่อง) -->
         <div class="qo-discount-group flex gap-4 ml-auto">
           <div class="qo-discount-box flex flex-column gap-1">
-            <label class="qo-summary-label">ส่วนลด %</label>
-            <span class="qo-summary-readonly qo-discount-value">{{ (detail.discRate ?? 0) | number:'1.2-2' }}%</span>
+            <label class="qo-summary-label">ส่วนลด % <i *ngIf="previewLoading" class="pi pi-spin pi-spinner" style="font-size:0.7rem;"></i></label>
+            <span class="qo-summary-readonly qo-discount-value">{{ (previewResult?.discRate ?? detail.discRate ?? 0) | number:'1.2-2' }}%</span>
           </div>
           <div class="qo-discount-box flex flex-column gap-1">
             <label class="qo-summary-label">ส่วนลดจำนวนเงิน</label>
-            <span class="qo-summary-readonly qo-discount-value">{{ (detail.discAmt ?? 0) | number:'1.2-2' }}</span>
+            <span class="qo-summary-readonly qo-discount-value">{{ (previewResult?.discAmt ?? detail.discAmt ?? 0) | number:'1.2-2' }}</span>
           </div>
         </div>
         <div class="qo-summary-col flex flex-column gap-2 ml-5">
           <div class="qo-summary-row">
             <label class="qo-summary-label">รวมจำนวนเงิน</label>
-            <span class="qo-summary-value">{{ (detail.grossAmt ?? 0) | number:'1.2-2' }} บาท</span>
+            <span class="qo-summary-value">{{ (previewResult?.grossAmt ?? detail.grossAmt ?? 0) | number:'1.2-2' }} บาท</span>
           </div>
           <div class="qo-summary-row">
             <label class="qo-summary-label">มูลค่าส่วนลด</label>
-            <span class="qo-summary-value">{{ (detail.totDiscAmt ?? 0) | number:'1.2-2' }} บาท</span>
+            <span class="qo-summary-value">{{ (previewResult?.totDiscAmt ?? detail.totDiscAmt ?? 0) | number:'1.2-2' }} บาท</span>
           </div>
           <div class="qo-summary-row">
             <label class="qo-summary-label font-bold">จำนวนเงินทั้งสิ้น</label>
-            <span class="qo-summary-value font-bold" style="text-decoration: underline;">{{ (detail.totalAmt ?? 0) | number:'1.2-2' }} บาท</span>
+            <span class="qo-summary-value font-bold" style="text-decoration: underline;">{{ (itemsTotalAmt - (previewResult?.totDiscAmt ?? detail.totDiscAmt ?? 0)) | number:'1.2-2' }} บาท</span>
           </div>
         </div>
       </div>

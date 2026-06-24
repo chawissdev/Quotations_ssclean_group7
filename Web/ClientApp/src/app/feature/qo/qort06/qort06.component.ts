@@ -5,6 +5,7 @@ import { NotifyService } from '@app/core/services/notify.service';
 import { QoPriceListDTO, priceStatusLabelKey, priceStatusSeverity, PTagSeverity } from '@app/models/qo/qo-price.model';
 import { Qort06Service, Qort06ListQuery } from './qort06.service';
 import { filter, switchMap } from 'rxjs';
+import { CancelReasonComponent } from '@app/shared/components/cancel-reason/cancel-reason.component';
 
 @Component({
   selector: 'x-qort06',
@@ -140,12 +141,16 @@ export class Qort06Component implements OnInit {
 
   cancelSelected(): void {
     if (!this.selectedRows.length) return;
-    const note = window.prompt('กรุณาระบุเหตุผลการยกเลิก') ?? '';
-    if (!note.trim()) { this.ms.warning('กรุณาระบุเหตุผล'); return; }
     const ids = this.selectedRows.map(r => r.plId);
-    this.md.confirm(`ต้องการยกเลิก ${ids.length} รายการหรือไม่?`).pipe(
-      filter(c => c),
-      switchMap(() => this.sv.cancel(ids, note))
+    // ฟอร์มยืนยัน + เหตุผลการยกเลิก รวมอยู่ใน modal เดียว (CancelReasonComponent) แทน window.prompt + md.confirm เดิม
+    this.md.openComponent({
+      content: CancelReasonComponent,
+      header: 'ยกเลิกรายการ',
+      size: 30,
+      data: { message: `ต้องการยกเลิก ${ids.length} รายการหรือไม่?` }
+    }).pipe(
+      filter((note: string | undefined) => !!note),
+      switchMap((note: string) => this.sv.cancel(ids, note))
     ).subscribe({
       next: () => { this.ms.success('ยกเลิกเรียบร้อย'); this.search(); },
       error: (err) => this.ms.error(this.getErrorMessage(err))
