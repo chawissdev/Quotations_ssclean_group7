@@ -9,7 +9,8 @@
           <h5 class="m-0">ข้อมูลใบเสนอราคา</h5>
           <p-tag [value]="detail.statusName || 'ปกติ'" [severity]="statusSeverity"></p-tag>
         </div>
-        <div class="qo-page-actions">
+        <div class="qo-page-actions flex gap-2">
+          <button pButton label="พิมพ์รายงาน" icon="pi pi-print" class="p-button-danger action-button w-auto" (click)="openPrintDialog()" [disabled]="!detail.qoId" pTooltip="พิมพ์รายงานใบเสนอราคา"></button>
           <button pButton label="บันทึก" icon="pi pi-save" class="p-button-success action-button w-auto" (click)="openSaveDialog()"></button>
           <button pButton label="ย้อนกลับ" icon="pi pi-chevron-left" class="p-button-secondary action-button w-auto" (click)="back()"></button>
         </div>
@@ -340,6 +341,36 @@
         <ng-template pTemplate="footer">
           <button pButton label="ยกเลิก" icon="pi pi-times" class="p-button-text" (click)="showRemarkDialog = false"></button>
           <button pButton label="ยืนยันการบันทึก" icon="pi pi-check" class="p-button-success action-button" [disabled]="!revisionRemark.trim()" (click)="save()"></button>
+        </ng-template>
+      </p-dialog>
+
+      <!-- Print Report Dialog -->
+      <p-dialog header="กำหนดรูปแบบ" [(visible)]="displayPrintDialog" [modal]="true" [style]="{width: '450px'}" [draggable]="false" [resizable]="false">
+        <div class="flex flex-column gap-3 py-2">
+          <div class="font-semibold text-color-secondary">กรุณาเลือกรูปแบบการพิมพ์รายงาน</div>
+          
+          <div class="flex flex-column gap-2 mt-1">
+            <div class="flex align-items-center gap-2">
+              <p-radioButton name="vatOption" [value]="false" [(ngModel)]="showVat" inputId="noVat"></p-radioButton>
+              <label for="noVat" class="cursor-pointer">ไม่แสดง VAT</label>
+            </div>
+            <div class="flex align-items-center gap-2">
+              <p-radioButton name="vatOption" [value]="true" [(ngModel)]="showVat" inputId="hasVat"></p-radioButton>
+              <label for="hasVat" class="cursor-pointer">แสดง VAT</label>
+            </div>
+          </div>
+
+          <div *ngIf="showVat" class="flex flex-column gap-2 ml-4 mt-2">
+            <label for="vatTypeSelect" class="block font-semibold">ประเภทภาษีมูลค่าเพิ่ม <span class="text-red-500">*</span></label>
+            <p-dropdown id="vatTypeSelect" [options]="vatTypes" [(ngModel)]="selectedVatType" optionLabel="text" optionValue="value" placeholder="select" styleClass="w-full"></p-dropdown>
+          </div>
+        </div>
+
+        <ng-template pTemplate="footer">
+          <div class="flex justify-content-end gap-2">
+            <button pButton label="ปิด" icon="pi pi-times" class="p-button-outlined p-button-secondary" (click)="displayPrintDialog = false"></button>
+            <button pButton label="พิมพ์" icon="pi pi-print" class="p-button-primary" [disabled]="showVat && !selectedVatType" (click)="confirmPrint()"></button>
+          </div>
         </ng-template>
       </p-dialog>
 
