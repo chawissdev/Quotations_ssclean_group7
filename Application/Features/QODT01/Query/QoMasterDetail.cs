@@ -62,9 +62,10 @@ namespace Application.Features.QODT01.Query
                     dto.QoSubType = qoMaster.QoSubType;
                     dto.Status = qoMaster.Status;
                     dto.StatusName = qoMaster.Status == "N" ? "บันทึก" :
-                                     qoMaster.Status == "W" ? "รอตรวจสอบ" :
+                                     qoMaster.Status == "W" ? "รออนุมัติ" :
                                      qoMaster.Status == "A" ? "อนุมัติ" :
                                      qoMaster.Status == "R" ? "ส่งกลับ" :
+                                     qoMaster.Status == "O" ? "อ้างอิงใบสั่งขาย" :
                                      qoMaster.Status == "C" ? "ยกเลิก" : "-";
                     dto.Note = qoMaster.Note;
                     dto.QoRemark = qoMaster.QoRemark;

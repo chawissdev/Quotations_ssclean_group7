@@ -100,6 +100,13 @@ namespace Application.Features.QODT01.Command
                     .Where(x => x.OuCode == "1001" && x.ArCode == ar.ArCode && x.IsMaxRev)
                     .FirstOrDefaultAsync(cancellationToken);
 
+                // ทำ revision ใหม่ได้เฉพาะเมื่อใบล่าสุดอยู่สถานะ "อนุมัติ" (A) เท่านั้น
+                // (ตาม pattern เดียวกับ QORT07/QORT11 — ดู requirement: ดึงรายการที่
+                // "อนุมัติแล้ว" + is_max_rev = true เท่านั้น) — ถ้าไม่มี oldMaster
+                // (ลูกค้าใหม่ ยังไม่มีใบเสนอราคา) ถือเป็นการสร้างใบแรก อนุญาตได้ตามปกติ
+                if (oldMaster != null && oldMaster.Status != "A")
+                    throw new Exception($"ใบเสนอราคา {oldMaster.QoNo} ต้องอยู่ในสถานะอนุมัติ (A) ก่อนจึงทำ revision ใหม่ได้");
+
                 string qoNo;
                 int newRevNo = 0;
 

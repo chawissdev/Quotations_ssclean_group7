@@ -68,12 +68,14 @@ export class Qodt01Component implements OnInit {
     this.search();
   }
 
+  // คลิกเลขที่ใบเสนอราคา = แก้ไขปกติ (in-place edit) ไม่ใช่การทำ revision
   openDetail(row: QoQodt01ListDTO): void {
     this.router.navigate(['qo/detail', row.arMasterId]);
   }
 
+  // คลิกปุ่ม "+" = ทำ revision ใหม่ (เฉพาะสถานะ A เท่านั้น — ปุ่มถูกซ่อนใน template ถ้าไม่ใช่ A)
   openNewRevision(row: QoQodt01ListDTO): void {
-    this.router.navigate(['qo/detail', row.arMasterId]);
+    this.router.navigate(['qo/detail', row.arMasterId], { queryParams: { mode: 'revision' } });
   }
 
   showAddDialog = false;

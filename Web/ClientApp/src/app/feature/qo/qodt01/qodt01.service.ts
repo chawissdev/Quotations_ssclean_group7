@@ -26,6 +26,25 @@ export class Qodt01Service {
   saveRevision = (data: QoMasterDetailDTO): Observable<string> =>
     this.http.post<string>('qodt01/save-revision', data);
 
+  // แก้ไขใบเสนอราคาแบบปกติ (ไม่ใช่ revision ใหม่) — update row เดิมตาม qoId
+  editQo = (data: QoMasterDetailDTO): Observable<string> =>
+    this.http.post<string>('qodt01/edit', data);
+
+  // Workflow: N/R --ยืนยัน--> W --อนุมัติ--> A
+  //                       W --ส่งกลับ--> R
+  //           N/R --ยกเลิก--> C
+  submit = (qoId: string): Observable<string> =>
+    this.http.post('qodt01/submit', { qoId }, { responseType: 'text' });
+
+  approve = (qoId: string): Observable<string> =>
+    this.http.post('qodt01/approve', { qoId }, { responseType: 'text' });
+
+  reject = (qoId: string): Observable<string> =>
+    this.http.post('qodt01/reject', { qoId }, { responseType: 'text' });
+
+  cancelQo = (qoId: string, note: string): Observable<string> =>
+    this.http.post('qodt01/cancel', { qoId, note }, { responseType: 'text' });
+
   availableGoods = (): Observable<AvailableGood[]> =>
     this.http.get<AvailableGood[]>('qodt01/available-goods');
 

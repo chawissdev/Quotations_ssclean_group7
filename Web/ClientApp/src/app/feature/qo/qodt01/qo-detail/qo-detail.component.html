@@ -1,18 +1,20 @@
-<p-toast></p-toast>
-
 <div class="grid qo-detail-page" *ngIf="detail">
   <div class="col-12">
     <div class="card p-fluid qo-detail-card">
       <!-- Header Section -->
       <div class="qo-page-header">
         <div class="qo-page-title">
-          <h5 class="m-0">ข้อมูลใบเสนอราคา</h5>
-          <p-tag [value]="detail.statusName || 'ปกติ'" [severity]="statusSeverity"></p-tag>
+          <h5 class="m-0">{{ 'label.QODT01.DetailPage' | translate }}</h5>
+          <p-tag [value]="statusKey ? (statusKey | translate) : (detail.statusName || ('label.QODT01.StatusN' | translate))" [severity]="statusSeverity"></p-tag>
         </div>
         <div class="qo-page-actions flex gap-2">
-          <button pButton label="พิมพ์รายงาน" icon="pi pi-print" class="p-button-danger action-button w-auto" (click)="openPrintDialog()" [disabled]="!detail.qoId" pTooltip="พิมพ์รายงานใบเสนอราคา"></button>
-          <button pButton label="บันทึก" icon="pi pi-save" class="p-button-success action-button w-auto" (click)="openSaveDialog()"></button>
-          <button pButton label="ย้อนกลับ" icon="pi pi-chevron-left" class="p-button-secondary action-button w-auto" (click)="back()"></button>
+          <button pButton [label]="'label.QODT01.PrintReport' | translate" icon="pi pi-print" class="p-button-danger action-button w-auto" (click)="openPrintDialog()" [disabled]="!detail.qoId" [pTooltip]="'label.QODT01.PrintReportTooltip' | translate"></button>
+          <button pButton [label]="'label.QODT01.Save' | translate" icon="pi pi-save" class="p-button-success action-button w-auto" *ngIf="canSave" (click)="openSaveDialog()"></button>
+          <button pButton [label]="'label.QODT01.Submit' | translate" icon="pi pi-send" class="p-button-warning action-button w-auto" *ngIf="canSubmit" (click)="submitQo()"></button>
+          <button pButton [label]="'label.QODT01.Approve' | translate" icon="pi pi-check" class="p-button-success action-button w-auto" *ngIf="canApproveOrReject" (click)="approveQo()"></button>
+          <button pButton [label]="'label.QODT01.Reject' | translate" icon="pi pi-reply" class="p-button-warning action-button w-auto" *ngIf="canApproveOrReject" (click)="rejectQo()"></button>
+          <button pButton [label]="'label.ALL.Cancel' | translate" icon="pi pi-ban" class="p-button-danger action-button w-auto" *ngIf="canCancel" (click)="openCancelDialog()"></button>
+          <button pButton [label]="'label.ALL.Back' | translate" icon="pi pi-chevron-left" class="p-button-secondary action-button w-auto" (click)="back()"></button>
         </div>
       </div>
       <div class="qo-form-shell">
@@ -20,52 +22,52 @@
           <section class="qo-form-section">
             <div class="qo-section-title">
               <i class="pi pi-id-card"></i>
-              <span>ข้อมูลเอกสาร</span>
+              <span>{{ 'label.QODT01.DocumentInfo' | translate }}</span>
             </div>
             <div class="qo-field-grid">
               <div class="field qo-field span-full">
-                <label>ประเภทเอกสารย่อย <span>*</span></label>
+                <label>{{ 'label.QODT01.QoSubTypeLabel' | translate }} <span>*</span></label>
                 <!-- B106: ถ้าเป็น new revision (มี qoId แล้ว) ห้ามแก้ประเภทเอกสารย่อย -->
                 <input pInputText type="text" [(ngModel)]="detail.qoSubType" [disabled]="!!detail.qoId"
-                       [placeholder]="detail.qoId ? 'แก้ไขไม่ได้เมื่อทำ revision' : 'ระบุประเภทเอกสารย่อย'"
+                       [placeholder]="detail.qoId ? ('label.QODT01.QoSubTypeDisabledPlaceholder' | translate) : ('label.QODT01.QoSubTypePlaceholder' | translate)"
                        class="p-inputtext-sm" />
               </div>
 
               <div class="field qo-field span-2">
-                <label>เลขที่ใบเสนอราคา <span>*</span></label>
+                <label>{{ 'label.QODT01.QoNo' | translate }} <span>*</span></label>
                 <input pInputText type="text" [value]="detail.qoNo || 'Auto Generated'" [disabled]="true" class="p-inputtext-sm font-bold text-primary" />
               </div>
 
               <div class="field qo-field">
-                <label>Revision</label>
+                <label>{{ 'label.QODT01.RevNo' | translate }}</label>
                 <input pInputText type="text" [value]="detail.revNo" [disabled]="true" class="p-inputtext-sm font-bold text-center" />
               </div>
 
               <div class="field qo-field span-full">
-                <label>ลูกค้า <span>*</span></label>
+                <label>{{ 'label.QODT01.Customer' | translate }} <span>*</span></label>
                 <input pInputText type="text" [value]="detail.arCode + ' - ' + (detail.arNameTha || '')" [disabled]="true" class="p-inputtext-sm" />
               </div>
 
               <div class="field qo-field">
-                <label>แฟ้มราคา <span>*</span></label>
+                <label>{{ 'label.QODT01.PriceList' | translate }} <span>*</span></label>
                 <!-- แสดง code - ชื่อ แทน GUID ดิบ; ระบบเลือกให้อัตโนมัติตามลูกค้า (B120) -->
                 <input pInputText type="text"
                        [value]="detail.plCode ? (detail.plCode + (detail.plNameTha ? ' - ' + detail.plNameTha : '')) : (detail.plId || '')"
-                       [disabled]="true" placeholder="(ระบบเลือกแฟ้มราคาให้อัตโนมัติ)"
+                       [disabled]="true" [placeholder]="'label.QODT01.PriceListPlaceholder' | translate"
                        class="p-inputtext-sm" />
               </div>
 
               <div class="field qo-field span-2">
-                <label>พนักงานขาย <span>*</span></label>
+                <label>{{ 'label.QODT01.StaffLabel' | translate }} <span>*</span></label>
                 <!-- แสดง code - ชื่อ; ค่าเริ่มต้นมาจากพนักงานขายของลูกค้า (B119) -->
                 <input pInputText type="text"
                        [value]="detail.staffCode ? (detail.staffCode + (detail.staffName ? ' - ' + detail.staffName : '')) : ''"
-                       [disabled]="true" placeholder="(ค่าเริ่มต้นจากพนักงานขายของลูกค้า)"
+                       [disabled]="true" [placeholder]="'label.QODT01.StaffPlaceholder' | translate"
                        class="p-inputtext-sm" />
               </div>
 
               <div class="field qo-field span-full">
-                <label>หมายเหตุ</label>
+                <label>{{ 'label.QODT01.Note' | translate }}</label>
                 <textarea pInputTextarea rows="3" [(ngModel)]="detail.note" class="p-inputtext-sm"></textarea>
               </div>
             </div>
@@ -74,43 +76,43 @@
           <section class="qo-form-section">
             <div class="qo-section-title">
               <i class="pi pi-calendar-clock"></i>
-              <span>เงื่อนไขและการชำระเงิน</span>
+              <span>{{ 'label.QODT01.TermsAndPayment' | translate }}</span>
             </div>
             <div class="qo-field-grid qo-terms-grid">
               <div class="field qo-field">
-                <label>วันที่เสนอราคา <span>*</span></label>
+                <label>{{ 'label.QODT01.QoDate' | translate }} <span>*</span></label>
                 <p-calendar [(ngModel)]="detail.qoDate" dateFormat="dd/mm/yy" [showIcon]="true" inputStyleClass="p-inputtext-sm" styleClass="w-full"></p-calendar>
               </div>
 
               <div class="field qo-field qo-right-field">
-                <label>สถานะ</label>
-                <input pInputText type="text" [value]="detail.statusName || 'ปกติ'" [disabled]="true" class="p-inputtext-sm text-center" />
+                <label>{{ 'label.ALL.Status' | translate }}</label>
+                <input pInputText type="text" [value]="statusKey ? (statusKey | translate) : (detail.statusName || ('label.QODT01.StatusN' | translate))" [disabled]="true" class="p-inputtext-sm text-center" />
               </div>
 
               <div class="field qo-field">
-                <label>ราคามีผลถึง</label>
+                <label>{{ 'label.QODT01.EndDateLabel' | translate }}</label>
                 <p-calendar [(ngModel)]="detail.endDate" dateFormat="dd/mm/yy" [showIcon]="true" inputStyleClass="p-inputtext-sm" styleClass="w-full"></p-calendar>
               </div>
 
-              <div class="qo-or-separator">หรือ</div>
+              <div class="qo-or-separator">{{ 'label.QODT01.OrSeparator' | translate }}</div>
 
               <div class="field qo-field qo-right-field">
-                <label>จำนวนวันนับจากวันที่เสนอราคา</label>
+                <label>{{ 'label.QODT01.LeadTimeLabel' | translate }}</label>
                 <p-inputNumber [(ngModel)]="detail.leadTime" [min]="0" [showButtons]="true" inputStyleClass="p-inputtext-sm" styleClass="w-full"></p-inputNumber>
               </div>
 
               <div class="field qo-field span-full">
-                <label>การชำระเงิน</label>
+                <label>{{ 'label.QODT01.Payment' | translate }}</label>
                 <input pInputText type="text" [(ngModel)]="detail.paymentCode" class="p-inputtext-sm" />
               </div>
 
               <div class="field qo-field span-full">
-                <label>รายละเอียดการส่งมอบ</label>
+                <label>{{ 'label.QODT01.DeliveryDetail' | translate }}</label>
                 <input pInputText type="text" [(ngModel)]="detail.deliveryDetail" class="p-inputtext-sm" />
               </div>
 
               <div class="field qo-field span-full">
-                <label>รายละเอียดการชำระเงิน</label>
+                <label>{{ 'label.QODT01.PaymentDetail' | translate }}</label>
                 <textarea pInputTextarea rows="3" [(ngModel)]="detail.paymentDetail" class="p-inputtext-sm"></textarea>
               </div>
             </div>
@@ -120,26 +122,26 @@
         <section class="qo-form-section qo-other-section">
           <div class="qo-section-title">
             <i class="pi pi-align-left"></i>
-            <span>รายละเอียดอื่น ๆ</span>
+            <span>{{ 'label.QODT01.OtherDetails' | translate }}</span>
           </div>
           <div class="qo-other-grid">
             <div class="field qo-field">
-              <label>ผู้ที่ติดต่อด้วย</label>
-              <input pInputText type="text" [(ngModel)]="detail.contactName" class="p-inputtext-sm" placeholder="ชื่อผู้ติดต่อ (เรียน...)" />
+              <label>{{ 'label.QODT01.ContactName' | translate }}</label>
+              <input pInputText type="text" [(ngModel)]="detail.contactName" class="p-inputtext-sm" [placeholder]="'label.QODT01.ContactNamePlaceholder' | translate" />
             </div>
 
             <div class="field qo-field span-2">
-              <label>หัวเรื่อง</label>
-              <input pInputText type="text" [(ngModel)]="detail.qoTitle" class="p-inputtext-sm" placeholder="เช่น Change Request 2/65" />
+              <label>{{ 'label.QODT01.QoTitle' | translate }}</label>
+              <input pInputText type="text" [(ngModel)]="detail.qoTitle" class="p-inputtext-sm" [placeholder]="'label.QODT01.QoTitlePlaceholder' | translate" />
             </div>
 
             <div class="field qo-field span-full">
-              <label>คำลงท้าย (หมายเหตุ)</label>
+              <label>{{ 'label.QODT01.QoRemarkLabel' | translate }}</label>
               <textarea pInputTextarea rows="3" [(ngModel)]="detail.qoRemark" class="p-inputtext-sm"></textarea>
             </div>
 
             <div class="field qo-field span-full">
-              <label>คำลงท้าย</label>
+              <label>{{ 'label.QODT01.LetterClosing' | translate }}</label>
               <textarea pInputTextarea rows="3" [(ngModel)]="detail.letterClosing" class="p-inputtext-sm"></textarea>
             </div>
           </div>
@@ -151,21 +153,21 @@
       <!-- Tabs Section -->
       <p-tabView class="tabview-custom">
         <!-- Tab 1: Promotions -->
-        <p-tabPanel header="ข้อมูลโปรโมชั่น" leftIcon="pi pi-tags">
+        <p-tabPanel [header]="'label.QODT01.PromotionTab' | translate" leftIcon="pi pi-tags">
           <div class="flex justify-content-end align-items-center gap-2 mb-3">
             <p-dropdown [options]="availablePromotionsToAdd" [(ngModel)]="selectedPromotionToAdd" optionLabel="displayName"
-                        placeholder="ค้นหา/เลือกโปรโมชั่น" [filter]="true" filterBy="proNo,proDescTh" [showClear]="true"
+                        [placeholder]="'label.QODT01.PromotionSearchPlaceholder' | translate" [filter]="true" filterBy="proNo,proDescTh" [showClear]="true"
                         appendTo="body" styleClass="w-20rem"></p-dropdown>
-            <button pButton label="เพิ่ม" icon="pi pi-plus" class="p-button-outlined action-button w-auto" [disabled]="!selectedPromotionToAdd" (click)="addPromotion()"></button>
+            <button pButton [label]="'label.ALL.Add' | translate" icon="pi pi-plus" class="p-button-outlined action-button w-auto" [disabled]="!selectedPromotionToAdd" (click)="addPromotion()"></button>
           </div>
           <!-- คอลัมน์ตาม requirement (sheet IVDT10 แถว 84-88): โปรโมชั่น / วันที่มีผลใช้งาน / ประเภทโปรโมชั่น / ลบ -->
           <p-table [value]="detail.promotions" [responsiveLayout]="'scroll'" styleClass="p-datatable-striped p-datatable-gridlines p-datatable-sm">
             <ng-template pTemplate="header">
               <tr>
-                <th>โปรโมชั่น</th>
-                <th style="width: 14rem;" class="text-center">วันที่มีผลใช้งาน</th>
-                <th style="width: 12rem;">ประเภทโปรโมชั่น</th>
-                <th style="width: 3rem;" class="text-center">ลบ</th>
+                <th class="text-center">{{ 'label.QODT01.Promos' | translate }}</th>
+                <th style="width: 14rem;" class="text-center">{{ 'label.QODT01.ActivePeriod' | translate }}</th>
+                <th style="width: 12rem;" class="text-center">{{ 'label.QODT01.ProType' | translate }}</th>
+                <th style="width: 3rem;" class="text-center">{{ 'label.ALL.Delete' | translate }}</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-pro let-i="rowIndex">
@@ -180,31 +182,31 @@
             </ng-template>
             <ng-template pTemplate="emptymessage">
               <tr>
-                <td colspan="4" class="text-center p-4 text-secondary">ไม่พบรายการโปรโมชั่นสำหรับลูกค้ารายนี้</td>
+                <td colspan="4" class="text-center p-4 text-secondary">{{ 'label.QODT01.PromotionEmpty' | translate }}</td>
               </tr>
             </ng-template>
           </p-table>
         </p-tabPanel>
 
         <!-- Tab 2: Products/Services -->
-        <p-tabPanel header="ข้อมูลสินค้า/บริการ" leftIcon="pi pi-shopping-cart">
+        <p-tabPanel [header]="'label.QODT01.ProductTab' | translate" leftIcon="pi pi-shopping-cart">
           <div class="flex justify-content-end align-items-center gap-2 mb-3">
             <p-dropdown [options]="availableGoodsToAdd" [(ngModel)]="selectedProductToAdd" optionLabel="displayName"
-                        placeholder="ค้นหา/เลือกสินค้าหรือบริการ" [filter]="true" filterBy="itemCode,itemName" [showClear]="true"
+                        [placeholder]="'label.QODT01.ProductSearchPlaceholder' | translate" [filter]="true" filterBy="itemCode,itemName" [showClear]="true"
                         appendTo="body" styleClass="w-20rem"></p-dropdown>
-            <button pButton label="เพิ่ม" icon="pi pi-plus" class="p-button-outlined action-button w-auto" [disabled]="!selectedProductToAdd" (click)="addProduct()"></button>
+            <button pButton [label]="'label.ALL.Add' | translate" icon="pi pi-plus" class="p-button-outlined action-button w-auto" [disabled]="!selectedProductToAdd" (click)="addProduct()"></button>
           </div>
           <p-table [value]="detail.items" [responsiveLayout]="'scroll'" styleClass="p-datatable-striped p-datatable-gridlines p-datatable-sm">
             <ng-template pTemplate="header">
               <tr>
-                <th>สินค้า/บริการ</th>
-                <th>คำอธิบายเพิ่มเติม</th>
-                <th style="width: 9rem;">อัตราบรรจุ/หน่วย</th>
-                <th style="width: 9rem;" class="text-right">ราคาขายต่อหน่วย</th>
-                <th style="width: 10rem;" class="text-right">ราคาเสนอขาย</th>
-                <th style="width: 8rem;" class="text-center">จำนวน</th>
-                <th style="width: 10rem;" class="text-right">รวม</th>
-                <th style="width: 3rem;" class="text-center">ลบ</th>
+                <th class="text-center">{{ 'label.QODT01.Item' | translate }}</th>
+                <th class="text-center">{{ 'label.QODT01.ItemDescLabel' | translate }}</th>
+                <th style="width: 9rem;" class="text-center">{{ 'label.QODT01.UnitRatioLabel' | translate }}</th>
+                <th style="width: 9rem;" class="text-center">{{ 'label.QODT01.UPriceExLabel' | translate }}</th>
+                <th style="width: 10rem;" class="text-center">{{ 'label.QODT01.OfferPrice' | translate }}</th>
+                <th style="width: 8rem;" class="text-center">{{ 'label.QODT01.QtyLabel' | translate }}</th>
+                <th style="width: 10rem;" class="text-center">{{ 'label.QODT01.LineTotal' | translate }}</th>
+                <th style="width: 3rem;" class="text-center">{{ 'label.ALL.Delete' | translate }}</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-item let-i="rowIndex">
@@ -212,8 +214,8 @@
                 <td class="font-semibold">{{ item.itemCode }} - {{ item.itemName }}</td>
                 <td>
                   <div class="flex gap-1 align-items-center">
-                    <input pInputText type="text" [(ngModel)]="item.itemDesc" class="p-inputtext-sm" placeholder="ระบุคำอธิบาย..." style="flex:1" />
-                    <button pButton icon="pi pi-plus" pTooltip="เพิ่มคำอธิบายนี้เป็นค่าเริ่มต้นของรายการ" class="p-button-text p-button-sm m-0 p-1" (click)="addItemDescToMaster(item)"></button>
+                    <input pInputText type="text" [(ngModel)]="item.itemDesc" class="p-inputtext-sm" [placeholder]="'label.QODT01.ItemDescPlaceholder' | translate" style="flex:1" />
+                    <button pButton icon="pi pi-plus" [pTooltip]="'label.QODT01.SetDefaultDescTooltip' | translate" class="p-button-text p-button-sm m-0 p-1" (click)="addItemDescToMaster(item)"></button>
                   </div>
                 </td>
                 <td>{{ unitDisplay(item) }}</td>
@@ -232,12 +234,12 @@
             </ng-template>
             <ng-template pTemplate="emptymessage">
               <tr>
-                <td colspan="8" class="text-center p-4 text-secondary">ไม่พบรายการสินค้า/บริการในผังราคาของลูกค้ารายนี้</td>
+                <td colspan="8" class="text-center p-4 text-secondary">{{ 'label.QODT01.ProductEmpty' | translate }}</td>
               </tr>
             </ng-template>
             <ng-template pTemplate="footer">
               <tr>
-                <td colspan="6" class="text-right font-bold">รวมทั้งสิ้น</td>
+                <td colspan="6" class="text-right font-bold">{{ 'label.QODT01.GrandTotal' | translate }}</td>
                 <td class="text-right font-bold">{{ itemsTotalAmt | number:'1.2-2' }}</td>
                 <td></td>
               </tr>
@@ -246,23 +248,23 @@
         </p-tabPanel>
 
         <!-- Tab 3: Attachments -->
-        <p-tabPanel header="แนบเอกสาร" leftIcon="pi pi-paperclip">
+        <p-tabPanel [header]="'label.QODT01.AttachmentTab' | translate" leftIcon="pi pi-paperclip">
           <div class="flex justify-content-between align-items-center mb-3">
-            <span class="text-secondary">เอกสารแนบประกอบการเสนอราคา (ไฟล์ PDF, รูปภาพ หรือเอกสารทั่วไป)</span>
+            <span class="text-secondary">{{ 'label.QODT01.AttachmentDesc' | translate }}</span>
             <div>
               <input type="file" style="display:none" #fileInput (change)="onUpload($event)">
-              <button pButton label="อัปโหลดเอกสาร" icon="pi pi-upload" class="p-button-primary action-button w-auto" (click)="fileInput.click()"></button>
+              <button pButton [label]="'label.QODT01.UploadDocument' | translate" icon="pi pi-upload" class="p-button-primary action-button w-auto" (click)="fileInput.click()"></button>
             </div>
           </div>
 
           <p-table [value]="detail.contents" [responsiveLayout]="'scroll'" styleClass="p-datatable-striped p-datatable-gridlines p-datatable-sm">
             <ng-template pTemplate="header">
               <tr>
-                <th style="width: 5rem;" class="text-center">ลำดับ</th>
-                <th>ชื่อไฟล์</th>
-                <th>คำอธิบายรายละเอียดไฟล์</th>
-                <th style="width: 3rem;" class="text-center">Rev</th>
-                <th style="width: 5rem;" class="text-center">จัดการ</th>
+                <th style="width: 5rem;" class="text-center">{{ 'label.QODT01.Seq' | translate }}</th>
+                <th class="text-center">{{ 'label.QODT01.FileNameLabel' | translate }}</th>
+                <th class="text-center">{{ 'label.QODT01.ContentDescLabel' | translate }}</th>
+                <th style="width: 3rem;" class="text-center">{{ 'label.QODT01.RevShort' | translate }}</th>
+                <th style="width: 5rem;" class="text-center">{{ 'label.QODT01.Manage' | translate }}</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-row let-i="rowIndex">
@@ -276,7 +278,7 @@
                   <span *ngIf="!row.filePath" class="font-semibold text-secondary">{{ row.fileName }}</span>
                 </td>
                 <td>
-                  <input pInputText type="text" [(ngModel)]="row.contentDesc" class="p-inputtext-sm" placeholder="กรอกคำอธิบายไฟล์แนบ..." />
+                  <input pInputText type="text" [(ngModel)]="row.contentDesc" class="p-inputtext-sm" [placeholder]="'label.QODT01.ContentDescPlaceholder' | translate" />
                 </td>
                 <td class="text-center">
                   <p-checkbox [(ngModel)]="row.revisionFlag" [binary]="true"></p-checkbox>
@@ -288,7 +290,7 @@
             </ng-template>
             <ng-template pTemplate="emptymessage">
               <tr>
-                <td colspan="5" class="text-center p-4 text-secondary">ยังไม่มีเอกสารแนบสำหรับใบเสนอราคานี้</td>
+                <td colspan="5" class="text-center p-4 text-secondary">{{ 'label.QODT01.AttachmentEmpty' | translate }}</td>
               </tr>
             </ng-template>
           </p-table>
@@ -302,71 +304,67 @@
       <div class="qo-summary-wrap flex flex-wrap  gap-4 mt-3 p-3">
         <div class="qo-discount-group flex gap-4 ml-auto">
           <div class="qo-discount-box flex flex-column gap-1">
-            <label class="qo-summary-label">ส่วนลด % <i *ngIf="previewLoading" class="pi pi-spin pi-spinner" style="font-size:0.7rem;"></i></label>
+            <label class="qo-summary-label">{{ 'label.QODT01.DiscRateLabel' | translate }} <i *ngIf="previewLoading" class="pi pi-spin pi-spinner" style="font-size:0.7rem;"></i></label>
             <span class="qo-summary-readonly qo-discount-value">{{ (previewResult?.discRate ?? detail.discRate ?? 0) | number:'1.2-2' }}%</span>
           </div>
           <div class="qo-discount-box flex flex-column gap-1">
-            <label class="qo-summary-label">ส่วนลดจำนวนเงิน</label>
+            <label class="qo-summary-label">{{ 'label.QODT01.DiscAmtLabel' | translate }}</label>
             <span class="qo-summary-readonly qo-discount-value">{{ (previewResult?.discAmt ?? detail.discAmt ?? 0) | number:'1.2-2' }}</span>
           </div>
         </div>
         <div class="qo-summary-col flex flex-column gap-2 ml-5">
           <div class="qo-summary-row">
-            <label class="qo-summary-label">รวมจำนวนเงิน</label>
-            <span class="qo-summary-value">{{ (previewResult?.grossAmt ?? detail.grossAmt ?? 0) | number:'1.2-2' }} บาท</span>
+            <label class="qo-summary-label">{{ 'label.QODT01.GrossAmtLabel' | translate }}</label>
+            <span class="qo-summary-value">{{ (previewResult?.grossAmt ?? detail.grossAmt ?? 0) | number:'1.2-2' }} {{ 'label.QODT01.CurrencyUnit' | translate }}</span>
           </div>
           <div class="qo-summary-row">
-            <label class="qo-summary-label">มูลค่าส่วนลด</label>
-            <span class="qo-summary-value">{{ (previewResult?.totDiscAmt ?? detail.totDiscAmt ?? 0) | number:'1.2-2' }} บาท</span>
+            <label class="qo-summary-label">{{ 'label.QODT01.TotDiscAmtLabel' | translate }}</label>
+            <span class="qo-summary-value">{{ (previewResult?.totDiscAmt ?? detail.totDiscAmt ?? 0) | number:'1.2-2' }} {{ 'label.QODT01.CurrencyUnit' | translate }}</span>
           </div>
           <div class="qo-summary-row">
-            <label class="qo-summary-label font-bold">จำนวนเงินทั้งสิ้น</label>
-            <span class="qo-summary-value font-bold" style="text-decoration: underline;">{{ (itemsTotalAmt - (previewResult?.totDiscAmt ?? detail.totDiscAmt ?? 0)) | number:'1.2-2' }} บาท</span>
+            <label class="qo-summary-label font-bold">{{ 'label.QODT01.GrandTotalAmtLabel' | translate }}</label>
+            <span class="qo-summary-value font-bold" style="text-decoration: underline;">{{ (itemsTotalAmt - (previewResult?.totDiscAmt ?? detail.totDiscAmt ?? 0)) | number:'1.2-2' }} {{ 'label.QODT01.CurrencyUnit' | translate }}</span>
           </div>
         </div>
       </div>
       </div>
 
-      <!-- Save Revision Remark Dialog -->
-      <p-dialog header="หมายเหตุการเปลี่ยน Revision" [(visible)]="showRemarkDialog" [modal]="true" [style]="{ width: '520px' }" styleClass="revision-remark-dialog" [draggable]="false" [resizable]="false">
-        <div class="revision-dialog-body">
-          <div class="field qo-field">
-            <label for="remark">กรุณาระบุหมายเหตุการแก้ไข / เปลี่ยนแปลง Revision</label>
-            <textarea id="remark" pInputTextarea rows="5" [(ngModel)]="revisionRemark" placeholder="ตัวอย่าง: แก้ไขราคาเสนอขายพิเศษตามข้อตกลงร่วมกัน..." class="font-semibold"></textarea>
-          </div>
+      <!-- เหตุผลการทำ Revision: แสดงเฉพาะตอนเข้าหน้านี้ผ่านปุ่ม "+" (new revision) เท่านั้น — requirement D124 -->
+      <div class="grid p-fluid mt-3" *ngIf="isRevisionMode">
+        <div class="col-12 field">
+          <label for="remark" class="font-semibold">{{ 'label.QODT01.RevisionRemark' | translate }} <span class="text-red-500">*</span></label>
+          <textarea id="remark" pInputTextarea rows="3" [(ngModel)]="revisionRemark" [placeholder]="'label.QODT01.RevisionRemarkPlaceholder' | translate" class="font-semibold"></textarea>
         </div>
-        <ng-template pTemplate="footer">
-          <button pButton label="ยกเลิก" icon="pi pi-times" class="p-button-text" (click)="showRemarkDialog = false"></button>
-          <button pButton label="ยืนยันการบันทึก" icon="pi pi-check" class="p-button-success action-button" [disabled]="!revisionRemark.trim()" (click)="save()"></button>
-        </ng-template>
-      </p-dialog>
+      </div>
+
+      <!-- เหตุผลการยกเลิก: ใช้ CancelReasonComponent (modal เดียวกับ QORT05/06) แทน p-dialog เดิม -->
 
       <!-- Print Report Dialog -->
-      <p-dialog header="กำหนดรูปแบบ" [(visible)]="displayPrintDialog" [modal]="true" [style]="{width: '450px'}" [draggable]="false" [resizable]="false">
+      <p-dialog [header]="'label.QODT01.PrintFormatHeader' | translate" [(visible)]="displayPrintDialog" [modal]="true" [style]="{width: '450px'}" [draggable]="false" [resizable]="false">
         <div class="flex flex-column gap-3 py-2">
-          <div class="font-semibold text-color-secondary">กรุณาเลือกรูปแบบการพิมพ์รายงาน</div>
-          
+          <div class="font-semibold text-color-secondary">{{ 'label.QODT01.PrintFormatDesc' | translate }}</div>
+
           <div class="flex flex-column gap-2 mt-1">
             <div class="flex align-items-center gap-2">
               <p-radioButton name="vatOption" [value]="false" [(ngModel)]="showVat" inputId="noVat"></p-radioButton>
-              <label for="noVat" class="cursor-pointer">ไม่แสดง VAT</label>
+              <label for="noVat" class="cursor-pointer">{{ 'label.QODT01.HideVat' | translate }}</label>
             </div>
             <div class="flex align-items-center gap-2">
               <p-radioButton name="vatOption" [value]="true" [(ngModel)]="showVat" inputId="hasVat"></p-radioButton>
-              <label for="hasVat" class="cursor-pointer">แสดง VAT</label>
+              <label for="hasVat" class="cursor-pointer">{{ 'label.QODT01.ShowVat' | translate }}</label>
             </div>
           </div>
 
           <div *ngIf="showVat" class="flex flex-column gap-2 ml-4 mt-2">
-            <label for="vatTypeSelect" class="block font-semibold">ประเภทภาษีมูลค่าเพิ่ม <span class="text-red-500">*</span></label>
+            <label for="vatTypeSelect" class="block font-semibold">{{ 'label.QODT01.VatTypeLabel' | translate }} <span class="text-red-500">*</span></label>
             <p-dropdown id="vatTypeSelect" [options]="vatTypes" [(ngModel)]="selectedVatType" optionLabel="text" optionValue="value" placeholder="select" styleClass="w-full"></p-dropdown>
           </div>
         </div>
 
         <ng-template pTemplate="footer">
           <div class="flex justify-content-end gap-2">
-            <button pButton label="ปิด" icon="pi pi-times" class="p-button-outlined p-button-secondary" (click)="displayPrintDialog = false"></button>
-            <button pButton label="พิมพ์" icon="pi pi-print" class="p-button-primary" [disabled]="showVat && !selectedVatType" (click)="confirmPrint()"></button>
+            <button pButton [label]="'label.ALL.Close' | translate" icon="pi pi-times" class="p-button-outlined p-button-secondary" (click)="displayPrintDialog = false"></button>
+            <button pButton [label]="'label.QODT01.PrintAction' | translate" icon="pi pi-print" class="p-button-primary" [disabled]="showVat && !selectedVatType" (click)="confirmPrint()"></button>
           </div>
         </ng-template>
       </p-dialog>

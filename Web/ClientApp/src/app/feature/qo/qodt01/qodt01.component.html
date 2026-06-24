@@ -1,7 +1,7 @@
 <div class="grid">
   <div class="col-12">
     <div class="card">
-      <h5>ค้นหา Quote Domestic</h5>
+      <h5>{{ 'label.QODT01.ListPageTitle' | translate }}</h5>
 
       <div class="grid p-fluid mb-2">
         <div class="col-12 lg:col-3">
@@ -40,28 +40,28 @@
         </div>
         <div class="col-12 lg:col-4 flex align-items-center gap-2">
           <p-checkbox [(ngModel)]="filter.onlyRevision" [binary]="true" inputId="onlyRevision"></p-checkbox>
-          <label for="onlyRevision">Revision</label>
+          <label for="onlyRevision">{{ 'label.QODT01.RevisionCheckbox' | translate }}</label>
         </div>
       </div>
 
       <div class="flex gap-2 mb-3">
-        <button icon="pi pi-search" label="ค้นหา" (click)="search()"></button>
-        <button icon="pi pi-times" severity="secondary" label="ล้างข้อมูล" (click)="clearFilter()"></button>
-        <button pButton label="เพิ่ม" icon="pi pi-plus" class="p-button-success w-auto" (click)="openAddDialog()"></button>
+        <button icon="pi pi-search" [label]="'label.ALL.Search' | translate" (click)="search()"></button>
+        <button icon="pi pi-times" severity="secondary" [label]="'label.ALL.Clear' | translate" (click)="clearFilter()"></button>
+        <button pButton [label]="'label.ALL.Add' | translate" icon="pi pi-plus" class="p-button-success w-auto" (click)="openAddDialog()"></button>
       </div>
 
       <datatable [rows]="list">
         <ng-template pTemplate="header">
           <tr>
-            <th>เลขที่ใบเสนอราคา</th>
+            <th>{{ 'label.QODT01.QoNoColumn' | translate }}</th>
             <th class="text-center">Rev</th>
-            <th>ลูกค้า</th>
-            <th>พนักงานขาย</th>
-            <th class="text-center">ราคามีผลถึง</th>
-            <th>ผู้อนุมัติ</th>
-            <th class="text-center">วันที่อนุมัติ</th>
-            <th class="text-center">สถานะ</th>
-            <th class="text-center">New Revision</th>
+            <th>{{ 'label.QODT01.CustomerColumn' | translate }}</th>
+            <th>{{ 'label.QODT01.StaffColumn' | translate }}</th>
+            <th class="text-center">{{ 'label.QODT01.EndDateColumn' | translate }}</th>
+            <th>{{ 'label.QODT01.ApproverColumn' | translate }}</th>
+            <th class="text-center">{{ 'label.QODT01.ApprovedDateColumn' | translate }}</th>
+            <th class="text-center">{{ 'label.QODT01.StatusColumn' | translate }}</th>
+            <th class="text-center">{{ 'label.QODT01.NewRevisionColumn' | translate }}</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-row>
@@ -71,7 +71,7 @@
             </td>
             <td class="text-center">
               {{ row.revNo }}
-              <i *ngIf="row.isRevision" class="pi pi-refresh text-blue-600 ml-1" title="มีการทำ revision"></i>
+              <i *ngIf="row.isRevision" class="pi pi-refresh text-blue-600 ml-1" [title]="'label.QODT01.RevisionIconTooltip' | translate"></i>
             </td>
             <td>{{ row.arCode }} - {{ row.arNameTha }}</td>
             <td>{{ row.salesId }}</td>
@@ -80,32 +80,33 @@
             <td class="text-center">{{ row.approvedDate ? (row.approvedDate | date:'dd/MM/yyyy') : '-' }}</td>
             <td class="text-center">{{ row.statusName }}</td>
             <td class="text-center">
-              <a href="javascript:void(0)" (click)="openNewRevision(row)" title="ทำ Revision ใหม่">
+              <a *ngIf="row.status === 'A'" href="javascript:void(0)" (click)="openNewRevision(row)" [title]="'label.QODT01.NewRevisionTooltip' | translate">
                 <i class="pi pi-plus-circle text-green-600" style="font-size: 1.25rem;"></i>
               </a>
+              <span *ngIf="row.status !== 'A'">-</span>
             </td>
           </tr>
         </ng-template>
       </datatable>
 
       <!-- Dialog เลือกลูกค้าเพื่อสร้างใบเสนอราคาใหม่ -->
-      <p-dialog header="สร้างใบเสนอราคาใหม่" [(visible)]="showAddDialog" [modal]="true"
+      <p-dialog [header]="'label.QODT01.AddDialogHeader' | translate" [(visible)]="showAddDialog" [modal]="true"
                 [style]="{ width: '480px' }" [draggable]="false" [resizable]="false">
         <div class="grid p-fluid">
           <div class="col-12 field">
-            <label class="font-semibold mb-2">เลือกลูกค้า <span class="text-secondary">(เฉพาะลูกค้าในประเทศที่อนุมัติแล้วและยังไม่มีใบเสนอราคา)</span></label>
+            <label class="font-semibold mb-2">{{ 'label.QODT01.SelectCustomerLabel' | translate }} <span class="text-secondary">({{ 'label.QODT01.SelectCustomerHint' | translate }})</span></label>
             <p-dropdown [options]="newQuoteCustomers" [(ngModel)]="selectedCustomerId"
                         optionLabel="displayName" optionValue="arMasterId"
                         [filter]="true" filterBy="displayName" appendTo="body"
                         [style]="{ width: '100%' }" [autoDisplayFirst]="false"
-                        placeholder="ค้นหา / เลือกลูกค้า" [showClear]="true"
-                        [emptyMessage]="loadingCustomers ? 'กำลังโหลด...' : 'ไม่มีลูกค้าที่สร้างใบเสนอราคาใหม่ได้'">
+                        [placeholder]="'label.QODT01.SelectCustomerPlaceholder' | translate" [showClear]="true"
+                        [emptyMessage]="loadingCustomers ? ('label.QODT01.LoadingText' | translate) : ('label.QODT01.NoCustomerAvailable' | translate)">
             </p-dropdown>
           </div>
         </div>
         <ng-template pTemplate="footer">
-          <button pButton label="ยกเลิก" icon="pi pi-times" class="p-button-text" (click)="showAddDialog = false"></button>
-          <button pButton label="สร้างใบเสนอราคา" icon="pi pi-check" class="p-button-success"
+          <button pButton [label]="'label.ALL.Cancel' | translate" icon="pi pi-times" class="p-button-text" (click)="showAddDialog = false"></button>
+          <button pButton [label]="'label.QODT01.CreateQuotation' | translate" icon="pi pi-check" class="p-button-success"
                   [disabled]="!selectedCustomerId" (click)="confirmAdd()"></button>
         </ng-template>
       </p-dialog>

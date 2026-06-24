@@ -83,6 +83,45 @@ namespace Web.Controllers.QO
             return Ok(await Mediator.Send(command));
         }
 
+        // แก้ไขใบเสนอราคาแบบปกติ (ไม่ใช่การทำ revision ใหม่) — update qo_master row เดิม
+        [AllowAnonymous]
+        [HttpPost("edit")]
+        public async Task<ActionResult<Guid>> Edit([FromBody] EditQo.Command command)
+        {
+            return Ok(await Mediator.Send(command));
+        }
+
+        // Workflow ใบเสนอราคา: N/R --ยืนยัน--> W --อนุมัติ--> A
+        //                                  W --ส่งกลับ--> R
+        //                       N/R --ยกเลิก--> C
+        [AllowAnonymous]
+        [HttpPost("submit")]
+        public async Task<ActionResult<string>> Submit([FromBody] Submit.Command command)
+        {
+            return Ok(await Mediator.Send(command));
+        }
+
+        [AllowAnonymous]
+        [HttpPost("approve")]
+        public async Task<ActionResult<string>> Approve([FromBody] Approve.Command command)
+        {
+            return Ok(await Mediator.Send(command));
+        }
+
+        [AllowAnonymous]
+        [HttpPost("reject")]
+        public async Task<ActionResult<string>> Reject([FromBody] Reject.Command command)
+        {
+            return Ok(await Mediator.Send(command));
+        }
+
+        [AllowAnonymous]
+        [HttpPost("cancel")]
+        public async Task<ActionResult<string>> Cancel([FromBody] Cancel.Command command)
+        {
+            return Ok(await Mediator.Send(command));
+        }
+
         // ปุ่ม "+" ข้างคำอธิบายเพิ่มเติมในตารางสินค้า/บริการ: บันทึก item_desc เป็นค่าเริ่มต้นของ item นี้
         [AllowAnonymous]
         [HttpPost("save-item-desc")]

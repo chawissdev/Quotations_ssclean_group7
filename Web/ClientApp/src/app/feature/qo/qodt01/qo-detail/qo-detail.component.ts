@@ -4,15 +4,16 @@ import { Qodt01Service } from '../qodt01.service';
 import { QoMasterDetailDTO, PreviewDiscountResult } from '@app/models/qo/qo-qodt01.model';
 import { ContentUploadService } from '@app/shared/services/content-upload.service';
 import { AttachmentType, Category } from '@app/shared/types/data.types';
-import { MessageService } from 'primeng/api';
+import { ModalService } from '@app/shared/components/modal/modal.service';
+import { NotifyService } from '@app/core/services/notify.service';
+import { CancelReasonComponent } from '@app/shared/components/cancel-reason/cancel-reason.component';
 import { Subject } from 'rxjs';
-import { debounceTime } from 'rxjs/operators';
+import { debounceTime, filter, switchMap } from 'rxjs/operators';
 
 @Component({
   selector: 'x-qo-detail',
   templateUrl: './qo-detail.component.html',
-  styleUrls: ['./qo-detail.component.css'],
-  providers: [MessageService]
+  styleUrls: ['./qo-detail.component.css']
 })
 export class QoDetailComponent implements OnInit {
   arMasterId = '';
@@ -42,9 +43,46 @@ export class QoDetailComponent implements OnInit {
     }
   }
 
-  // Save Revision Remark Dialog
-  showRemarkDialog = false;
+  // translate key ของสถานะ (pattern เดียวกับ priceStatusLabelKey ของ QORT05/06/07) — su.program_label field StatusN/W/A/C/R
+  get statusKey(): string {
+    switch (this.detail?.status) {
+      case 'N': return 'label.QODT01.StatusN';
+      case 'W': return 'label.QODT01.StatusW';
+      case 'A': return 'label.QODT01.StatusA';
+      case 'C': return 'label.QODT01.StatusC';
+      case 'R': return 'label.QODT01.StatusR';
+      default:  return '';
+    }
+  }
+
+  // เหตุผลการทำ revision — ตอนนี้เป็น field ธรรมดาในฟอร์มหน้า detail (ไม่ใช่ popup แล้ว)
+  // แสดงเฉพาะตอนเข้าหน้านี้ผ่านปุ่ม "+" (new revision) เท่านั้น — requirement D124
   revisionRemark = '';
+
+  // โหมดของหน้านี้: 'revision' = กดปุ่ม "+" มาทำ revision ใหม่ (เฉพาะสถานะ A เท่านั้น),
+  // ไม่งั้นคือการแก้ไขปกติ (in-place edit) ไม่ว่าจะอยู่สถานะไหนที่แก้ไขได้
+  isRevisionMode = false;
+
+  // ปุ่ม workflow (pattern เดียวกับ QORT05/06): แสดงเฉพาะตามสถานะปัจจุบัน
+  // N/R --ยืนยัน--> W --อนุมัติ--> A
+  //             W --ส่งกลับ--> R
+  // N/R --ยกเลิก--> C
+  // ห้ามบันทึกแก้ไขขณะรออนุมัติ/อนุมัติ/ยกเลิกแล้ว — แก้ไขได้แค่ N (บันทึก) หรือ R (ส่งกลับ) หรือเอกสารใหม่
+  // โหมด revision (เข้าผ่านปุ่ม "+"): บันทึกได้เสมอ (เพราะสถานะปัจจุบันต้องเป็น A อยู่แล้ว)
+  get canSave(): boolean {
+    if (!this.detail?.qoId) return true; // เอกสารใหม่ (ลูกค้ายังไม่มีใบเสนอราคา)
+    if (this.isRevisionMode) return this.detail?.status === 'A';
+    return this.detail?.status === 'N' || this.detail?.status === 'R';
+  }
+  get canSubmit(): boolean {
+    return !!this.detail?.qoId && !this.isRevisionMode && (this.detail?.status === 'N' || this.detail?.status === 'R');
+  }
+  get canApproveOrReject(): boolean {
+    return !!this.detail?.qoId && !this.isRevisionMode && this.detail?.status === 'W';
+  }
+  get canCancel(): boolean {
+    return !!this.detail?.qoId && !this.isRevisionMode && (this.detail?.status === 'N' || this.detail?.status === 'R');
+  }
 
   // preview ส่วนลดทันทีตอนเลือก/ลบโปรโมชั่น หรือแก้ไขจำนวน/ราคาเสนอขาย — ไม่ต้องกด "บันทึก" ก่อน
   previewResult?: PreviewDiscountResult;
@@ -56,7 +94,8 @@ export class QoDetailComponent implements OnInit {
     private router: Router,
     private sv: Qodt01Service,
     private uploadService: ContentUploadService,
-    private messageService: MessageService
+    private md: ModalService,
+    private ms: NotifyService
   ) {
     // debounce กันยิง API ถี่เกินไปตอนผู้ใช้พิมพ์แก้ราคา/จำนวนรัว ๆ
     this.previewTrigger$.pipe(debounceTime(300)).subscribe(() => this.runPreview());
@@ -64,6 +103,7 @@ export class QoDetailComponent implements OnInit {
 
   ngOnInit(): void {
     this.arMasterId = this.route.snapshot.paramMap.get('id') ?? '';
+    this.isRevisionMode = this.route.snapshot.queryParamMap.get('mode') === 'revision';
     if (this.arMasterId) {
       this.loadData();
     }
@@ -79,11 +119,7 @@ export class QoDetailComponent implements OnInit {
         this.triggerPreview();
       },
       error: (err) => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'เกิดข้อผิดพลาด',
-          detail: err.message || 'ไม่สามารถโหลดข้อมูลได้'
-        });
+        this.ms.error(err.message || 'ไม่สามารถโหลดข้อมูลได้');
         this.loading = false;
       }
     });
@@ -115,13 +151,7 @@ export class QoDetailComponent implements OnInit {
   loadDropdownData(): void {
     this.sv.availableGoods().subscribe({
       next: (data) => this.availableGoodsList = data,
-      error: (err) => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'ดึงข้อมูลสินค้า/บริการล้มเหลว',
-          detail: err.message || 'ไม่สามารถโหลดรายการสินค้า/บริการได้'
-        });
-      }
+      error: (err) => this.ms.error(err.message || 'ไม่สามารถโหลดรายการสินค้า/บริการได้')
     });
     this.sv.availablePromotions().subscribe({
       next: (data) => {
@@ -130,13 +160,7 @@ export class QoDetailComponent implements OnInit {
           displayName: `${p.proNo} - ${p.proDescTh}`
         }));
       },
-      error: (err) => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'ดึงข้อมูลโปรโมชั่นล้มเหลว',
-          detail: err.message || 'ไม่สามารถโหลดรายการโปรโมชั่นได้'
-        });
-      }
+      error: (err) => this.ms.error(err.message || 'ไม่สามารถโหลดรายการโปรโมชั่นได้')
     });
   }
 
@@ -179,39 +203,19 @@ export class QoDetailComponent implements OnInit {
 
   deleteItem(index: number): void {
     this.detail?.items.splice(index, 1);
-    this.messageService.add({
-      severity: 'info',
-      summary: 'ลบรายการ',
-      detail: 'ลบสินค้า/บริการออกจากรายการแล้ว'
-    });
+    this.ms.info('ลบสินค้า/บริการออกจากรายการแล้ว');
     this.triggerPreview();
   }
 
   // ปุ่ม "+" ข้างคำอธิบายเพิ่มเติม: บันทึก item_desc ปัจจุบันเป็นค่าเริ่มต้นของรายการนี้ใน master (qo_detail_desc)
   addItemDescToMaster(item: any): void {
     if (!item.itemDesc || !item.itemDesc.trim()) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'คำเตือน',
-        detail: 'กรุณาระบุคำอธิบายก่อนเพิ่มเป็นค่าเริ่มต้น'
-      });
+      this.ms.warning('กรุณาระบุคำอธิบายก่อนเพิ่มเป็นค่าเริ่มต้น');
       return;
     }
     this.sv.addItemDesc(item.itemId, item.itemDesc).subscribe({
-      next: () => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'บันทึกคำอธิบายสำเร็จ',
-          detail: 'ตั้งเป็นค่าเริ่มต้นสำหรับสินค้า/บริการนี้แล้ว'
-        });
-      },
-      error: (err) => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'บันทึกคำอธิบายล้มเหลว',
-          detail: err.message || 'เกิดข้อผิดพลาด'
-        });
-      }
+      next: () => this.ms.success('ตั้งเป็นค่าเริ่มต้นสำหรับสินค้า/บริการนี้แล้ว'),
+      error: (err) => this.ms.error(err.message || 'เกิดข้อผิดพลาด')
     });
   }
 
@@ -232,20 +236,12 @@ export class QoDetailComponent implements OnInit {
             filePath: res.path,
             revisionFlag: true // Default uploaded file to true revision flag
           });
-          this.messageService.add({
-            severity: 'success',
-            summary: 'แนบเอกสารสำเร็จ',
-            detail: file.name
-          });
+          this.ms.success(`แนบเอกสารสำเร็จ: ${file.name}`);
         }
         this.loading = false;
       },
       error: (err) => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'แนบเอกสารล้มเหลว',
-          detail: err.message || 'เกิดข้อผิดพลาดในการอัปโหลด'
-        });
+        this.ms.error(err.message || 'เกิดข้อผิดพลาดในการอัปโหลด');
         this.loading = false;
       }
     });
@@ -255,24 +251,22 @@ export class QoDetailComponent implements OnInit {
 
   deleteContent(index: number): void {
     this.detail?.contents.splice(index, 1);
-    this.messageService.add({
-      severity: 'info',
-      summary: 'ลบเอกสารแนบ',
-      detail: 'ลบเอกสารออกจากรายการแล้ว'
-    });
+    this.ms.info('ลบเอกสารออกจากรายการแล้ว');
   }
 
   validateForm(): boolean {
     if (!this.detail) return false;
 
+    // requirement D124: โหมด revision ต้องกรอกเหตุผลการทำ revision ก่อนบันทึก
+    if (this.isRevisionMode && !this.revisionRemark.trim()) {
+      this.ms.warning('กรุณาระบุหมายเหตุการทำ Revision');
+      return false;
+    }
+
     // Check if at least one item has quantity
     const hasActiveItems = this.detail.items.some(x => x.qty > 0);
     if (!hasActiveItems) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'คำเตือน',
-        detail: 'กรุณากรอกปริมาณสินค้า/บริการอย่างน้อย 1 รายการ'
-      });
+      this.ms.warning('กรุณากรอกปริมาณสินค้า/บริการอย่างน้อย 1 รายการ');
       return false;
     }
 
@@ -282,21 +276,13 @@ export class QoDetailComponent implements OnInit {
     // requirement B115: ราคามีผลถึง (endDate) หรือ จำนวนวัน (leadTime)
     // ต้องกรอกอย่างใดอย่างหนึ่ง
     if (!hasEndDate && !hasLeadTime) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'คำเตือน',
-        detail: "กรุณาระบุ 'ราคามีผลถึง' หรือ 'จำนวนวันนับจากวันที่เสนอราคา' อย่างใดอย่างหนึ่ง"
-      });
+      this.ms.warning("กรุณาระบุ 'ราคามีผลถึง' หรือ 'จำนวนวันนับจากวันที่เสนอราคา' อย่างใดอย่างหนึ่ง");
       return false;
     }
 
     // ต้องเลือกอย่างใดอย่างหนึ่ง — กรอกทั้งคู่พร้อมกันไม่ได้
     if (hasEndDate && hasLeadTime) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'คำเตือน',
-        detail: "กรุณาระบุ 'ราคามีผลถึง' หรือ 'จำนวนวัน' อย่างใดอย่างหนึ่งเท่านั้น (ไม่กรอกทั้งสองช่อง)"
-      });
+      this.ms.warning("กรุณาระบุ 'ราคามีผลถึง' หรือ 'จำนวนวัน' อย่างใดอย่างหนึ่งเท่านั้น (ไม่กรอกทั้งสองช่อง)");
       return false;
     }
 
@@ -308,11 +294,7 @@ export class QoDetailComponent implements OnInit {
       qoDate.setHours(0, 0, 0, 0);
       endDate.setHours(0, 0, 0, 0);
       if (endDate <= qoDate) {
-        this.messageService.add({
-          severity: 'warn',
-          summary: 'คำเตือน',
-          detail: "'ราคามีผลถึง' ต้องเป็นวันที่หลังวันที่เสนอราคา"
-        });
+        this.ms.warning("'ราคามีผลถึง' ต้องเป็นวันที่หลังวันที่เสนอราคา");
         return false;
       }
     }
@@ -320,47 +302,49 @@ export class QoDetailComponent implements OnInit {
     return true;
   }
 
+  // กดปุ่ม "บันทึก": ถ้าเป็นโหมด revision (เข้าผ่านปุ่ม "+" หน้า list) → สร้าง revision ใหม่
+  // ถ้าเป็นโหมดแก้ไขปกติ (เข้าผ่านเลขที่ใบเสนอราคา) → แก้ไข row เดิม ไม่มี popup ถามเหตุผลแล้ว
   openSaveDialog(): void {
     if (!this.validateForm()) return;
-
-    // requirement C67/D124: หมายเหตุการเปลี่ยน Revision แสดงเฉพาะเอกสารที่ทำ revision
-    // ใบใหม่ (ยังไม่มี qoId = ยังไม่มีใบเสนอราคาของลูกค้านี้) บันทึกได้เลย ไม่ต้องกรอก remark
-    // ใบที่มีอยู่แล้ว (มี qoId) การบันทึก = ทำ revision ใหม่ → เด้ง popup ให้กรอกเหตุผล
-    if (this.detail?.qoId) {
-      this.revisionRemark = '';
-      this.showRemarkDialog = true;
-    } else {
-      this.revisionRemark = '';
-      this.save();
-    }
+    // pattern เดียวกับ QORT05/06: ยืนยันก่อนบันทึกจริง
+    this.md.confirm('ต้องการบันทึกข้อมูลหรือไม่?').pipe(
+      filter(c => c)
+    ).subscribe(() => this.save());
   }
 
   save(): void {
     if (!this.detail) return;
 
-    this.detail.revisionRemark = this.revisionRemark;
-
     this.loading = true;
-    this.sv.saveRevision(this.detail).subscribe({
-      next: (res) => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'บันทึกสำเร็จ',
-          detail: 'บันทึก Revision ใหม่เรียบร้อยแล้ว'
-        });
-        this.showRemarkDialog = false;
-        this.loading = false;
-        this.router.navigate(['qo/qodt01']);
-      },
-      error: (err) => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'บันทึกล้มเหลว',
-          detail: err.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล'
-        });
-        this.loading = false;
-      }
-    });
+
+    if (this.isRevisionMode || !this.detail.qoId) {
+      // ทำ revision ใหม่ (หรือเอกสารแรกของลูกค้าใหม่) — ใช้ saveRevision เดิม
+      this.detail.revisionRemark = this.revisionRemark;
+      this.sv.saveRevision(this.detail).subscribe({
+        next: () => {
+          this.ms.success('บันทึกข้อมูลสำเร็จ');
+          this.loading = false;
+          this.router.navigate(['qo/qodt01']);
+        },
+        error: (err) => {
+          this.ms.error(err.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล');
+          this.loading = false;
+        }
+      });
+    } else {
+      // แก้ไขปกติ — update row เดิม ไม่เพิ่ม rev_no
+      this.sv.editQo(this.detail).subscribe({
+        next: () => {
+          this.ms.success('บันทึกข้อมูลสำเร็จ');
+          this.loading = false;
+          this.router.navigate(['qo/qodt01']);
+        },
+        error: (err) => {
+          this.ms.error(err.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล');
+          this.loading = false;
+        }
+      });
+    }
   }
 
   // Dropdown inline แทน popup
@@ -392,22 +376,14 @@ export class QoDetailComponent implements OnInit {
     }
 
     this.selectedPromotionToAdd = null;
-    this.messageService.add({
-      severity: 'success',
-      summary: 'เพิ่มโปรโมชั่นสำเร็จ',
-      detail: 'เพิ่มโปรโมชั่นในรายการแล้ว'
-    });
+    this.ms.success('เพิ่มโปรโมชั่นในรายการแล้ว');
     this.triggerPreview();
   }
 
   // ปุ่ม "ลบ" ในแท็บโปรโมชั่น (requirement ใช้ปุ่มลบแทนการ uncheck "เลือก")
   removePromotion(index: number): void {
     this.detail?.promotions.splice(index, 1);
-    this.messageService.add({
-      severity: 'info',
-      summary: 'ลบโปรโมชั่น',
-      detail: 'ลบโปรโมชั่นออกจากรายการแล้ว'
-    });
+    this.ms.info('ลบโปรโมชั่นออกจากรายการแล้ว');
     this.triggerPreview();
   }
 
@@ -445,16 +421,80 @@ export class QoDetailComponent implements OnInit {
     }
 
     this.selectedProductToAdd = null;
-    this.messageService.add({
-      severity: 'success',
-      summary: 'เพิ่มสินค้า/บริการสำเร็จ',
-      detail: 'เพิ่มสินค้า/บริการในรายการแล้ว'
-    });
+    this.ms.success('เพิ่มสินค้า/บริการในรายการแล้ว');
     this.triggerPreview();
   }
 
   back(): void {
     this.router.navigate(['qo/qodt01']);
+  }
+
+  // helper เดียวกับ pattern QORT05/06: ดึงข้อความ error จาก backend (รองรับ error ที่มี code/message)
+  private getErrorMessage(err: any): string {
+    return err?.error?.code ?? err?.error?.message ?? err?.error ?? err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด';
+  }
+
+  submitQo(): void {
+    if (!this.detail?.qoId) return;
+    this.md.confirm('ต้องการยืนยันส่งอนุมัติหรือไม่?').pipe(
+      filter(c => c),
+      switchMap(() => this.sv.submit(this.detail!.qoId!))
+    ).subscribe({
+      next: () => {
+        this.ms.success('ส่งคำขออนุมัติสำเร็จ');
+        this.loadData();
+      },
+      error: (err) => this.ms.error(this.getErrorMessage(err))
+    });
+  }
+
+  approveQo(): void {
+    if (!this.detail?.qoId) return;
+    this.md.confirm('ต้องการอนุมัติใบเสนอราคานี้หรือไม่?').pipe(
+      filter(c => c),
+      switchMap(() => this.sv.approve(this.detail!.qoId!))
+    ).subscribe({
+      next: () => {
+        this.ms.success('อนุมัติสำเร็จ');
+        this.loadData();
+      },
+      error: (err) => this.ms.error(this.getErrorMessage(err))
+    });
+  }
+
+  rejectQo(): void {
+    if (!this.detail?.qoId) return;
+    this.md.confirm('ต้องการส่งกลับใบเสนอราคานี้หรือไม่?').pipe(
+      filter(c => c),
+      switchMap(() => this.sv.reject(this.detail!.qoId!))
+    ).subscribe({
+      next: () => {
+        this.ms.success('ส่งกลับสำเร็จ');
+        this.loadData();
+      },
+      error: (err) => this.ms.error(this.getErrorMessage(err))
+    });
+  }
+
+  // เหตุผลการยกเลิก: ใช้ CancelReasonComponent modal เดียวกับ QORT05/06 (รวมยืนยัน + กรอกเหตุผลไว้ที่เดียว)
+  openCancelDialog(): void {
+    if (!this.detail?.qoId) return;
+    this.md.openComponent({
+      content: CancelReasonComponent,
+      header: 'ยกเลิกใบเสนอราคา',
+      size: 30,
+      data: { message: 'ต้องการยกเลิกใบเสนอราคานี้หรือไม่?' }
+    }).pipe(
+      filter((note: string | undefined) => !!note)
+    ).subscribe((note: string) => {
+      this.sv.cancelQo(this.detail!.qoId!, note).subscribe({
+        next: () => {
+          this.ms.success('ยกเลิกเรียบร้อย');
+          this.loadData();
+        },
+        error: (err) => this.ms.error(this.getErrorMessage(err))
+      });
+    });
   }
 
   openPrintDialog(): void {
@@ -470,11 +510,7 @@ export class QoDetailComponent implements OnInit {
       },
       error: (err) => {
         this.loading = false;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'เกิดข้อผิดพลาด',
-          detail: 'ไม่สามารถโหลดข้อมูลสำหรับพิมพ์รายงานได้'
-        });
+        this.ms.error('ไม่สามารถโหลดข้อมูลสำหรับพิมพ์รายงานได้');
       }
     });
   }
