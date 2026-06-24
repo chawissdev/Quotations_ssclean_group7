@@ -1,5 +1,7 @@
 using Application.Features.QORT05.DTO;
 using Application.Interfaces;
+using Domain.Entities.IN;
+using Domain.Entities.IV;
 using Domain.Entities.QO;
 using MediatR;
 using System;
@@ -15,11 +17,12 @@ namespace Application.Features.QORT07.Query
         public class Query : IRequest<List<QoPriceListDTO>>
         {
             public string? SearchText { get; set; }
-            public string? Status { get; set; }        // N/W/A/C/R/null=ทั้งหมด
+            public string? Status { get; set; }        // N/W/R/null=ทั้งหมด
             public string? PlType { get; set; }
-            public DateTimeOffset? StartDate { get; set; }
+            public DateTimeOffset? StartDateFrom { get; set; }
+            public DateTimeOffset? StartDateTo { get; set; }
+            public DateTimeOffset? EndDate { get; set; }
             public string? CurrCode { get; set; }
-            public string? VatType { get; set; }
             public string? PlCode { get; set; }
             public int? RevNo { get; set; }
             public bool? OnlyMaxRev { get; set; }
@@ -35,12 +38,10 @@ namespace Application.Features.QORT07.Query
 
             public async Task<List<QoPriceListDTO>> Handle(Query request, CancellationToken cancellationToken)
             {
-                // QORT07 (requirement บรรทัด 35): แสดงแฟ้มราคาทั้งหมด — ทั้งแฟ้มที่อนุมัติแล้วพร้อมสร้าง revision ใหม่
-                // (status=A, is_max_rev=true, ยังไม่หมดอายุ) และ revision ที่เคยสร้าง/อยู่ระหว่างดำเนินการจาก QORT07 (rev_no > 0)
                 var now = DateTimeOffset.UtcNow;
 
                 var query = from m in _context.Set<QoPriceMaster>()
-                            where m.OuCode == "1001"
+                            where m.OuCode == "1001" && m.RevNo > 0
                             select new QoPriceListDTO
                             {
                                 PlId = m.PlId,
@@ -62,8 +63,7 @@ namespace Application.Features.QORT07.Query
                                              m.Status == "C" ? "ยกเลิก" :
                                              m.Status == "R" ? "ส่งกลับ" : "-",
                                 IsMaxRev = m.IsMaxRev,
-                                // สร้าง Revision ใหม่ได้เมื่อ: อนุมัติแล้ว + เป็น revision ล่าสุด + ราคายังมีผลอยู่ (ตาม requirement QORT07 บรรทัด 35)
-                                CanNewRevision = m.Status == "A" && m.IsMaxRev && m.EndDate > now,
+                                CanNewRevision = false,
                             };
 
                 if (!string.IsNullOrWhiteSpace(request.SearchText))
@@ -74,10 +74,6 @@ namespace Application.Features.QORT07.Query
 
                 if (!string.IsNullOrWhiteSpace(request.Status))
                     query = query.Where(x => x.Status == request.Status);
-                else
-                    // default ซ่อนแฟ้มราคาที่ยกเลิกแล้ว (C) — หน้านี้ไว้สร้าง revision แฟ้มที่ Cancelled ทำอะไรต่อไม่ได้
-                    // ผู้ใช้ที่อยากดูเฉพาะ Cancelled ยังเลือก dropdown สถานะ = ยกเลิก เองได้
-                    query = query.Where(x => x.Status != "C");
 
                 if (!string.IsNullOrWhiteSpace(request.PlType))
                     query = query.Where(x => x.PlType == request.PlType);
@@ -85,21 +81,51 @@ namespace Application.Features.QORT07.Query
                 if (!string.IsNullOrWhiteSpace(request.CurrCode))
                     query = query.Where(x => x.CurrCode == request.CurrCode);
 
-                if (!string.IsNullOrWhiteSpace(request.VatType))
-                    query = query.Where(x => x.VatType == request.VatType);
-
                 if (!string.IsNullOrWhiteSpace(request.PlCode))
                     query = query.Where(x => x.PlCode == request.PlCode);
 
                 if (request.RevNo.HasValue)
                     query = query.Where(x => x.RevNo == request.RevNo.Value);
 
-                // ดึงเฉพาะ Revision ล่าสุด — เช็คตรงจาก flag is_max_rev ในตาราง qo_price_master
                 if (request.OnlyMaxRev == true)
                     query = query.Where(x => x.IsMaxRev);
 
-                if (request.StartDate.HasValue)
-                    query = query.Where(x => x.StartDate >= request.StartDate.Value);
+                if (request.StartDateFrom.HasValue)
+                    query = query.Where(x => x.StartDate >= request.StartDateFrom.Value);
+
+                if (request.StartDateTo.HasValue)
+                    query = query.Where(x => x.StartDate <= request.StartDateTo.Value);
+
+                if (request.EndDate.HasValue)
+                    query = query.Where(x => x.EndDate <= request.EndDate.Value);
+
+                if (!string.IsNullOrWhiteSpace(request.ItemCodeFrom) || !string.IsNullOrWhiteSpace(request.ItemCodeTo))
+                {
+                    var goodsQ = _context.Set<InGoods>().Where(g => g.OuCode == "1001");
+                    var svcQ   = _context.Set<IvServiceItem>().Where(s => s.OuCode == "1001");
+
+                    if (!string.IsNullOrWhiteSpace(request.ItemCodeFrom))
+                    {
+                        goodsQ = goodsQ.Where(g => string.Compare(g.ItemCode, request.ItemCodeFrom) >= 0);
+                        svcQ   = svcQ.Where(s => string.Compare(s.ItemCode, request.ItemCodeFrom) >= 0);
+                    }
+                    if (!string.IsNullOrWhiteSpace(request.ItemCodeTo))
+                    {
+                        goodsQ = goodsQ.Where(g => string.Compare(g.ItemCode, request.ItemCodeTo) <= 0);
+                        svcQ   = svcQ.Where(s => string.Compare(s.ItemCode, request.ItemCodeTo) <= 0);
+                    }
+
+                    var plIdsGoods = _context.Set<QoPriceDetail>()
+                        .Where(d => d.OuCode == "1001" && d.ProductType == "F" && goodsQ.Select(g => (long)g.ItemId).Contains(d.ItemId))
+                        .Select(d => d.PlId);
+
+                    var plIdsSvc = _context.Set<QoPriceDetail>()
+                        .Where(d => d.OuCode == "1001" && d.ProductType == "S" && svcQ.Select(s => (long)s.ItemId).Contains(d.ItemId))
+                        .Select(d => d.PlId);
+
+                    var plIds = plIdsGoods.Union(plIdsSvc);
+                    query = query.Where(x => plIds.Contains(x.PlId));
+                }
 
                 return query.OrderBy(x => x.PlCode).ThenBy(x => x.RevNo).ToList();
             }

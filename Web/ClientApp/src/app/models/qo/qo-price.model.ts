@@ -78,6 +78,7 @@ export interface QoPriceMasterData {
   ddlVatType: { value: string; text: string }[];
   ddlCurrency: { value: string; text: string }[];
   ddlCustomer: { value: string; text: string }[];
+  ddlPriceList: { value: string; text: string }[];
 }
 
 export type PTagSeverity = 'success' | 'info' | 'warning' | 'danger' | 'secondary' | 'contrast';

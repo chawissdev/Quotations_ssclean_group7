@@ -4,14 +4,17 @@ import { Observable } from 'rxjs';
 import { QoPriceListDTO } from '@app/models/qo/qo-price.model';
 
 export interface Qort06ListQuery {
-  // ชื่อฟิลด์ต้องตรงกับ QORT06.Query.List.Query ฝั่ง backend
-  searchText?: string;
-  plType?: string;
+  status?: string;          // W/A/C, default W
+  vatType?: string;         // E/I/''=ทั้งหมด
+  plType?: string;          // S/N/''=ทั้งหมด
+  startDateFrom?: Date;     // start_date >= value
+  endDate?: Date;           // end_date <= value
+  plCodeFrom?: string;
+  plCodeTo?: string;
   plCode?: string;
-  status?: string;       // W/A/C (default W)
-  vatType?: string;
-  currCode?: string;     // backend QORT06 ยังไม่รองรับ filter สกุลเงิน — ส่งไปก็ถูก ignore (ไม่ error)
-  onlyMaxRev?: boolean;  // ดึงเฉพาะ Revision ล่าสุด (is_max_rev)
+  revNo?: number;
+  onlyMaxRev?: boolean;
+  currCode?: string;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -4,6 +4,7 @@ import { ModalService } from '@app/shared/components/modal/modal.service';
 import { NotifyService } from '@app/core/services/notify.service';
 import { QoPriceListDTO, priceStatusLabelKey, priceStatusSeverity, PTagSeverity } from '@app/models/qo/qo-price.model';
 import { Qort06Service, Qort06ListQuery } from './qort06.service';
+import { Qort05Service } from '../qort05/qort05.service';
 import { filter, switchMap } from 'rxjs';
 import { CancelReasonComponent } from '@app/shared/components/cancel-reason/cancel-reason.component';
 
@@ -14,50 +15,56 @@ import { CancelReasonComponent } from '@app/shared/components/cancel-reason/canc
 export class Qort06Component implements OnInit {
   priceList: QoPriceListDTO[] = [];
   selectedRows: QoPriceListDTO[] = [];
-  // default ดึงเฉพาะ Revision ล่าสุด (is_max_rev) เหมือน QORT05/07 — ผู้ใช้ปลด checkbox เพื่อดูทุก revision ได้
-  filterQuery: Qort06ListQuery = { status: 'W', onlyMaxRev: true };
+  filterQuery: Qort06ListQuery = { status: 'W', vatType: '', plType: '' };
 
-  // p-tag สถานะ — translate key จาก su.program_label
-  statusKey = (status?: string): string => priceStatusLabelKey(status, 'QORT06');
-  statusSeverity = (status?: string): PTagSeverity => priceStatusSeverity(status);
-
-  // สถานะที่ "ค้นหาไปแล้วจริง" (ใช้คุมการแสดงปุ่ม) — แยกจาก filterQuery.status ที่ผู้ใช้อาจเปลี่ยน dropdown ก่อนกดค้นหา
-  // ตาม requirement QORT06: W -> ปุ่มอนุมัติ/ส่งกลับ, A -> ปุ่มเพิกถอนการอนุมัติและส่งกลับ, C -> ไม่มีปุ่ม
+  // สถานะที่ค้นหาจริง (แยกจาก filterQuery.status เพื่อคุมปุ่มให้ถูก)
   currentStatus: string = 'W';
   get canApprove(): boolean { return this.currentStatus === 'W'; }
   get canReject(): boolean { return this.currentStatus === 'W'; }
   get canRevokeApprove(): boolean { return this.currentStatus === 'A'; }
-  get canCancel(): boolean { return this.currentStatus === 'W' || this.currentStatus === 'A'; }
-  get hasAnyAction(): boolean {
-    return this.priceList.length > 0 &&
-      (this.canApprove || this.canReject || this.canRevokeApprove || this.canCancel);
-  }
 
-  plTypeOptions = [
-    { value: 'N', text: 'Standard Price' },
-    { value: 'S', text: 'Specific Price' },
-  ];
+  // p-tag สถานะ
+  statusKey = (status?: string): string => priceStatusLabelKey(status, 'QORT06');
+  statusSeverity = (status?: string): PTagSeverity => priceStatusSeverity(status);
 
   statusOptions = [
-    { value: 'W', text: 'รออนุมัติ' },
-    { value: 'A', text: 'อนุมัติแล้ว' },
-    { value: 'R', text: 'ส่งกลับ' },
-    { value: 'C', text: 'ยกเลิก' },
+    { value: 'W', label: 'รออนุมัติ' },
+    { value: 'A', label: 'อนุมัติ' },
+    { value: 'C', label: 'ยกเลิก' },
   ];
+
+  vatTypeOptions = [
+    { value: 'E', label: 'Exclude VAT' },
+    { value: 'I', label: 'Include VAT' },
+    { value: '', label: 'ทั้งหมด' },
+  ];
+
+  plTypeOptions = [
+    { value: 'S', label: 'Standard Price' },
+    { value: 'N', label: 'Specific Price' },
+    { value: '', label: 'ทั้งหมด' },
+  ];
+
+  currOptions: { value: string; text: string }[] = [];
+  plOptions: { value: string; text: string }[] = [];
 
   constructor(
     private sv: Qort06Service,
+    private sv05: Qort05Service,
     private router: Router,
     private ms: NotifyService,
     private md: ModalService
   ) {}
 
   ngOnInit(): void {
+    this.sv05.master().subscribe(m => {
+      this.currOptions = m.ddlCurrency ?? [];
+      this.plOptions = m.ddlPriceList ?? [];
+    });
     this.search();
   }
 
   search(): void {
-    // backend default = 'W' เมื่อไม่ระบุ — ฝั่ง UI ต้อง sync ให้ตรงเพื่อคุมปุ่มให้ถูก
     this.currentStatus = this.filterQuery.status || 'W';
     this.sv.list(this.filterQuery).subscribe(list => {
       this.priceList = list;
@@ -66,7 +73,7 @@ export class Qort06Component implements OnInit {
   }
 
   clearFilter(): void {
-    this.filterQuery = { status: 'W', onlyMaxRev: true };
+    this.filterQuery = { status: 'W', vatType: '', plType: '' };
     this.search();
   }
 
@@ -111,10 +118,6 @@ export class Qort06Component implements OnInit {
     });
   }
 
-  private getErrorMessage(err: any): string {
-    return err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด';
-  }
-
   rejectSelected(): void {
     if (!this.selectedRows.length) return;
     const ids = this.selectedRows.map(r => r.plId);
@@ -155,5 +158,9 @@ export class Qort06Component implements OnInit {
       next: () => { this.ms.success('ยกเลิกเรียบร้อย'); this.search(); },
       error: (err) => this.ms.error(this.getErrorMessage(err))
     });
+  }
+
+  private getErrorMessage(err: any): string {
+    return err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด';
   }
 }

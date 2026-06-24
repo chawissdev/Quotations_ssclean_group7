@@ -15,6 +15,7 @@ namespace Application.Features.QORT05.Query
             public IEnumerable<DropDownDto> DDLVatType { get; set; }
             public IEnumerable<dynamic> DDLCurrency { get; set; }
             public IEnumerable<dynamic> DDLCustomer { get; set; }
+            public IEnumerable<dynamic> DDLPriceList { get; set; }
         }
 
         public class Query : IRequest<MasterData>
@@ -40,6 +41,7 @@ namespace Application.Features.QORT05.Query
                       FROM db.db_currency WHERE ou_code = @OuCode ORDER BY curr_code",
                     new { LinId = linId, OuCode = ouCode }, cancellationToken);
 
+                // เฉพาะลูกค้าที่ active (ar_status = 'A')
                 var customers = await _context.QueryAsync<dynamic>(
                     @"SELECT DISTINCT m.ar_code AS value,
                              CONCAT(m.ar_code,' - ',ar_get_ar_name(m.ou_code, m.ar_code, @LinId)) AS text
@@ -47,6 +49,12 @@ namespace Application.Features.QORT05.Query
                       WHERE m.ou_code = @OuCode AND m.ar_status = 'A'
                       ORDER BY m.ar_code",
                     new { LinId = linId, OuCode = ouCode }, cancellationToken);
+
+                var priceLists = await _context.QueryAsync<dynamic>(
+                    @"SELECT DISTINCT pl_code AS value,
+                             CONCAT(pl_code,' - ',pl_name_tha) AS text
+                      FROM qo.qo_price_master WHERE ou_code = @OuCode ORDER BY pl_code",
+                    new { OuCode = ouCode }, cancellationToken);
 
                 return new MasterData
                 {
@@ -62,6 +70,7 @@ namespace Application.Features.QORT05.Query
                     },
                     DDLCurrency = currencies,
                     DDLCustomer = customers,
+                    DDLPriceList = priceLists,
                 };
             }
         }
@@ -106,7 +115,6 @@ namespace Application.Features.QORT05.Query
                       ORDER BY text",
                     new { LinId = linId, OuCode = ouCode }, cancellationToken);
 
-                // จัดกลุ่มสำหรับ p-dropdown [group]="true": แต่ละ group มี label + items
                 return new List<object>
                 {
                     new { label = "สินค้า", value = "GOODS", items = goods },
@@ -121,7 +129,7 @@ namespace Application.Features.QORT05.Query
         public class Query : IRequest<IEnumerable<object>>
         {
             public long ItemId { get; set; }
-            public string? ProductType { get; set; }   // 'F'=สินค้า, 'S'=บริการ (แยก id ที่ชนกัน)
+            public string? ProductType { get; set; }
             public string? OuCode { get; set; }
         }
 

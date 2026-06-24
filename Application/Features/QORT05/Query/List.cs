@@ -15,16 +15,16 @@ namespace Application.Features.QORT05.Query
     {
         public class Query : IRequest<List<QoPriceListDTO>>
         {
-            public string? SearchText { get; set; }   // รหัส/ชื่อแฟ้มราคา/สกุลเงิน/ชื่อสินค้า
-            public string? ArCode { get; set; }        // ลูกค้า
-            public string? Status { get; set; }        // N/W/A/C/R/null=ทั้งหมด (ตาม dropdown สถานะบนจอ)
-            public string? PlType { get; set; }        // S/N/null=ทั้งหมด
+            public string? SearchText { get; set; }
+            public string? Keywords { get; set; }  // alias — q567 frontend ใช้ keywords
+            public string? ArCode { get; set; }
+            public string? PlType { get; set; }
+            public string? Status { get; set; }
             public DateTimeOffset? StartDate { get; set; }
             public string? CurrCode { get; set; }
-            public string? VatType { get; set; }
-            public string? PlCode { get; set; }        // แฟ้มราคา
+            public string? PlCode { get; set; }
             public int? RevNo { get; set; }
-            public bool? OnlyMaxRev { get; set; }      // ดึงเฉพาะ Revision ล่าสุด
+            public bool? OnlyMaxRev { get; set; }
         }
 
         public class Handler : IRequestHandler<Query, List<QoPriceListDTO>>
@@ -61,12 +61,13 @@ namespace Application.Features.QORT05.Query
                                 CanNewRevision = m.Status == "A" && m.IsMaxRev,
                             };
 
-                if (!string.IsNullOrWhiteSpace(request.SearchText))
+                var keyword = request.Keywords ?? request.SearchText;
+                if (!string.IsNullOrWhiteSpace(keyword))
                     query = query.Where(x =>
-                        x.PlCode.Contains(request.SearchText) ||
-                        (x.PlNameTha != null && x.PlNameTha.Contains(request.SearchText)) ||
-                        (x.PlNameEng != null && x.PlNameEng.Contains(request.SearchText)) ||
-                        (x.CurrCode != null && x.CurrCode.Contains(request.SearchText)));
+                        x.PlCode.Contains(keyword) ||
+                        (x.PlNameTha != null && x.PlNameTha.Contains(keyword)) ||
+                        (x.PlNameEng != null && x.PlNameEng.Contains(keyword)) ||
+                        (x.CurrCode != null && x.CurrCode.Contains(keyword)));
 
                 if (!string.IsNullOrWhiteSpace(request.PlType))
                     query = query.Where(x => x.PlType == request.PlType);
@@ -77,23 +78,18 @@ namespace Application.Features.QORT05.Query
                 if (!string.IsNullOrWhiteSpace(request.CurrCode))
                     query = query.Where(x => x.CurrCode == request.CurrCode);
 
-                if (!string.IsNullOrWhiteSpace(request.VatType))
-                    query = query.Where(x => x.VatType == request.VatType);
-
                 if (!string.IsNullOrWhiteSpace(request.PlCode))
                     query = query.Where(x => x.PlCode == request.PlCode);
 
                 if (request.RevNo.HasValue)
                     query = query.Where(x => x.RevNo == request.RevNo.Value);
 
-                // ดึงเฉพาะ Revision ล่าสุด — เช็คตรงจาก flag is_max_rev ในตาราง qo_price_master
                 if (request.OnlyMaxRev == true)
                     query = query.Where(x => x.IsMaxRev);
 
                 if (request.StartDate.HasValue)
                     query = query.Where(x => x.StartDate >= request.StartDate.Value);
 
-                // Filter by customer in qo_price_ar
                 if (!string.IsNullOrWhiteSpace(request.ArCode))
                 {
                     var plIds = _context.Set<QoPriceAr>()

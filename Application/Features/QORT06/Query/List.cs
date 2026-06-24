@@ -26,6 +26,7 @@ namespace Application.Features.QORT06.Query
             public int? RevNo { get; set; }
             public bool? OnlyMaxRev { get; set; }
             public string? VatType { get; set; }
+            public string? CurrCode { get; set; }
         }
 
         public class Handler : IRequestHandler<Query, List<QoPriceListDTO>>
@@ -72,6 +73,9 @@ namespace Application.Features.QORT06.Query
                 if (!string.IsNullOrWhiteSpace(request.PlType))
                     query = query.Where(x => x.PlType == request.PlType);
 
+                if (!string.IsNullOrWhiteSpace(request.VatType))
+                    query = query.Where(x => x.VatType == request.VatType);
+
                 if (request.StartDateFrom.HasValue)
                     query = query.Where(x => x.StartDate >= request.StartDateFrom.Value);
 
@@ -97,8 +101,8 @@ namespace Application.Features.QORT06.Query
                 if (request.OnlyMaxRev == true)
                     query = query.Where(x => x.IsMaxRev);
 
-                if (!string.IsNullOrWhiteSpace(request.VatType))
-                    query = query.Where(x => x.VatType == request.VatType);
+                if (!string.IsNullOrWhiteSpace(request.CurrCode))
+                    query = query.Where(x => x.CurrCode == request.CurrCode);
 
                 return query.OrderBy(x => x.PlCode).ThenBy(x => x.RevNo).ToList();
             }

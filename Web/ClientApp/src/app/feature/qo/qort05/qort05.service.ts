@@ -10,15 +10,14 @@ import {
 } from '@app/models/qo/qo-price.model';
 
 export interface Qort05ListQuery {
-  // ชื่อฟิลด์ต้องตรงกับ QORT05.Query.List.Query ฝั่ง backend (deserialize แบบ case-insensitive)
-  searchText?: string;   // รหัส/ชื่อแฟ้มราคา/สกุลเงิน
+  keywords?: string;     // q567 alias — backend รับทั้ง keywords และ searchText
+  searchText?: string;
   plType?: string;
-  plCode?: string;
-  status?: string;       // N/W/A/C/R
-  currCode?: string;
-  vatType?: string;
+  status?: string;
   arCode?: string;
-  startDate?: string;
+  startDate?: Date;
+  currCode?: string;
+  plCode?: string;
   revNo?: number;
   onlyMaxRev?: boolean;
 }

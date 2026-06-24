@@ -3,20 +3,31 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { QoPriceListDTO } from '@app/models/qo/qo-price.model';
 
+export interface Qort07MasterData {
+  ddlCurrency: { value: string; text: string }[];
+  ddlPriceList: { value: string; text: string }[];
+  ddlItems: { value: string; text: string }[];
+}
+
 export interface Qort07ListQuery {
-  // ชื่อฟิลด์ต้องตรงกับ QORT07.Query.List.Query ฝั่ง backend
-  searchText?: string;
-  plType?: string;
-  plCode?: string;
-  status?: string;       // N/W/A/C/R
+  status?: string;          // N/W/R/''=ทั้งหมด
+  plType?: string;          // S/N/''=ทั้งหมด
+  startDateFrom?: Date;     // start_date >= value
+  endDate?: Date;           // end_date <= value
   currCode?: string;
-  vatType?: string;
-  onlyMaxRev?: boolean;  // ดึงเฉพาะ Revision ล่าสุด
+  itemCodeFrom?: string;
+  itemCodeTo?: string;
+  plCode?: string;
+  revNo?: number;
+  onlyMaxRev?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
 export class Qort07Service {
   constructor(private http: HttpClient) {}
+
+  master = (): Observable<Qort07MasterData> =>
+    this.http.get<Qort07MasterData>('qort07/master');
 
   list = (query: Qort07ListQuery = {}): Observable<QoPriceListDTO[]> =>
     this.http.post<QoPriceListDTO[]>('qort07/list', query);

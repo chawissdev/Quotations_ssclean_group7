@@ -12,6 +12,11 @@ namespace Web.Controllers.QO
     public class Qort07Controller : BaseController
     {
         [AllowAnonymous]
+        [HttpGet("master")]
+        public async Task<ActionResult<Master.MasterData>> GetMaster([FromQuery] Master.Query query)
+            => Ok(await Mediator.Send(query));
+
+        [AllowAnonymous]
         [HttpPost("list")]
         public async Task<ActionResult<List<QoPriceListDTO>>> Post([FromBody] List.Query query)
             => Ok(await Mediator.Send(query));

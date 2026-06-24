@@ -12,25 +12,28 @@ import { filter, switchMap } from 'rxjs';
 })
 export class Qort07Component implements OnInit {
   priceList: QoPriceListDTO[] = [];
-  // default ดึงเฉพาะ Revision ล่าสุด (เหมือน QORT05) — สร้าง revision ใหม่ทำได้แค่ rev ล่าสุดอยู่แล้ว
-  filterQuery: Qort07ListQuery = { onlyMaxRev: true };
+  filterQuery: Qort07ListQuery = { status: '', plType: '' };
 
-  // p-tag สถานะ — translate key จาก su.program_label (QORT07 ใช้ key ของ QORT05)
+  // p-tag สถานะ
   statusKey = (status?: string): string => priceStatusLabelKey(status, 'QORT07');
   statusSeverity = (status?: string): PTagSeverity => priceStatusSeverity(status);
 
-  plTypeOptions = [
-    { value: 'N', text: 'Standard Price' },
-    { value: 'S', text: 'Specific Price' },
+  statusOptions = [
+    { value: 'N', label: 'บันทึก' },
+    { value: 'W', label: 'รออนุมัติ' },
+    { value: 'R', label: 'ส่งกลับ' },
+    { value: '', label: 'ทั้งหมด' },
   ];
 
-  statusOptions = [
-    { value: 'N', text: 'บันทึก' },
-    { value: 'W', text: 'รออนุมัติ' },
-    { value: 'A', text: 'อนุมัติ' },
-    { value: 'C', text: 'ยกเลิก' },
-    { value: 'R', text: 'ส่งกลับ' },
+  plTypeOptions = [
+    { value: 'S', label: 'Standard Price' },
+    { value: 'N', label: 'Specific Price' },
+    { value: '', label: 'ทั้งหมด' },
   ];
+
+  currOptions: { value: string; text: string }[] = [];
+  plOptions: { value: string; text: string }[] = [];
+  itemOptions: { value: string; text: string }[] = [];
 
   constructor(
     private sv: Qort07Service,
@@ -40,6 +43,11 @@ export class Qort07Component implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.sv.master().subscribe(m => {
+      this.currOptions = m.ddlCurrency ?? [];
+      this.plOptions = m.ddlPriceList ?? [];
+      this.itemOptions = m.ddlItems ?? [];
+    });
     this.search();
   }
 
@@ -48,12 +56,16 @@ export class Qort07Component implements OnInit {
   }
 
   clearFilter(): void {
-    this.filterQuery = { onlyMaxRev: true };
+    this.filterQuery = { status: '', plType: '' };
     this.search();
   }
 
   openDetail(row: QoPriceListDTO): void {
     this.router.navigate(['qo/qort05/detail'], { state: { plId: row.plId } });
+  }
+
+  openNew(): void {
+    this.router.navigate(['qo/qort05/detail']);
   }
 
   createRevision(row: QoPriceListDTO): void {

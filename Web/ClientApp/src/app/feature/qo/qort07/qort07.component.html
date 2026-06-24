@@ -3,35 +3,65 @@
         <div class="card">
             <h5>{{ 'label.QORT07.ProgramName' | translate }}</h5>
 
-            <div class="grid p-fluid mb-2">
-                <div class="col-12 lg:col-3">
-                    <textbox [(ngModel)]="filterQuery.searchText" [hasLabel]="false"
-                        [placeholder]="'label.QORT05.KeywordPlaceholder' | translate"></textbox>
+            <div class="grid mb-2">
+                <!-- แถว 1: สถานะ | ประเภทชุดราคา -->
+                <div class="col-12 lg:col-6">
+                    <label class="font-semibold block mb-1">สถานะ</label>
+                    <radio [(ngModel)]="filterQuery.status" [items]="statusOptions"></radio>
                 </div>
-                <div class="col-12 lg:col-3">
-                    <p-dropdown [(ngModel)]="filterQuery.plType" [options]="plTypeOptions" optionLabel="text" optionValue="value"
-                        [placeholder]="'label.QORT07.PlType' | translate" [showClear]="true" styleClass="w-full">
+                <div class="col-12 lg:col-6">
+                    <label class="font-semibold block mb-1">ประเภทชุดราคา</label>
+                    <radio [(ngModel)]="filterQuery.plType" [items]="plTypeOptions"></radio>
+                </div>
+                <!-- แถว 2: วันที่มีผลใช้งาน | วันที่สิ้นสุด | สกุลเงิน -->
+                <div class="col-12 lg:col-4 p-fluid">
+                    <p-calendar [(ngModel)]="filterQuery.startDateFrom" placeholder="วันที่มีผลใช้งาน"
+                        dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true" [showClear]="true"></p-calendar>
+                </div>
+                <div class="col-12 lg:col-4 p-fluid">
+                    <p-calendar [(ngModel)]="filterQuery.endDate" placeholder="วันที่สิ้นสุด"
+                        dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true" [showClear]="true"></p-calendar>
+                </div>
+                <div class="col-12 lg:col-4 p-fluid">
+                    <p-dropdown [(ngModel)]="filterQuery.currCode" [options]="currOptions" optionLabel="text" optionValue="value"
+                        placeholder="สกุลเงิน" [showClear]="true" [filter]="true" filterBy="text"
+                        styleClass="w-full">
                     </p-dropdown>
                 </div>
-                <div class="col-12 lg:col-3">
-                    <textbox [(ngModel)]="filterQuery.currCode" [hasLabel]="false"
-                        [placeholder]="'label.QORT07.CurrCode' | translate"></textbox>
-                </div>
-                <div class="col-12 lg:col-3">
-                    <p-dropdown [(ngModel)]="filterQuery.status" [options]="statusOptions" optionLabel="text" optionValue="value"
-                        [placeholder]="'label.ALL.Status' | translate" [showClear]="true" styleClass="w-full">
+                <!-- แถว 3: ตั้งแต่สินค้า | ถึงสินค้า -->
+                <div class="col-12 lg:col-6 p-fluid">
+                    <p-dropdown [(ngModel)]="filterQuery.itemCodeFrom" [options]="itemOptions" optionLabel="text" optionValue="value"
+                        placeholder="ตั้งแต่สินค้า" [showClear]="true" [filter]="true" filterBy="text"
+                        styleClass="w-full">
                     </p-dropdown>
                 </div>
-            </div>
-
-            <div class="flex align-items-center mb-3">
-                <p-checkbox [binary]="true" [(ngModel)]="filterQuery.onlyMaxRev" inputId="onlyMaxRev"></p-checkbox>
-                <label for="onlyMaxRev" class="ml-2">{{ 'label.QORT05.LatestRevOnly' | translate }}</label>
+                <div class="col-12 lg:col-6 p-fluid">
+                    <p-dropdown [(ngModel)]="filterQuery.itemCodeTo" [options]="itemOptions" optionLabel="text" optionValue="value"
+                        placeholder="ถึงสินค้า" [showClear]="true" [filter]="true" filterBy="text"
+                        styleClass="w-full">
+                    </p-dropdown>
+                </div>
+                <!-- แถว 4: แฟ้มราคา | Revision | เฉพาะ Revision ล่าสุด -->
+                <div class="col-12 lg:col-4 p-fluid">
+                    <p-dropdown [(ngModel)]="filterQuery.plCode" [options]="plOptions" optionLabel="text" optionValue="value"
+                        placeholder="แฟ้มราคา" [showClear]="true" [filter]="true" filterBy="text"
+                        styleClass="w-full">
+                    </p-dropdown>
+                </div>
+                <div class="col-12 lg:col-4 p-fluid">
+                    <p-inputNumber [(ngModel)]="filterQuery.revNo" placeholder="Revision"
+                        [showButtons]="false" styleClass="w-full" [min]="0"></p-inputNumber>
+                </div>
+                <div class="col-12 lg:col-4 flex align-items-center">
+                    <p-checkbox [binary]="true" [(ngModel)]="filterQuery.onlyMaxRev" inputId="onlyMaxRev07"></p-checkbox>
+                    <label for="onlyMaxRev07" class="ml-2">เฉพาะ Revision ล่าสุด</label>
+                </div>
             </div>
 
             <div class="flex gap-2 mb-3">
                 <button icon="pi pi-search" [label]="'label.ALL.Search' | translate" (click)="search()"></button>
                 <button icon="pi pi-times" severity="secondary" [label]="'label.ALL.Clear' | translate" (click)="clearFilter()"></button>
+                <button icon="pi pi-plus" severity="success" label="สร้าง Revision ใหม่" (click)="openNew()"></button>
             </div>
 
             <datatable [rows]="priceList">
@@ -64,9 +94,9 @@
                         </td>
                         <td class="text-center w-1">
                             @if(row.canNewRevision) {
-                                <a href="javascript:void(0)" [title]="'label.QORT07.CreateRevision' | translate" (click)="createRevision(row)">
-                                    <i class="pi pi-plus-circle text-green-600" style="font-size: 1.25rem;"></i>
-                                </a>
+                                <button icon="pi pi-copy" severity="success" [label]="'label.QORT07.CreateRevision' | translate"
+                                    (click)="createRevision(row)">
+                                </button>
                             }
                         </td>
                     </tr>
