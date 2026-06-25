@@ -55,6 +55,25 @@ namespace Application.Features.QORT09.Command
 
             public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
+                // ===== ดึงรหัสประเภทโปรโมชั่น (pro_type 1/2/3) เพื่อ validate ตามประเภท =====
+                // (qo_pro_type ไม่มี FK validation ที่ฝั่ง DB ทำ business rule — ต้องเช็คที่ application layer)
+                int? proType = null;
+                if (request.ProTypeId.HasValue)
+                {
+                    var pt = await _context.Set<QoProType>()
+                        .Where(x => x.ProTypeId == request.ProTypeId.Value)
+                        .Select(x => x.ProType)
+                        .FirstOrDefaultAsync(cancellationToken);
+                    proType = pt.HasValue ? (int?)Convert.ToInt32(pt.Value) : null;
+                }
+                else
+                {
+                    throw new Exception("⚠️ กรุณาระบุประเภทโปรโมชั่น");
+                }
+
+                bool needConditions = proType == PromotionValidationRules.PROMO_DISCOUNT
+                                      || proType == PromotionValidationRules.PROMO_FREE;
+
                 // ===== SECTION 1: VALIDATE PROMOTION MASTER =====
                 PromotionValidationRules.ValidatePromotion(
                     request.ProDescTh,
@@ -64,19 +83,27 @@ namespace Application.Features.QORT09.Command
                     request.BaseOn,
                     request.ItemCond,
                     request.CustomerCond,
-                    request.FreeLink);
+                    request.FreeLink,
+                    proType);
 
                 // ===== SECTION 2: VALIDATE PROMOTION DETAILS =====
+                // ส่วนลด: บังคับ detail เฉพาะ ItemCond 1/2 | แถม: ต้องมีของแถม | Promo Price: ต้องมีสินค้า+ราคา
                 PromotionValidationRules.ValidateDetails(
                     request.Details,
                     request.ItemCond,
-                    request.FreeLink);
+                    request.FreeLink,
+                    proType);
 
                 // ===== SECTION 3: VALIDATE PROMOTION CONDITIONS =====
-                PromotionValidationRules.ValidateConditions(
-                    request.Conds,
-                    request.BaseOn,
-                    request.FreeLink);
+                // เงื่อนไข (qo_pro_cond) ใช้เฉพาะประเภท ส่วนลด และ แถม — Promotion Price ไม่มีเงื่อนไข
+                if (needConditions)
+                {
+                    PromotionValidationRules.ValidateConditions(
+                        request.Conds,
+                        request.BaseOn,
+                        request.FreeLink,
+                        proType);
+                }
 
                 // ===== SECTION 4: VALIDATE CUSTOMER/AR RULES =====
                 PromotionValidationRules.ValidateArs(
@@ -115,8 +142,10 @@ namespace Application.Features.QORT09.Command
                         .FirstOrDefaultAsync(cancellationToken)
                         ?? throw new Exception("ไม่พบข้อมูลโปรโมชั่น");
 
-                    if (master.Status != "N")
-                        throw new Exception("แก้ไขได้เฉพาะโปรโมชั่นสถานะบันทึก (N) เท่านั้น");
+                    // แก้ไขได้เฉพาะสถานะ บันทึก (N) หรือ ส่งกลับเพื่อแก้ไข (R)
+                    // R = ถูกตีกลับจาก QORT10 ให้เจ้าของโปรกลับมาแก้ แล้วยืนยันส่งใหม่ได้
+                    if (master.Status != "N" && master.Status != "R")
+                        throw new Exception("แก้ไขได้เฉพาะโปรโมชั่นสถานะบันทึก (N) หรือ ส่งกลับ (R) เท่านั้น");
                 }
 
                 master.ProTypeId = request.ProTypeId;

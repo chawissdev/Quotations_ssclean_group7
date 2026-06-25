@@ -10,6 +10,8 @@ import {
   QoPriceMasterData,
   priceStatusLabelKey,
   priceStatusSeverity,
+  revisionFlagLabelKey,
+  REVISION_FLAG_OPTIONS,
   PTagSeverity
 } from '@app/models/qo/qo-price.model';
 import { Qort05Service } from '../qort05.service';
@@ -36,17 +38,64 @@ export class Qort05DetailComponent implements OnInit {
   // ถ้าไม่ทำแบบนี้ เลือกสินค้าถี่ๆ จะมี request ค้างยิงซ้ำสะสมเรื่อยๆ (เห็นใน Network tab) และ response ที่มาทีหลังอาจทับค่าผิดตัว (race condition)
   private productChange$ = new Subject<{ itemId?: number; productType?: string }>();
 
-  get isNew(): boolean { return !this.detail.plId; }
-  get isExisting(): boolean { return !!this.detail.plId; }
-  // แก้ไข field ได้เมื่อ: เอกสารใหม่ หรือ สถานะ N(บันทึก)/R(ส่งกลับ) — ตาม requirement QORT05 (Process)
+  // ตัวเลือก revision_flag (การแก้ไข) ใน dropdown รายบรรทัด — แปลภาษาไว้ล่วงหน้า (กันปัญหา selectedItem template ข้ามเวอร์ชัน PrimeNG)
+  // ถ้าภาษายังโหลดไม่เสร็จ instant() จะคืน key ดิบ → สร้าง options อีกครั้งหลัง onLangChange
+  revisionFlagOptions: { value: string; label: string }[] = [];
+  // แสดงชื่อการแก้ไขใน p-tag
+  revisionFlagKey = (flag?: string): string => revisionFlagLabelKey(flag);
+
+  private buildRevisionFlagOptions(): void {
+    this.revisionFlagOptions = REVISION_FLAG_OPTIONS.map(o => ({
+      value: o.value,
+      label: this.translate.instant(o.labelKey),
+    }));
+  }
+
+  // เอกสารยังไม่ถูกบันทึก: plId ว่าง หรือ เป็น Guid.Empty (00000000-...) ที่ backend ส่งมาในร่าง revision
+  private get hasPlId(): boolean {
+    const id = this.detail.plId;
+    return !!id && id !== '00000000-0000-0000-0000-000000000000';
+  }
+  // โหมดสร้าง revision: เข้าผ่านปุ่ม "+" ที่ QORT07 (backend ส่ง isRevision=true, plId เป็น Guid.Empty)
+  get isRevision(): boolean { return !!this.detail.isRevision; }
+  get isNew(): boolean { return !this.hasPlId && !this.isRevision; }
+  // เอกสารที่บันทึกจริงแล้ว (มี plId จริง) และไม่ใช่ร่าง revision → ถึงจะโชว์ปุ่มยืนยัน/ยกเลิกได้
+  get isExisting(): boolean { return this.hasPlId && !this.isRevision; }
+  // แก้ไข field ได้เมื่อ: เอกสารใหม่ปกติ / โหมดสร้าง revision / สถานะ N(บันทึก)/R(ส่งกลับ) — ตาม requirement QORT05 (Process)
   get isEditable(): boolean {
-    return !this.detail.status || this.detail.status === 'N' || this.detail.status === 'R';
+    return this.isRevision || !this.detail.status || this.detail.status === 'N' || this.detail.status === 'R';
+  }
+  // header (ชื่อ/สกุลเงิน/ภาษี/วันที่เริ่ม/ประเภท) แก้ไม่ได้ในโหมด revision — แก้ได้เฉพาะรายการสินค้า/ลูกค้า ตาม flag
+  // start_date ห้ามแก้เด็ดขาด (requirement), end_date แก้ได้แต่ห้ามย้อนหลัง
+  get isHeaderEditable(): boolean { return this.isEditable && !this.isRevision; }
+  get isEndDateEditable(): boolean { return this.isEditable; }
+
+  // === กฎการล็อกช่องรายบรรทัด ในโหมด revision (ตรงกับ backend CreateRevision) ===
+  // โหมดปกติ (สร้าง/แก้เอกสาร) → แก้ราคาได้ตาม isEditable เหมือนเดิม
+  // โหมด revision → ปลดล็อก exfac_price เฉพาะแถวที่ flag = E (ปรับราคา) หรือ A (เพิ่ม)
+  canEditExfac(item: QoPriceItemDTO): boolean {
+    if (!this.isEditable) return false;
+    if (!this.isRevision) return true;
+    return item.revisionFlag === 'E' || item.revisionFlag === 'A';
+  }
+  // dropdown การแก้ไข แก้ได้ทุกแถวเดิม ยกเว้นแถวที่เพิ่มใหม่ (A) ถูกล็อกเป็น "เพิ่ม"
+  canEditRevisionFlag(item: QoPriceItemDTO): boolean {
+    return this.isRevision && item.revisionFlag !== 'A';
+  }
+  // เปลี่ยน flag รายบรรทัด: ถ้าเปลี่ยนออกจาก E ให้คืนราคาเดิมจาก snapshot (กันราคาที่พิมพ์ไว้ค้าง)
+  onRevisionFlagChange(item: QoPriceItemDTO): void {
+    if (item.revisionFlag !== 'E') {
+      item.exfacPrice = item.origExfacPrice;
+    }
+    item.rowState = item.plDetailId ? 2 : 1;
   }
   // ปุ่ม action (pattern เดียวกับ QORT03/04): ยืนยัน/ยกเลิก ทำได้เฉพาะเอกสารที่บันทึกแล้วและยังแก้ไขได้
   get canSubmit(): boolean { return this.isExisting && this.isEditable; }
   get canCancel(): boolean { return this.isExisting && this.isEditable; }
   get isSpecific(): boolean { return this.detail.plType === 'S'; }
   get visibleItems(): QoPriceItemDTO[] {
+    // โหมด revision: ไม่ลบบรรทัดเดิมทิ้ง (ใช้ flag = ยกเลิก แทน) จึงโชว์ทุกแถวที่ rowState !== Delete
+    // บรรทัดเพิ่มใหม่ที่ผู้ใช้กดลบ (ยังไม่บันทึก) จะถูกตัดออกจริงใน removeItem
     return this.detail.items.filter(i => i.rowState !== 3);
   }
   get visibleCustomers(): QoPriceArDTO[] {
@@ -75,6 +124,11 @@ export class Qort05DetailComponent implements OnInit {
     if (this.detail.endDate) this.detail.endDate = new Date(this.detail.endDate) as any;
   }
 
+  // เก็บ snapshot ราคาเดิมของแต่ละบรรทัด เพื่อคืนค่าเมื่อผู้ใช้สลับ flag ออกจาก "ปรับราคา (E)"
+  private snapshotOrigPrices(): void {
+    for (const item of this.detail.items) item.origExfacPrice = item.exfacPrice;
+  }
+
   constructor(
     private sv: Qort05Service,
     private activatedRoute: ActivatedRoute,
@@ -85,9 +139,14 @@ export class Qort05DetailComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.buildRevisionFlagOptions();
+    // rebuild label เมื่อสลับภาษา (หรือไฟล์ภาษาโหลดเสร็จหลังเปิดหน้า)
+    this.translate.onLangChange.subscribe(() => this.buildRevisionFlagOptions());
+
     this.activatedRoute.data.subscribe(({ priceDetail, master }) => {
       this.detail = priceDetail ?? { plId: '', items: [], customers: [] };
       this.coerceDates();
+      this.snapshotOrigPrices();
       this.master = master;
     });
     this.sv.products().subscribe(p => this.products = p);
@@ -123,6 +182,12 @@ export class Qort05DetailComponent implements OnInit {
 
   save(forceOverlap = false): void {
     if (!this.validateBeforeSave()) return;
+
+    // โหมดสร้าง revision → เรียก CreateRevision (สร้าง row ใหม่ใน DB ตอนนี้เท่านั้น)
+    if (this.isRevision) {
+      this.saveRevision();
+      return;
+    }
 
     this.sv.save({
       plId: this.detail.plId,
@@ -160,7 +225,43 @@ export class Qort05DetailComponent implements OnInit {
     });
   }
 
+  // บันทึกในโหมดสร้าง revision → CreateRevision command (backend สร้าง row ใหม่ + บังคับ business rule ตาม flag)
+  private saveRevision(): void {
+    if (!this.detail.sourcePlId) { this.ms.error('label.ALL.GenericError'); return; }
+
+    // ส่งเฉพาะรายการที่จำเป็น: บรรทัดเดิมทั้งหมด (flag N/E/D) + บรรทัดเพิ่มใหม่ (A)
+    // ตัด origExfacPrice (frontend-only) ออกไม่จำเป็น — backend ไม่อ่าน field นี้
+    this.sv.createRevision({
+      sourcePlId: this.detail.sourcePlId,
+      endDate: this.detail.endDate,
+      remark: this.detail.remark,
+      customerCond: this.detail.customerCond,
+      items: this.detail.items,
+      customers: this.detail.customers,
+    }).subscribe({
+      next: (newPlId) => {
+        this.ms.success('label.QORT07.CreateRevisionSuccess');
+        // โหลด revision ที่เพิ่งสร้าง (ออกจากโหมด revision → กลายเป็นเอกสารปกติ status N แก้ไขต่อได้)
+        this.sv.detail(newPlId).subscribe(d => {
+          this.detail = d;
+          this.coerceDates();
+          this.snapshotOrigPrices();
+        });
+      },
+      error: (err) => this.ms.error(err?.code ?? err?.message ?? 'label.ALL.GenericError')
+    });
+  }
+
   private validateBeforeSave(): boolean {
+    if (this.isRevision) {
+      // โหมด revision: header ถูก default มาจากต้นฉบับครบแล้ว ตรวจเฉพาะกรณีจำเป็น
+      if (this.detail.endDate && this.detail.startDate &&
+          new Date(this.detail.endDate).getTime() < new Date(this.detail.startDate).getTime()) {
+        this.ms.warning('label.QORT05.EndDateMustAfterStartDate');
+        return false;
+      }
+      return true;
+    }
     if (!this.detail.plType) {
       this.ms.warning('label.QORT05.PleaseSelectPlType');
       return false;
@@ -242,15 +343,25 @@ export class Qort05DetailComponent implements OnInit {
       ratioSetupName: ratio?.text,
       unitId: ratio?.unitId ?? null,  // หน่วยนับ ดึงจาก ratio ที่เลือก, null สำหรับบริการ
       exfacPrice: this.newItem.exfacPrice,
+      origExfacPrice: this.newItem.exfacPrice,
       lineStatus: 'N',
-      revisionFlag: 'N',
+      // โหมด revision: บรรทัดเพิ่มใหม่ = "เพิ่ม (A)" (ล็อกไม่ให้เปลี่ยน flag), โหมดปกติ = N
+      revisionFlag: this.isRevision ? 'A' : 'N',
       rowState: 1
     });
     this.newItem = { productValue: null };
   }
 
   removeItem(item: QoPriceItemDTO): void {
+    if (this.isRevision && item.plDetailId) {
+      // โหมด revision: ห้ามลบบรรทัดเดิม → เปลี่ยนเป็น "ยกเลิก (D)" แทน (คืนราคาเดิม)
+      item.revisionFlag = 'D';
+      item.exfacPrice = item.origExfacPrice;
+      item.rowState = 2;
+      return;
+    }
     if (!item.plDetailId) {
+      // บรรทัดเพิ่มใหม่ที่ยังไม่บันทึก → ตัดออกจริงได้
       this.detail.items = this.detail.items.filter(i => i !== item);
     } else {
       item.rowState = 3;
@@ -269,7 +380,8 @@ export class Qort05DetailComponent implements OnInit {
       plArId: '',
       arCode: this.newArCode,
       arName: found?.text,
-      revisionFlag: 'N',
+      // โหมด revision: ลูกค้าที่เพิ่มใหม่ = "เพิ่ม (A)"
+      revisionFlag: this.isRevision ? 'A' : 'N',
       // เงื่อนไขรายแถวตามโหมดที่เลือกอยู่ขณะเพิ่ม (เฉพาะ/ยกเว้น) — เผื่อรองรับกรณีสลับโหมดในอนาคต
       custCond: this.detail.customerCond,
       rowState: 1
@@ -277,7 +389,47 @@ export class Qort05DetailComponent implements OnInit {
     this.newArCode = '';
   }
 
+  // เปลี่ยน "เงื่อนไขลูกค้า" (ทุกคน/เฉพาะ/ยกเว้น)
+  // requirement QORT07: ถ้าเปลี่ยนจาก เฉพาะ/ยกเว้น เป็น "ทุกลูกค้า" → ลูกค้าเดิมทุกรายต้องเป็น "ยกเลิก (D)"
+  // โหมดปกติ: ไม่ต้องทำ flag (backend ลบลูกค้าออกเองเมื่อ cond='0')
+  onCustomerCondChange(): void {
+    const cond = this.detail.customerCond;
+
+    if (!this.isRevision) return;
+
+    if (cond === '0') {
+      // ทุกลูกค้า → ลูกค้าเดิม (มี plArId) = ยกเลิก (D); ลูกค้าที่เพิ่งเพิ่ม (A) = ตัดทิ้ง
+      this.detail.customers = this.detail.customers.filter(c => c.plArId);
+      for (const c of this.detail.customers) {
+        c.revisionFlag = 'D';
+        c.rowState = 2;
+      }
+    } else {
+      // กลับมาเฉพาะ/ยกเว้น → คืนลูกค้าเดิมที่เคยถูกยกเลิกโดยการสลับ cond ให้เป็น คงเดิม (N) + sync cust_cond
+      for (const c of this.detail.customers) {
+        if (c.plArId && c.revisionFlag === 'D') {
+          c.revisionFlag = 'N';
+          c.rowState = 0;
+        }
+        c.custCond = cond;
+      }
+    }
+  }
+
+  // แสดง "รหัส - ชื่อลูกค้า" ในตาราง: lookup จาก ddlCustomer ด้วย arCode
+  // ครอบคลุมทั้งแถวเดิม (โหลดจาก DB ที่ไม่มี arName) และแถวที่เพิ่งเพิ่ม; ไม่เจอค่อย fallback เป็นรหัส/ชื่อที่มี
+  customerText(ar: QoPriceArDTO): string {
+    const found = this.master?.ddlCustomer?.find(c => c.value === ar.arCode);
+    return found?.text ?? ar.arName ?? ar.arCode ?? '';
+  }
+
   removeCustomer(ar: QoPriceArDTO): void {
+    if (this.isRevision && ar.plArId) {
+      // โหมด revision: ห้ามลบลูกค้าเดิม → เปลี่ยนเป็น "ยกเลิก (D)"
+      ar.revisionFlag = 'D';
+      ar.rowState = 2;
+      return;
+    }
     if (!ar.plArId) {
       this.detail.customers = this.detail.customers.filter(c => c !== ar);
     } else {

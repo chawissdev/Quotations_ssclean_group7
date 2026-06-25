@@ -76,14 +76,25 @@ namespace Application.Features.QORT06.Query
                 if (!string.IsNullOrWhiteSpace(request.VatType))
                     query = query.Where(x => x.VatType == request.VatType);
 
+                // เทียบแค่ "วันที่" (ตัดเวลา/timezone ออก) ป้องกัน p-calendar ส่ง local midnight
+                // ที่ถูกแปลงเป็น UTC แล้วเลื่อนวันไปก่อนหน้า/ถัดไป ทำให้กรอกวันที่ตรงเป๊ะแล้วหาไม่เจอ
                 if (request.StartDateFrom.HasValue)
-                    query = query.Where(x => x.StartDate >= request.StartDateFrom.Value);
+                {
+                    var from = request.StartDateFrom.Value.Date;
+                    query = query.Where(x => x.StartDate.HasValue && x.StartDate.Value.Date >= from);
+                }
 
                 if (request.StartDateTo.HasValue)
-                    query = query.Where(x => x.StartDate <= request.StartDateTo.Value);
+                {
+                    var to = request.StartDateTo.Value.Date;
+                    query = query.Where(x => x.StartDate.HasValue && x.StartDate.Value.Date <= to);
+                }
 
                 if (request.EndDate.HasValue)
-                    query = query.Where(x => x.EndDate <= request.EndDate.Value);
+                {
+                    var endTo = request.EndDate.Value.Date;
+                    query = query.Where(x => x.EndDate.HasValue && x.EndDate.Value.Date <= endTo);
+                }
 
                 if (!string.IsNullOrWhiteSpace(request.PlCodeFrom))
                     query = query.Where(x => string.Compare(x.PlCode, request.PlCodeFrom) >= 0);

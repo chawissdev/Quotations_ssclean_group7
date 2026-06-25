@@ -9,9 +9,14 @@ export const qoPriceList: ResolveFn<QoPriceListDTO[]> =
 export const qoPriceDetail: ResolveFn<QoPriceDetailHeaderDTO> =
   (route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => {
     const nav = inject(Router).getCurrentNavigation();
-    const { plId } = (nav?.extras.state as { plId: string }) ?? { plId: '' };
-    if (!plId) return { plId: '', items: [], customers: [] } as QoPriceDetailHeaderDTO;
-    return inject(Qort05Service).detail(plId);
+    const st = (nav?.extras.state as { plId?: string; sourcePlId?: string }) ?? {};
+    const sv = inject(Qort05Service);
+    // เข้าผ่านปุ่ม "+" ที่ QORT07 → โหมดสร้าง revision (โหลดร่างจากต้นฉบับ ยังไม่บันทึก)
+    if (st.sourcePlId) return sv.revisionTemplate(st.sourcePlId);
+    // เปิดเอกสารเดิม
+    if (st.plId) return sv.detail(st.plId);
+    // สร้างเอกสารใหม่ปกติ
+    return { plId: '', items: [], customers: [] } as QoPriceDetailHeaderDTO;
   };
 
 export const qoPriceMaster: ResolveFn<QoPriceMasterData> =

@@ -27,6 +27,13 @@ namespace Web.Controllers.QO
             [FromQuery] GetActivePriceList.Query query)
             => Ok(await Mediator.Send(query));
 
+        // ร่าง revision ใหม่จากแฟ้มราคาต้นฉบับ (ยังไม่บันทึก) — ใช้ตอนกด "+" แล้วเข้า qort05-detail
+        [AllowAnonymous]
+        [HttpGet("revision-template")]
+        public async Task<ActionResult<QoPriceDetailHeaderDTO>> GetRevisionTemplate(
+            [FromQuery] GetRevisionTemplate.Query query)
+            => Ok(await Mediator.Send(query));
+
         [AllowAnonymous]
         [HttpPost("save")]
         public async Task<ActionResult<Guid>> Save([FromBody] CreateRevision.Command command)

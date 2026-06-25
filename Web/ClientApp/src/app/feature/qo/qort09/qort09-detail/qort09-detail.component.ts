@@ -73,10 +73,15 @@ export class Qort09DetailComponent implements OnInit {
     { value: 1, text: 'เฉพาะรายการ' },
     { value: 2, text: 'ยกเว้นรายการ' },
   ];
-  itemCond = 0;
 
-  // แถม 1:1
-  freeLinkFlag = false;
+  // ผูกกับ data.itemCond โดยตรง เพื่อให้ส่งขึ้น backend และโหลดกลับมาตอนแก้ไขได้
+  // (เดิมเป็น local var จึงไม่ถูก save / ไม่ถูกโหลดกลับ — บั๊กข้อมูลหาย)
+  get itemCond(): number { return this.data.itemCond ?? 0; }
+  set itemCond(v: number) { this.data.itemCond = v; }
+
+  // แถม 1:1 — ผูกกับ data.freeLink โดยตรง (เดิม local var จึงไม่ถูก save)
+  get freeLinkFlag(): boolean { return this.data.freeLink ?? false; }
+  set freeLinkFlag(v: boolean) { this.data.freeLink = v; }
 
   // รายการสินค้า/บริการ (group) สำหรับ dropdown เลือกสินค้า — แหล่งเดียวกับ QORT05
   products: any[] = [];
@@ -155,11 +160,14 @@ export class Qort09DetailComponent implements OnInit {
   }
 
   get canSave(): boolean {
-    return !this.isReadonly && (this.data.status === 'N' || this.isNew);
+    // แก้/บันทึกได้เมื่อ สร้างใหม่ หรือ สถานะ บันทึก (N) / ส่งกลับ (R)
+    return !this.isReadonly &&
+      (this.isNew || this.data.status === 'N' || this.data.status === 'R');
   }
 
   get canSubmit(): boolean {
-    return this.data.status === 'N' && !this.isNew;
+    // ยืนยันส่งอนุมัติได้เมื่อ สถานะ บันทึก (N) หรือ ส่งกลับ (R) และเป็นรายการที่บันทึกแล้ว
+    return !this.isNew && (this.data.status === 'N' || this.data.status === 'R');
   }
 
   // ==================== ส่วนจัดการลูกค้า (แก้ไขใหม่) ====================

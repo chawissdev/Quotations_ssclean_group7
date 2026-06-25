@@ -94,23 +94,26 @@ namespace Application.Features.QORT07.Command
                 await _context.Set<QoPriceMaster>().AddAsync(newMaster, cancellationToken);
                 await _context.SaveChangesAsync(cancellationToken);
 
-                // ถ้า frontend ไม่ได้ส่ง Items/Customers มา (เช่น กดปุ่ม "สร้าง Revision" จากหน้า list โดยตรง)
-                // ให้ copy ของเดิมจากแฟ้มราคาต้นฉบับมาทั้งหมดเป็นค่า default (revision_flag = คงเดิม)
-                var itemsToCreate = request.Items;
-                if (itemsToCreate == null || itemsToCreate.Count == 0)
-                {
-                    itemsToCreate = await _context.Set<QoPriceDetail>()
-                        .Where(x => x.PlId == request.SourcePlId && x.LineStatus == "A")
-                        .Select(x => new QoPriceItemDTO
-                        {
-                            ItemId = x.ItemId,
-                            ProductType = x.ProductType,
-                            RatioSetupId = x.RatioSetupId,
-                            ExfacPrice = x.ExfacPrice,
-                            RevisionFlag = "N",
-                        })
-                        .ToListAsync(cancellationToken);
-                }
+                // โหลด "บรรทัดต้นฉบับ" (เฉพาะที่อนุมัติ line_status='A') เป็น source of truth สำหรับ flag N/E/D
+                // เก็บเป็น dictionary by pl_detail_id เพื่อ copy ค่าจริงจาก DB (ห้ามเชื่อค่าที่ frontend ส่งมา)
+                var sourceLines = await _context.Set<QoPriceDetail>()
+                    .AsNoTracking()
+                    .Where(x => x.PlId == request.SourcePlId && x.LineStatus == "A")
+                    .ToListAsync(cancellationToken);
+                var sourceById = sourceLines.ToDictionary(x => x.PlDetailId);
+
+                // ถ้า frontend ไม่ได้ส่ง Items มา (เช่น เรียก API ตรงโดยไม่มี payload) ให้ copy ของเดิมทั้งหมดเป็น "คงเดิม"
+                var itemsToCreate = (request.Items != null && request.Items.Count > 0)
+                    ? request.Items
+                    : sourceLines.Select(x => new QoPriceItemDTO
+                    {
+                        PlDetailId = x.PlDetailId,
+                        ItemId = x.ItemId,
+                        ProductType = x.ProductType,
+                        RatioSetupId = x.RatioSetupId,
+                        ExfacPrice = x.ExfacPrice,
+                        RevisionFlag = "N",
+                    }).ToList();
 
                 var customersToCreate = request.Customers;
                 if (customersToCreate == null || customersToCreate.Count == 0)
@@ -126,48 +129,95 @@ namespace Application.Features.QORT07.Command
                         .ToListAsync(cancellationToken);
                 }
 
-                // Create detail records
-                await CreateDetailsAsync(newMaster, itemsToCreate, cancellationToken);
+                // Create detail records (บังคับ business rule ตาม revision_flag ที่ backend อีกชั้น)
+                CreateDetails(newMaster, itemsToCreate, sourceById);
 
                 // Create customer records
-                await CreateCustomersAsync(newMaster, customersToCreate, cancellationToken);
+                CreateCustomers(newMaster, customersToCreate);
 
                 await _context.SaveChangesAsync(cancellationToken);
 
                 return newMaster.PlId;
             }
 
-            private async Task CreateDetailsAsync(QoPriceMaster newMaster, List<QoPriceItemDTO> items,
-                CancellationToken token)
+            // กฎตาม requirement (sheet QORT07) — backend บังคับซ้ำ (Architecture Guideline 4.4: business rule ต้อง validate ที่ backend เสมอ)
+            //   N (คงเดิม)  : copy ทุกคอลัมน์จากบรรทัดต้นฉบับ, line_status = N (ห้ามแก้ field ใด ๆ — เพิกเฉยค่าที่ client แก้มา)
+            //   E (ปรับราคา): copy จากต้นฉบับ แต่อนุญาตเปลี่ยน exfac_price เท่านั้น, line_status = N
+            //   D (ยกเลิก)  : copy จากต้นฉบับ, line_status = C (ห้ามแก้ field ใด ๆ)
+            //   A (เพิ่ม)   : บรรทัดใหม่ ใช้ค่าจาก client ทั้งหมด, line_status = N
+            private void CreateDetails(QoPriceMaster newMaster, List<QoPriceItemDTO> items,
+                IReadOnlyDictionary<Guid, QoPriceDetail> sourceById)
             {
                 foreach (var item in items)
                 {
-                    string lineStatus;
-                    switch (item.RevisionFlag)
+                    var flag = (item.RevisionFlag ?? "N").Trim().ToUpperInvariant();
+                    if (flag != "N" && flag != "E" && flag != "D" && flag != "A")
+                        throw new Exception($"ประเภทการแก้ไขไม่ถูกต้อง: {item.RevisionFlag}");
+
+                    QoPriceDetail line;
+
+                    if (flag == "A")
                     {
-                        case "D": lineStatus = "C"; break;  // ยกเลิก
-                        default:  lineStatus = "N"; break;  // เพิ่ม, ปรับราคา, คงเดิม
+                        // บรรทัดเพิ่มใหม่ — ต้องมีข้อมูลสินค้า/ราคาครบ
+                        if (item.ItemId <= 0)
+                            throw new Exception("กรุณาเลือกสินค้าสำหรับรายการที่เพิ่มใหม่");
+                        if (item.ExfacPrice == null)
+                            throw new Exception("กรุณาระบุราคาขายสำหรับรายการที่เพิ่มใหม่");
+
+                        line = new QoPriceDetail
+                        {
+                            PlId = newMaster.PlId,
+                            OuCode = newMaster.OuCode,
+                            ItemId = (int)item.ItemId,
+                            ProductType = item.ProductType,
+                            RatioSetupId = item.RatioSetupId,
+                            UnitId = item.UnitId,
+                            ExfacPrice = item.ExfacPrice.Value,
+                            StartDate = newMaster.StartDate,
+                            EndDate = newMaster.EndDate,
+                            MainPack = "Y",
+                            LineStatus = "N",
+                            RevisionFlag = "A",
+                        };
+                    }
+                    else
+                    {
+                        // N / E / D ต้องอ้างอิงบรรทัดต้นฉบับเสมอ — กันการปลอม flag เพื่อแก้ field ต้องห้าม
+                        if (item.PlDetailId == Guid.Empty || !sourceById.TryGetValue(item.PlDetailId, out var src))
+                            throw new Exception("ไม่พบบรรทัดต้นฉบับสำหรับการแก้ไขนี้");
+
+                        line = new QoPriceDetail
+                        {
+                            PlId = newMaster.PlId,
+                            OuCode = newMaster.OuCode,
+                            // copy ค่าจริงจากต้นฉบับเสมอ (ไม่เชื่อค่า client) ยกเว้น exfac_price เมื่อ flag = E
+                            ItemId = src.ItemId,
+                            ProductType = src.ProductType,
+                            RatioSetupId = src.RatioSetupId,
+                            UnitId = src.UnitId,
+                            ExfacPrice = flag == "E" && item.ExfacPrice != null ? item.ExfacPrice.Value : src.ExfacPrice,
+                            StartDate = newMaster.StartDate,
+                            EndDate = newMaster.EndDate,
+                            MainPack = "Y",
+                            // requirement (QORT07 บันทึก N): line_status ตาม revision_flag
+                            //   คงเดิม (N) = ทุกคอลัมน์ตามของเดิม → คง line_status เดิม (เช่น 'A') ไม่ส่งเข้ารอบอนุมัติ
+                            //   ปรับราคา (E) = N (เข้ารอบอนุมัติใหม่)
+                            //   ยกเลิก (D) = C
+                            LineStatus = flag switch
+                            {
+                                "D" => "C",
+                                "E" => "N",
+                                _   => src.LineStatus ?? "N",   // N (คงเดิม): คง line_status เดิมของต้นฉบับ
+                            },
+                            RevisionFlag = flag,
+                        };
                     }
 
-                    await _context.Set<QoPriceDetail>().AddAsync(new QoPriceDetail
-                    {
-                        PlId = newMaster.PlId,
-                        OuCode = newMaster.OuCode,
-                        ItemId = (int)item.ItemId,
-                        ProductType = item.ProductType,
-                        RatioSetupId = item.RatioSetupId,
-                        ExfacPrice = item.ExfacPrice,
-                        StartDate = newMaster.StartDate,
-                        EndDate = newMaster.EndDate,
-                        MainPack = "Y",
-                        LineStatus = lineStatus,
-                        RevisionFlag = item.RevisionFlag,
-                    }, token);
+                    _context.Set<QoPriceDetail>().Add(line);
                 }
             }
 
-            private async Task CreateCustomersAsync(QoPriceMaster newMaster, List<QoPriceArDTO> customers,
-                CancellationToken token)
+            private void CreateCustomers(QoPriceMaster newMaster, List<QoPriceArDTO> customers)
             {
                 // กันลูกค้าซ้ำใน revision ใหม่ (กรณี frontend ส่ง customers ที่มี ar_code ซ้ำกันมา)
                 var seenArCodes = new HashSet<string?>();
@@ -177,14 +227,19 @@ namespace Application.Features.QORT07.Command
                     if (!seenArCodes.Add(c.ArCode))
                         continue;
 
-                    await _context.Set<QoPriceAr>().AddAsync(new QoPriceAr
+                    // revision_flag ของลูกค้ารับได้เฉพาะ N (คงเดิม) / A (เพิ่ม) / D (ยกเลิก)
+                    var flag = (c.RevisionFlag ?? "N").Trim().ToUpperInvariant();
+                    if (flag != "N" && flag != "A" && flag != "D")
+                        flag = "N";
+
+                    _context.Set<QoPriceAr>().Add(new QoPriceAr
                     {
                         PlId = newMaster.PlId,
                         OuCode = newMaster.OuCode,
                         ArCode = c.ArCode,
                         CustCond = c.CustCond,
-                        RevisionFlag = c.RevisionFlag,
-                    }, token);
+                        RevisionFlag = flag,
+                    });
                 }
             }
         }

@@ -13,21 +13,27 @@ namespace Application.Features.QORT09.Command
 {
     public static class PromotionValidationRules
     {
+        // รหัสประเภทโปรโมชั่น (qo_pro_type.pro_type) — คุม validation/การแสดงผลตามประเภท
+        public const int PROMO_DISCOUNT = 1;       // ส่วนลด
+        public const int PROMO_FREE = 2;           // แถม
+        public const int PROMO_PRICE = 3;          // Promotion Price
+
         // ===== SECTION 1: PROMOTION MASTER HEADER VALIDATION =====
-        
+
         /// <summary>
         /// Validate basic promotion master data (QORT09)
         /// Reference: Excel spec rows 1-8
         /// </summary>
         public static void ValidatePromotion(
-            string proDescTh, 
-            string proDescEn, 
-            DateTime? startDate, 
+            string proDescTh,
+            string proDescEn,
+            DateTime? startDate,
             DateTime? endDate,
             string? baseOn,
             int? itemCond,
             int? customerCond,
-            bool? freeLink)
+            bool? freeLink,
+            int? proType = null)
         {
             // Basic required fields
             if (string.IsNullOrWhiteSpace(proDescTh))
@@ -46,6 +52,10 @@ namespace Application.Features.QORT09.Command
             // BaseOn validation: Q=Quantity, A=Amount
             if (!string.IsNullOrEmpty(baseOn) && !new[] { "Q", "A" }.Contains(baseOn))
                 throw new Exception("⚠️ BaseOn ต้องเป็น Q (ปริมาณ) หรือ A (มูลค่า)");
+
+            // ฐานการคำนวณส่วนลด (base_on) บังคับเฉพาะประเภท ส่วนลด และ แถม (spec row 42)
+            if ((proType == PROMO_DISCOUNT || proType == PROMO_FREE) && string.IsNullOrEmpty(baseOn))
+                throw new Exception("⚠️ กรุณาเลือกฐานการคำนวณส่วนลด (ปริมาณชิ้น / มูลค่าสินค้า)");
 
             // ItemCond validation: 0=All, 1=Specific, 2=Except
             if (itemCond.HasValue && !new[] { 0, 1, 2 }.Contains(itemCond.Value))
@@ -72,16 +82,36 @@ namespace Application.Features.QORT09.Command
         public static void ValidateDetails(
             List<QoProDetailItemDTO> details,
             int? itemCond,
-            bool? freeLink)
+            bool? freeLink,
+            int? proType = null)
         {
-            if (details == null || !details.Any())
-                throw new Exception("⚠️ กรุณาระบุรายการสินค้าอย่างน้อย 1 รายการ");
+            var activeDetails = (details ?? new List<QoProDetailItemDTO>())
+                .Where(d => d.RowState != RowState.Delete).ToList();
 
-            // If ItemCond = 1 (specific items), details are the included items
-            // If ItemCond = 2 (except items), details are the excluded items
-            // ItemCond = 0 (all items) doesn't need details but can have free products
-            
-            foreach (var detail in details.Where(d => d.RowState != RowState.Delete))
+            // ===== บังคับมีรายการสินค้า เฉพาะกรณีที่ requirement กำหนด =====
+            if (proType == PROMO_PRICE)
+            {
+                // Promotion Price: ต้องมีสินค้าอย่างน้อย 1 รายการ (card นี้คือตารางสินค้า)
+                if (!activeDetails.Any(d => d.ProItemType == 1))
+                    throw new Exception("⚠️ กรุณาระบุรายการสินค้าอย่างน้อย 1 รายการ");
+            }
+            else if (proType == PROMO_FREE)
+            {
+                // แถม: ต้องมีสินค้าแถม (ProItemType=2) อย่างน้อย 1 รายการเสมอ
+                if (!activeDetails.Any(d => d.ProItemType == 2))
+                    throw new Exception("⚠️ กรุณาระบุรายการสินค้าแถมอย่างน้อย 1 รายการ");
+                // สินค้าที่ซื้อ (ProItemType=1) บังคับเมื่อ ItemCond = เฉพาะรายการ/ยกเว้นรายการ
+                if ((itemCond == 1 || itemCond == 2) && !activeDetails.Any(d => d.ProItemType == 1))
+                    throw new Exception("⚠️ เมื่อเลือก 'เฉพาะรายการ' หรือ 'ยกเว้นรายการ' ต้องระบุรายการสินค้า");
+            }
+            else // ส่วนลด (หรือกรณีไม่ทราบประเภท)
+            {
+                // ItemCond = 0 (ทุกรายการ) ไม่ต้องมีรายการสินค้า; 1/2 ต้องมี
+                if ((itemCond == 1 || itemCond == 2) && !activeDetails.Any(d => d.ProItemType == 1))
+                    throw new Exception("⚠️ เมื่อเลือก 'เฉพาะรายการ' หรือ 'ยกเว้นรายการ' ต้องระบุรายการสินค้า");
+            }
+
+            foreach (var detail in activeDetails)
             {
                 // For purchase items (ProItemType = 1)
                 if (detail.ProItemType == 1)
@@ -89,8 +119,18 @@ namespace Application.Features.QORT09.Command
                     if (!detail.ItemId.HasValue)
                         throw new Exception("⚠️ กรุณาระบุรหัสสินค้า");
 
-                    if (!detail.Qty.HasValue || detail.Qty <= 0)
+                    // จำนวน (qty) บังคับ > 0 เฉพาะประเภทแถม (สินค้าที่ซื้อต้องระบุจำนวน)
+                    // Promotion Price ไม่มี qty (ใช้ max_qty/ราคาแทน) จึงไม่บังคับ
+                    if (proType == PROMO_FREE && (!detail.Qty.HasValue || detail.Qty <= 0))
                         throw new Exception("⚠️ จำนวนต้องมากกว่า 0");
+
+                    // Promotion Price: ราคาโปรโมชั่น (exw_price) เป็นฟิลด์บังคับ (spec row 158 T158 *)
+                    if (proType == PROMO_PRICE && (!detail.ExwPrice.HasValue || detail.ExwPrice <= 0))
+                        throw new Exception("⚠️ กรุณาระบุราคาโปรโมชั่นให้มากกว่า 0");
+
+                    // Promotion Price: จำกัดจำนวน (max_qty) ถ้าระบุต้อง > 0
+                    if (proType == PROMO_PRICE && detail.MaxQty.HasValue && detail.MaxQty <= 0)
+                        throw new Exception("⚠️ จำกัดจำนวนต้องมากกว่า 0");
                 }
 
                 // For free items (ProItemType = 2)
@@ -103,7 +143,7 @@ namespace Application.Features.QORT09.Command
                         throw new Exception("⚠️ กรุณาระบุลำดับ Link สำหรับสินค้าแถม");
                 }
 
-                // Promotion prices should exist for comparison
+                // Promotion prices should not be negative
                 if (detail.FobPrice.HasValue && detail.FobPrice < 0)
                     throw new Exception("⚠️ ราคา FOB ต้องเป็นค่าบวก");
                 if (detail.CifPrice.HasValue && detail.CifPrice < 0)
@@ -123,12 +163,14 @@ namespace Application.Features.QORT09.Command
         public static void ValidateConditions(
             List<QoProCondItemDTO> conditions,
             string? baseOn,
-            bool? freeLink)
+            bool? freeLink,
+            int? proType = null)
         {
             if (conditions == null || !conditions.Any())
                 throw new Exception("⚠️ กรุณาระบุเงื่อนไขการคำนวณโปรโมชั่นอย่างน้อย 1 เงื่อนไข");
 
             var activeConds = conditions.Where(c => c.RowState != RowState.Delete).ToList();
+            bool isFree = proType == PROMO_FREE;
 
             // ===== DISCOUNT CONDITION LOGIC =====
             foreach (var cond in activeConds)
@@ -138,12 +180,19 @@ namespace Application.Features.QORT09.Command
                     throw new Exception("⚠️ ยอดซื้อจาก ต้องน้อยกว่าหรือเท่ากับ ยอดซื้อถึง");
 
                 // 2. DISCOUNT OR FREE PRODUCT REQUIRED
-                bool hasDiscount = cond.DiscAmt.HasValue && cond.DiscAmt > 0;
-                bool hasFree = freeLink.HasValue && freeLink.Value && 
-                              cond.FreeQty.HasValue && cond.FreeQty > 0;
-
-                if (!hasDiscount && !hasFree)
-                    throw new Exception("⚠️ ต้องระบุจำนวนส่วนลดหรือจำนวนแถม");
+                if (isFree)
+                {
+                    // ประเภทแถม: จำนวนแถม (free_qty) เป็นฟิลด์บังคับ ต้อง > 0 (spec row 117 K117 *)
+                    if (!cond.FreeQty.HasValue || cond.FreeQty <= 0)
+                        throw new Exception("⚠️ กรุณาระบุจำนวนแถม (ชิ้น) ให้มากกว่า 0");
+                }
+                else
+                {
+                    // ประเภทส่วนลด: ต้องระบุมูลค่าส่วนลด > 0
+                    bool hasDiscount = cond.DiscAmt.HasValue && cond.DiscAmt > 0;
+                    if (!hasDiscount)
+                        throw new Exception("⚠️ ต้องระบุมูลค่าส่วนลดให้มากกว่า 0");
+                }
 
                 // 3. DISCOUNT TYPE VALIDATION (DiscType: 1=Amount, 2=Percent)
                 if (cond.DiscAmt.HasValue && cond.DiscAmt > 0)

@@ -63,7 +63,10 @@ namespace Application.Features.QORT07.Query
                                              m.Status == "C" ? "ยกเลิก" :
                                              m.Status == "R" ? "ส่งกลับ" : "-",
                                 IsMaxRev = m.IsMaxRev,
-                                CanNewRevision = false,
+                                // เงื่อนไขสร้าง revision ใหม่ (requirement QORT07, ตรวจซ้ำใน CreateRevision.cs Handler):
+                                // status='A' (อนุมัติแล้ว) && is_max_rev (เป็น revision ล่าสุด) && ยังไม่หมดอายุ (end_date > ปัจจุบัน)
+                                CanNewRevision = m.Status == "A" && m.IsMaxRev
+                                    && (!m.EndDate.HasValue || m.EndDate.Value > now),
                             };
 
                 if (!string.IsNullOrWhiteSpace(request.SearchText))
@@ -90,14 +93,25 @@ namespace Application.Features.QORT07.Query
                 if (request.OnlyMaxRev == true)
                     query = query.Where(x => x.IsMaxRev);
 
+                // เทียบแค่ "วันที่" (ตัดเวลา/timezone ออก) ป้องกัน p-calendar ส่ง local midnight
+                // ที่ถูกแปลงเป็น UTC แล้วเลื่อนวันไปก่อนหน้า/ถัดไป ทำให้กรอกวันที่ตรงเป๊ะแล้วหาไม่เจอ
                 if (request.StartDateFrom.HasValue)
-                    query = query.Where(x => x.StartDate >= request.StartDateFrom.Value);
+                {
+                    var from = request.StartDateFrom.Value.Date;
+                    query = query.Where(x => x.StartDate.HasValue && x.StartDate.Value.Date >= from);
+                }
 
                 if (request.StartDateTo.HasValue)
-                    query = query.Where(x => x.StartDate <= request.StartDateTo.Value);
+                {
+                    var to = request.StartDateTo.Value.Date;
+                    query = query.Where(x => x.StartDate.HasValue && x.StartDate.Value.Date <= to);
+                }
 
                 if (request.EndDate.HasValue)
-                    query = query.Where(x => x.EndDate <= request.EndDate.Value);
+                {
+                    var endTo = request.EndDate.Value.Date;
+                    query = query.Where(x => x.EndDate.HasValue && x.EndDate.Value.Date <= endTo);
+                }
 
                 if (!string.IsNullOrWhiteSpace(request.ItemCodeFrom) || !string.IsNullOrWhiteSpace(request.ItemCodeTo))
                 {

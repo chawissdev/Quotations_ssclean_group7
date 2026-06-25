@@ -46,6 +46,12 @@ namespace Application.Features.QORT05.DTO
         public DateTime? UpdatedDate { get; set; }
         public bool IsMaxRev { get; set; }
 
+        // โหมดสร้าง revision ใหม่จาก QORT07 (กดปุ่ม "+")
+        // IsRevision = true เมื่อ header นี้เป็น "ร่าง" revision ใหม่ที่ยังไม่ถูกบันทึกลง DB (PlId ยังว่าง)
+        // SourcePlId = แฟ้มราคาต้นฉบับ (status=A, is_max_rev=true) ที่ revision ใหม่อ้างอิงตอนกดบันทึก
+        public bool IsRevision { get; set; }
+        public Guid? SourcePlId { get; set; }
+
         public List<QoPriceItemDTO> Items { get; set; } = new();
         public List<QoPriceArDTO> Customers { get; set; } = new();
     }

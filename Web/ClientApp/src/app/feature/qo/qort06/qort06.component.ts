@@ -16,7 +16,7 @@ import { CancelReasonComponent } from '@app/shared/components/cancel-reason/canc
 export class Qort06Component implements OnInit {
   priceList: QoPriceListDTO[] = [];
   selectedRows: QoPriceListDTO[] = [];
-  filterQuery: Qort06ListQuery = { status: 'W', vatType: '', plType: '' };
+  filterQuery: Qort06ListQuery = { status: 'W', vatType: '', plType: '', onlyMaxRev: true };
 
   // สถานะที่ค้นหาจริง (แยกจาก filterQuery.status เพื่อคุมปุ่มให้ถูก)
   currentStatus: string = 'W';
@@ -61,7 +61,7 @@ export class Qort06Component implements OnInit {
   }
 
   clearFilter(): void {
-    this.filterQuery = { status: 'W', vatType: '', plType: '' };
+    this.filterQuery = { status: 'W', vatType: '', plType: '', onlyMaxRev: true };
     this.search();
   }
 

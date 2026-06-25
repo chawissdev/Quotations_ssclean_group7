@@ -29,8 +29,10 @@ namespace Application.Features.QORT09.Command
                     .FirstOrDefaultAsync(cancellationToken)
                     ?? throw new Exception("ไม่พบข้อมูลโปรโมชั่น");
 
-                if (master.Status != "N")
-                    throw new Exception("ยืนยันได้เฉพาะโปรโมชั่นสถานะบันทึก (N) เท่านั้น");
+                // ยืนยันได้เฉพาะสถานะ บันทึก (N) หรือ ส่งกลับเพื่อแก้ไข (R)
+                // R = ถูกตีกลับจาก QORT10 แก้เสร็จแล้วส่งอนุมัติใหม่ (R → W)
+                if (master.Status != "N" && master.Status != "R")
+                    throw new Exception("ยืนยันได้เฉพาะโปรโมชั่นสถานะบันทึก (N) หรือ ส่งกลับ (R) เท่านั้น");
 
                 master.Status = "W";
                 await _context.SaveChangesAsync(cancellationToken);

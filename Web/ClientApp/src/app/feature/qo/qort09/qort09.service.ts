@@ -33,9 +33,10 @@ export class Qort09Service {
   master = (): Observable<QoProMasterData> =>
     this.http.get<QoProMasterData>('qort09/master');
 
-  // รายการสินค้า/บริการ (group สินค้า/บริการ) — ใช้แหล่งเดียวกับ QORT05 (in_goods + iv_service_item)
+  // รายการสินค้า/บริการที่เข้าร่วมโปร — ดึงจาก price list ที่อนุมัติ + ราคายังมีผล + is_max_rev=true
+  // (endpoint เฉพาะ QORT09 ไม่ใช้ qort05/products ที่เช็คแค่ in_goods ตาม requirement)
   products = (): Observable<any[]> =>
-    this.http.get<any[]>('qort05/products');
+    this.http.get<any[]>('qort09/products');
 
   // controller คืน Guid (plain) — pattern เดียวกับ QORT05
   save = (data: Partial<QoProMasterDetailDTO>): Observable<string> =>

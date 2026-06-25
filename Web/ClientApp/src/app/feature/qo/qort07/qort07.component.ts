@@ -5,7 +5,7 @@ import { NotifyService } from '@app/core/services/notify.service';
 import { TranslateService } from '@ngx-translate/core';
 import { QoPriceListDTO, priceStatusLabelKey, priceStatusSeverity, PTagSeverity } from '@app/models/qo/qo-price.model';
 import { Qort07Service, Qort07ListQuery } from './qort07.service';
-import { filter, switchMap } from 'rxjs';
+import { filter } from 'rxjs';
 
 @Component({
   selector: 'x-qort07',
@@ -13,25 +13,15 @@ import { filter, switchMap } from 'rxjs';
 })
 export class Qort07Component implements OnInit {
   priceList: QoPriceListDTO[] = [];
-  filterQuery: Qort07ListQuery = { status: '', plType: '' };
+  filterQuery: Qort07ListQuery = { status: '', plType: '', onlyMaxRev: true };
 
   // p-tag สถานะ
   statusKey = (status?: string): string => priceStatusLabelKey(status, 'QORT07');
   statusSeverity = (status?: string): PTagSeverity => priceStatusSeverity(status);
 
-  // label เป็น translate key — QORT07 ไม่มี Status label ของตัวเองใน DB จึงใช้ key ของ QORT05 ร่วม (เหมือน priceStatusLabelKey)
-  statusOptions = [
-    { value: 'N', label: this.translate.instant('label.QORT05.StatusN') },
-    { value: 'W', label: this.translate.instant('label.QORT05.StatusW') },
-    { value: 'R', label: this.translate.instant('label.QORT05.StatusR') },
-    { value: '', label: this.translate.instant('label.QORT07.StatusAll') },
-  ];
-
-  plTypeOptions = [
-    { value: 'S', label: this.translate.instant('label.QORT07.PlTypeStandard') },
-    { value: 'N', label: this.translate.instant('label.QORT07.PlTypeSpecific') },
-    { value: '', label: this.translate.instant('label.QORT07.PlTypeAll') },
-  ];
+  // ป้ายกำกับ radio (Status / PlType) ใช้ | translate pipe ตรงใน template (เหมือน QORT06)
+  // ไม่ใช้ translate.instant() สร้าง array ที่นี่ เพราะตอนรีเฟรชหน้า ngx-translate ยังโหลดไฟล์ภาษาไม่เสร็จ
+  // instant() จะคืน key ดิบมาแทนคำแปล (หายเฉพาะตอน navigate ออกแล้วกลับมาเพราะ component ถูกสร้างใหม่หลังโหลดเสร็จ)
 
   currOptions: { value: string; text: string }[] = [];
   plOptions: { value: string; text: string }[] = [];
@@ -59,7 +49,7 @@ export class Qort07Component implements OnInit {
   }
 
   clearFilter(): void {
-    this.filterQuery = { status: '', plType: '' };
+    this.filterQuery = { status: '', plType: '', onlyMaxRev: true };
     this.search();
   }
 
@@ -67,21 +57,15 @@ export class Qort07Component implements OnInit {
     this.router.navigate(['qo/qort05/detail'], { state: { plId: row.plId } });
   }
 
-  openNew(): void {
-    this.router.navigate(['qo/qort05/detail']);
-  }
-
+  // กดปุ่ม "+" ที่หน้า list:
+  // เดิม = สร้าง revision ทันทีใน DB แล้วค่อยเข้า detail (ผู้ใช้ยังไม่ได้เลือก "การแก้ไข" รายบรรทัดเลย)
+  // ใหม่ = ยังไม่สร้างใน DB แต่เข้า qort05-detail ใน "โหมดสร้าง revision" (ส่ง sourcePlId ไป)
+  //        หน้า detail จะโชว์ dropdown การแก้ไข (revision_flag) รายบรรทัด และจะ "สร้าง revision จริง" ตอนกดบันทึกเท่านั้น
   createRevision(row: QoPriceListDTO): void {
     this.md.confirm(this.translate.instant('label.QORT07.ConfirmCreateRevision', { 0: row.plCode })).pipe(
-      filter(c => c),
-      switchMap(() => this.sv.createRevision(row.plId))
-    ).subscribe({
-      next: (newPlId) => {
-        this.ms.success('label.QORT07.CreateRevisionSuccess');
-        this.search();
-        this.router.navigate(['qo/qort05/detail'], { state: { plId: newPlId } });
-      },
-      error: (err) => this.ms.error(err?.code ?? err?.message ?? 'label.ALL.GenericError')
+      filter(c => c)
+    ).subscribe(() => {
+      this.router.navigate(['qo/qort05/detail'], { state: { sourcePlId: row.plId } });
     });
   }
 }

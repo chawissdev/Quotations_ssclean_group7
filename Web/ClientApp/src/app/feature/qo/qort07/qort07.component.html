@@ -7,11 +7,41 @@
                 <!-- แถว 1: สถานะ | ประเภทชุดราคา -->
                 <div class="col-12 lg:col-6">
                     <label class="font-semibold block mb-1">{{ 'label.ALL.Status' | translate }}</label>
-                    <radio [(ngModel)]="filterQuery.status" [items]="statusOptions"></radio>
+                    <div class="flex flex-wrap gap-4 align-items-center" style="min-height: 2.5rem;">
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="status07" [value]="'N'" [(ngModel)]="filterQuery.status" inputId="status07N"></p-radioButton>
+                            <label for="status07N" class="cursor-pointer">{{ 'label.QORT05.StatusN' | translate }}</label>
+                        </div>
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="status07" [value]="'W'" [(ngModel)]="filterQuery.status" inputId="status07W"></p-radioButton>
+                            <label for="status07W" class="cursor-pointer">{{ 'label.QORT05.StatusW' | translate }}</label>
+                        </div>
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="status07" [value]="'R'" [(ngModel)]="filterQuery.status" inputId="status07R"></p-radioButton>
+                            <label for="status07R" class="cursor-pointer">{{ 'label.QORT05.StatusR' | translate }}</label>
+                        </div>
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="status07" [value]="''" [(ngModel)]="filterQuery.status" inputId="status07All"></p-radioButton>
+                            <label for="status07All" class="cursor-pointer">{{ 'label.QORT07.StatusAll' | translate }}</label>
+                        </div>
+                    </div>
                 </div>
                 <div class="col-12 lg:col-6">
                     <label class="font-semibold block mb-1">{{ 'label.QORT07.PlType' | translate }}</label>
-                    <radio [(ngModel)]="filterQuery.plType" [items]="plTypeOptions"></radio>
+                    <div class="flex flex-wrap gap-4 align-items-center" style="min-height: 2.5rem;">
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="plType07" [value]="'S'" [(ngModel)]="filterQuery.plType" inputId="plType07S"></p-radioButton>
+                            <label for="plType07S" class="cursor-pointer">{{ 'label.QORT07.PlTypeStandard' | translate }}</label>
+                        </div>
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="plType07" [value]="'N'" [(ngModel)]="filterQuery.plType" inputId="plType07N"></p-radioButton>
+                            <label for="plType07N" class="cursor-pointer">{{ 'label.QORT07.PlTypeSpecific' | translate }}</label>
+                        </div>
+                        <div class="flex align-items-center gap-2">
+                            <p-radioButton name="plType07" [value]="''" [(ngModel)]="filterQuery.plType" inputId="plType07All"></p-radioButton>
+                            <label for="plType07All" class="cursor-pointer">{{ 'label.QORT07.PlTypeAll' | translate }}</label>
+                        </div>
+                    </div>
                 </div>
                 <!-- แถว 2: วันที่มีผลใช้งาน | วันที่สิ้นสุด | สกุลเงิน -->
                 <div class="col-12 lg:col-4 p-fluid">
@@ -61,7 +91,6 @@
             <div class="flex gap-2 mb-3">
                 <button icon="pi pi-search" [label]="'label.ALL.Search' | translate" (click)="search()"></button>
                 <button icon="pi pi-times" severity="secondary" [label]="'label.ALL.Clear' | translate" (click)="clearFilter()"></button>
-                <button icon="pi pi-plus" severity="success" [label]="'label.QORT07.CreateNewRevision' | translate" (click)="openNew()"></button>
             </div>
 
             <datatable [rows]="priceList">
@@ -93,12 +122,11 @@
                             <p-tag [value]="statusKey(row.status) | translate" [severity]="statusSeverity(row.status)"
                                 styleClass="text-xs whitespace-nowrap" [ngStyle]="{'padding': '0.25rem 0.5rem'}"></p-tag>
                         </td>
-                        <td class="text-center w-1">
-                            @if(row.canNewRevision) {
-                                <button icon="pi pi-copy" severity="success" [label]="'label.QORT07.CreateRevision' | translate"
-                                    (click)="createRevision(row)">
-                                </button>
-                            }
+                        <td class="text-center">
+                            <a *ngIf="row.canNewRevision" href="javascript:void(0)" (click)="createRevision(row)" [title]="'label.QORT07.CreateRevision' | translate">
+                                <i class="pi pi-plus-circle text-green-600" style="font-size: 1.25rem;"></i>
+                            </a>
+                            <span *ngIf="!row.canNewRevision">-</span>
                         </td>
                     </tr>
                 </ng-template>

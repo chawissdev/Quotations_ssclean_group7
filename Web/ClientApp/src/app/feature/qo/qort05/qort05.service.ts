@@ -39,6 +39,16 @@ export interface Qort05SaveCommand {
   customers: QoPriceArDTO[];
 }
 
+// payload ตอนกดบันทึกในโหมดสร้าง revision (ส่งไปที่ qort07/save = CreateRevision command)
+export interface Qort07CreateRevisionCommand {
+  sourcePlId: string;
+  endDate?: string;
+  remark?: string;
+  customerCond?: string;
+  items: QoPriceItemDTO[];
+  customers: QoPriceArDTO[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class Qort05Service {
   constructor(private http: HttpClient) {}
@@ -48,6 +58,14 @@ export class Qort05Service {
 
   detail = (plId: string): Observable<QoPriceDetailHeaderDTO> =>
     this.http.get<QoPriceDetailHeaderDTO>('qort05/detail', { params: { plId } });
+
+  // ร่าง revision ใหม่จากแฟ้มราคาต้นฉบับ (ยังไม่บันทึก) — โหมดสร้าง revision จากปุ่ม "+" ที่ QORT07
+  revisionTemplate = (sourcePlId: string): Observable<QoPriceDetailHeaderDTO> =>
+    this.http.get<QoPriceDetailHeaderDTO>('qort07/revision-template', { params: { sourcePlId } });
+
+  // บันทึก revision จริง (สร้าง row ใหม่ใน DB) ผ่าน CreateRevision command
+  createRevision = (data: Qort07CreateRevisionCommand): Observable<string> =>
+    this.http.post<string>('qort07/save', data);
 
   master = (): Observable<QoPriceMasterData> =>
     this.http.get<QoPriceMasterData>('qort05/master');

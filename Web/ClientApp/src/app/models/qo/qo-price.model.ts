@@ -43,6 +43,9 @@ export interface QoPriceDetailHeaderDTO {
   updatedBy?: string;
   updatedDate?: string;
   isMaxRev?: boolean;
+  // โหมดสร้าง revision ใหม่จาก QORT07 (กดปุ่ม "+") — header ยังไม่ถูกบันทึกลง DB (plId ว่าง)
+  isRevision?: boolean;
+  sourcePlId?: string;
   items: QoPriceItemDTO[];
   customers: QoPriceArDTO[];
 }
@@ -57,6 +60,7 @@ export interface QoPriceItemDTO {
   ratioSetupName?: string;
   unitId?: number | null;
   exfacPrice?: number;
+  origExfacPrice?: number;   // snapshot ราคาเดิม (frontend only) ใช้คืนค่าเมื่อสลับ flag ออกจาก "ปรับราคา"
   lineStatus?: string;
   revisionFlag?: string;
   approveBy?: string;
@@ -94,6 +98,25 @@ export function priceStatusLabelKey(status: string | undefined | null, program: 
     case 'A': return `label.${prog}.StatusA`;
     case 'C': return `label.${prog}.StatusC`;
     case 'R': return `label.${prog}.StatusR`;
+    default:  return '';
+  }
+}
+
+// ตัวเลือก revision_flag (การแก้ไข) ที่ผู้ใช้เลือกได้รายบรรทัด ในโหมดสร้าง revision
+//   N = คงเดิม, E = ปรับราคา, D = ยกเลิก  (A = เพิ่ม ถูกตั้งให้อัตโนมัติตอนกด "+เพิ่ม" แก้ไม่ได้)
+export const REVISION_FLAG_OPTIONS: { value: string; labelKey: string }[] = [
+  { value: 'N', labelKey: 'label.QORT07.RevFlagKeep' },
+  { value: 'E', labelKey: 'label.QORT07.RevFlagAdjust' },
+  { value: 'D', labelKey: 'label.QORT07.RevFlagCancel' },
+];
+
+// คืน translate key ของ revision_flag (ใช้แสดงชื่อการแก้ไขใน p-tag / dropdown)
+export function revisionFlagLabelKey(flag: string | undefined | null): string {
+  switch (flag) {
+    case 'N': return 'label.QORT07.RevFlagKeep';
+    case 'E': return 'label.QORT07.RevFlagAdjust';
+    case 'D': return 'label.QORT07.RevFlagCancel';
+    case 'A': return 'label.QORT07.RevFlagAdd';
     default:  return '';
   }
 }
