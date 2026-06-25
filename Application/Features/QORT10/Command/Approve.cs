@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
@@ -37,24 +39,25 @@ namespace Application.Features.QORT10.Command
             public async Task<string> Handle(Command request, CancellationToken cancellationToken)
             {
                 if (!request.ProIds.Any())
-                    throw new Exception("กรุณาเลือกโปรโมชั่นที่ต้องการอนุมัติ");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT10002");
 
                 var records = await _context.Set<QoProMaster>()
                     .Where(x => request.ProIds.Contains(x.ProId) && x.OuCode == "1001")
                     .ToListAsync(cancellationToken);
 
                 if (!records.Any())
-                    throw new Exception("ไม่พบข้อมูลโปรโมชั่น");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT10003");
 
                 var now = DateTime.Now;
 
                 foreach (var pro in records)
                 {
                     if (pro.Status != "W")
-                        throw new Exception($"โปรโมชั่น {pro.ProNo} ไม่อยู่ในสถานะรออนุมัติ");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT10004");
 
                     // requirement QORT10: ถ้า start_date ผ่านมาแล้ว ต้องให้ผู้อนุมัติยืนยันก่อน
-                    // ใช้ prefix "CONFIRM:" ตาม convention (FE จะถาม แล้วส่ง ForceEarlyStart=true กลับมา)
+                    // ใช้ prefix "CONFIRM:" ตาม convention (FE ตรวจ msg.startsWith('CONFIRM:') แล้วถามผู้ใช้
+                    // ก่อนส่ง ForceEarlyStart=true กลับมา) — จึงคงเป็น Exception ปกติ ไม่ย้ายไป su.message
                     if (!request.ForceEarlyStart && pro.StartDate < now)
                         throw new Exception(
                             $"CONFIRM:โปรโมชั่น {pro.ProNo} มีวันที่มีผลใช้งาน ({pro.StartDate:dd/MM/yyyy HH:mm}) ผ่านไปแล้ว ต้องการอนุมัติต่อหรือไม่?");

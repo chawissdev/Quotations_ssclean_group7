@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
@@ -34,7 +36,7 @@ namespace Application.Features.QORT10.Command
             public async Task<string> Handle(Command request, CancellationToken cancellationToken)
             {
                 if (string.IsNullOrWhiteSpace(request.Note))
-                    throw new Exception("กรุณาระบุหมายเหตุการยกเลิก");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT10005");
 
                 var records = await _context.Set<QoProMaster>()
                     .Where(x => request.ProIds.Contains(x.ProId) && x.OuCode == "1001")
@@ -43,7 +45,7 @@ namespace Application.Features.QORT10.Command
                 foreach (var master in records)
                 {
                     if (master.Status != "W" && master.Status != "A")
-                        throw new Exception($"โปรโมชั่น {master.ProNo} ไม่สามารถยกเลิกได้ในสถานะปัจจุบัน");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT10006");
 
                     master.Status = "C";
                     master.ExpiredBy = _currentUser.UserName ?? "system";

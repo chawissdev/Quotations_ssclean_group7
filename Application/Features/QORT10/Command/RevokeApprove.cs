@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
@@ -37,14 +39,14 @@ namespace Application.Features.QORT10.Command
                 foreach (var master in records)
                 {
                     if (master.Status != "A")
-                        throw new Exception($"โปรโมชัน {master.ProNo} ไม่อยู่ในสถานะอนุมัติ");
-                        
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT10007");
+
                     if (!master.IsMaxRev)
-                        throw new Exception($"โปรโมชั่น {master.ProNo} Revision {master.ProRev} ไม่ใช่ฉบับล่าสุด ไม่สามารถเพิกถอนได้");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT10008");
 
                     // ป้องกันการเพิกถอนถ้าโปรโมชันเริ่มมีผลไปแล้ว (ต้องใช้ปุ่มยกเลิกการใช้งานแทน)
                     if (master.StartDate <= DateTime.Now)
-                        throw new Exception($"โปรโมชัน {master.ProNo} มีผลใช้งานแล้ว ไม่สามารถเพิกถอนการอนุมัติได้");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT10009");
 
                     master.Status = "R";
                     master.ApproveBy = null;

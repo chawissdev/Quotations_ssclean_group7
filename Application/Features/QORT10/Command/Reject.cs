@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
@@ -34,7 +36,14 @@ namespace Application.Features.QORT10.Command
                 foreach (var master in records)
                 {
                     if (master.Status != "W")
-                        throw new Exception($"โปรโมชั่น {master.ProNo} ไม่อยู่ในสถานะรออนุมัติ");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT10004");
+
+                    // requirement QORT10 (P4...MASTER บรรทัด 63): "ส่งกลับ/ยกเลิกการอนุมัติและส่งกลับ —
+                    // เช็คเวลาเริ่มต้น ถ้า ณ เวลาปัจจุบันสินค้ามีผลใช้งานแล้ว จะต้องส่งกลับไม่ได้ *** ต้องไปบันทึกเปลี่ยนแปลงเอง"
+                    // (เดิม Reject.cs ขาด guard นี้ มีเฉพาะใน RevokeApprove.cs)
+                    // แจ้งผ่าน su.message (QORT10001) ให้ toast สลับภาษาตาม user.Language
+                    if (master.StartDate <= DateTime.Now)
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT10001");
 
                     master.Status = "R";
                     master.ApproveBy = null;
