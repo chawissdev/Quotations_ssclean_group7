@@ -5,6 +5,7 @@ import { SsoRedirectComponent } from './feature/account/sso-redirect.component';
 import { LayoutRoute } from './layout/service/shell.service';
 import { NotfoundComponent } from './pages/notfound/notfound.component';
 import { EmptyComponent } from './pages/empty/empty.component';
+import { CanActivate } from './core/guard/core.guard';
 import { AccessdeniedComponent } from './pages/accessdenied/accessdenied.component';
 
 const routes: Routes = [
@@ -13,6 +14,7 @@ const routes: Routes = [
   { path: 'empty/lang/:code', component: EmptyComponent },
   { path: 'notfound', component: NotfoundComponent, title: "Page Not Found" },
   { path: 'access-denied', component: AccessdeniedComponent, title: "Access Denied" },
+  { path: 'qo-print', loadChildren: () => import("./feature/qo/qo.module").then(m => m.QoModule), canActivate: [CanActivate] },
   LayoutRoute.childRoutes([
     { path: 'demo', loadChildren: () => import("./feature/demo/demo.module").then(m => m.DemoModule) },
     { path: 'su', loadChildren: () => import("./feature/su/su.module").then(m => m.SuModule) },

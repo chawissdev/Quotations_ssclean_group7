@@ -49,16 +49,16 @@ namespace Web.Controllers.QO
 
         [AllowAnonymous]
         [HttpGet("available-goods")]
-        public async Task<ActionResult<object>> AvailableGoods()
+        public async Task<ActionResult<object>> AvailableGoods([FromQuery] AvailableGoods.Query query)
         {
-            return Ok(await Mediator.Send(new AvailableGoods.Query()));
+            return Ok(await Mediator.Send(query));
         }
 
         [AllowAnonymous]
         [HttpGet("available-promotions")]
-        public async Task<ActionResult<object>> AvailablePromotions()
+        public async Task<ActionResult<object>> AvailablePromotions([FromQuery] AvailablePromotions.Query query)
         {
-            return Ok(await Mediator.Send(new AvailablePromotions.Query()));
+            return Ok(await Mediator.Send(query));
         }
 
         // preview ส่วนลดทันทีตอนเลือก/ลบโปรโมชั่นในแท็บโปรโมชั่น (ไม่ต้องกด "บันทึก" ก่อน)

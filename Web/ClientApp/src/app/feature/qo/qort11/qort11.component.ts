@@ -98,6 +98,13 @@ export class Qort11Component implements OnInit {
 
   // หน้านี้ดึงเฉพาะ status='A' อยู่แล้ว → ทุกแถว revise ได้; กันเหนียวด้วยการเช็คสถานะอีกชั้น
   canNewRevision(pro: QoProMasterListDTO): boolean {
-    return pro.status === 'A' && pro.isMaxRev;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const endDate = pro.endDate ? new Date(pro.endDate) : null;
+    endDate?.setHours(0, 0, 0, 0);
+    return pro.status === 'A'
+      && pro.isMaxRev
+      && !!endDate
+      && endDate >= today;
   }
 }

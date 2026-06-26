@@ -48,7 +48,7 @@ namespace Application.Features.QORT10.Command
                 if (!records.Any())
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT10003");
 
-                var now = DateTime.Now;
+                var now = DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Unspecified);
 
                 foreach (var pro in records)
                 {

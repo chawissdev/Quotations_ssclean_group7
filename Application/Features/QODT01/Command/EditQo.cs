@@ -82,8 +82,8 @@ namespace Application.Features.QODT01.Command
 
                 // อัปเดตฟิลด์หลัก (ไม่แตะ QoNo/RevNo/IsMaxRev/RevisionRemark/Status)
                 master.QoSubType = request.QoSubType ?? master.QoSubType;
-                master.QoDate = request.QoDate ?? master.QoDate;
-                master.EndDate = request.EndDate;
+                master.QoDate = request.QoDate.HasValue ? AsUnspecified(request.QoDate.Value) : master.QoDate;
+                master.EndDate = AsUnspecified(request.EndDate);
                 master.LeadTime = request.LeadTime;
                 master.PlId = request.PlId ?? master.PlId;
                 master.StaffCode = request.StaffCode ?? master.StaffCode;
@@ -279,6 +279,13 @@ namespace Application.Features.QODT01.Command
 
                 return master.QoId;
             }
+
+            private static DateTime AsUnspecified(DateTime value)
+                => DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
+
+            private static DateTime? AsUnspecified(DateTime? value)
+                => value.HasValue ? AsUnspecified(value.Value) : null;
+
         }
     }
 }

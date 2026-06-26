@@ -159,7 +159,7 @@ namespace Application.Features.QODT01.Query
                 // เดิม query qo_price_ar ตรง ๆ เห็นแค่ cond=1 → ลูกค้าที่ใช้แฟ้มมาตรฐานกลาง
                 // จะเปิดฟอร์มมาแล้วไม่มีสินค้าให้เลือกเลย (ดู PriceListResolver)
                 var plIds = await PriceListResolver.GetAccessiblePlIdsAsync(
-                    _context, arMaster.ArCode, cancellationToken);
+                    _context, arMaster.ArCode, cancellationToken, DateTime.Today);
 
                 if (plIds.Any())
                 {
@@ -205,6 +205,7 @@ namespace Application.Features.QODT01.Query
                         string? itemName = pd.ProductType == "S" ? (s?.ItemName ?? s?.ItemCode) : (g?.ItemName ?? g?.ItemCode);
 
                         var savedItem = savedItems.FirstOrDefault(x => x.ItemId == pd.ItemId);
+                        if (savedItem == null) continue;
 
                         dto.Items.Add(new QoDetailItemDTO
                         {
@@ -315,15 +316,21 @@ namespace Application.Features.QODT01.Query
                 }
 
                 // 4. Merging promotions
-                var proIds = await _context.Set<QoProAr>()
-                    .Where(x => x.ArCode == arMaster.ArCode)
+                var proIds = (await _context.Set<QoProAr>()
+                    .Where(x => x.ArCode == arMaster.ArCode && x.RevisionFlag != "D")
                     .Select(x => x.ProId)
-                    .ToListAsync(cancellationToken);
+                    .ToListAsync(cancellationToken))
+                    .ToHashSet();
 
-                var promotionsList = await _context.Set<QoProMaster>()
-                    .Where(x => x.OuCode == "1001" && x.IsMaxRev && x.Status == "A" && // only approved promotions
-                                (proIds.Contains(x.ProId) || x.CustomerCond == 0))
-                    .ToListAsync(cancellationToken);
+                var today = DateTime.Today;
+                var promotionsList = (await _context.Set<QoProMaster>()
+                    .Where(x => x.OuCode == "1001" && x.IsMaxRev && x.Status == "A")
+                    .ToListAsync(cancellationToken))
+                    .Where(x => x.StartDate.Date <= today && x.EndDate.Date >= today)
+                    .Where(x => (x.CustomerCond ?? 0) == 0
+                        || ((x.CustomerCond ?? 0) == 1 && proIds.Contains(x.ProId))
+                        || ((x.CustomerCond ?? 0) == 2 && !proIds.Contains(x.ProId)))
+                    .ToList();
 
                 // 4.5 Merging extra saved promotions not in the default promotions list
                 var mappedProIds = promotionsList.Select(x => x.ProId).ToHashSet();

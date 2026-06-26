@@ -49,7 +49,7 @@ namespace Application.Features.QORT10.Command
 
                     master.Status = "C";
                     master.ExpiredBy = _currentUser.UserName ?? "system";
-                    master.ExpiredDate = DateTime.Now;
+                    master.ExpiredDate = DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Unspecified);
                     master.ExpiredRemark = request.Note;
 
                     // is_max_rev: ต้องมีแถวเดียวต่อ pro_no ที่เป็น true เสมอ

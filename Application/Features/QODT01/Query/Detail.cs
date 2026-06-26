@@ -207,7 +207,7 @@ namespace Application.Features.QODT01.Query
                 // กับ QoMasterDetail/SaveQoRevision เดิม query qo_price_ar ตรง ๆ
                 // เห็นแค่ cond=1 → Tab ราคาขายว่างสำหรับลูกค้าที่ใช้แฟ้มมาตรฐานกลาง
                 var plIds = await PriceListResolver.GetAccessiblePlIdsAsync(
-                    _context, detail.ArCode, cancellationToken);
+                    _context, detail.ArCode, cancellationToken, DateTime.Today);
 
                 if (plIds.Any())
                 {
@@ -248,15 +248,22 @@ namespace Application.Features.QODT01.Query
                     }).ToList();
                 }
 
-                // โปรโมชัน (Promotions) — ลูกค้าที่เข้าร่วม หรือโปรโมชันสำหรับลูกค้าทุกราย
-                var proIds = await _context.Set<QoProAr>()
-                    .Where(x => x.ArCode == detail.ArCode)
+                // Promotions for this customer
+                var proIds = (await _context.Set<QoProAr>()
+                    .Where(x => x.ArCode == detail.ArCode && x.RevisionFlag != "D")
                     .Select(x => x.ProId)
-                    .ToListAsync(cancellationToken);
+                    .ToListAsync(cancellationToken))
+                    .ToHashSet();
 
-                detail.Promotions = await _context.Set<QoProMaster>()
-                    .Where(x => x.OuCode == "1001" && x.IsMaxRev &&
-                                (proIds.Contains(x.ProId) || x.CustomerCond == 0))
+                var today = DateTime.Today;
+                detail.Promotions = (await _context.Set<QoProMaster>()
+                    .Where(x => x.OuCode == "1001" && x.IsMaxRev && x.Status == "A")
+                    .ToListAsync(cancellationToken))
+                    .Where(x => x.StartDate.Date <= today && x.EndDate.Date >= today)
+                    .Where(x => (x.CustomerCond ?? 0) == 0
+                        || ((x.CustomerCond ?? 0) == 1 && proIds.Contains(x.ProId))
+                        || ((x.CustomerCond ?? 0) == 2 && !proIds.Contains(x.ProId)))
+                    .OrderBy(x => x.ProNo)
                     .Select(p => new QoQodt01PromotionDTO
                     {
                         ProId = p.ProId,
@@ -267,15 +274,10 @@ namespace Application.Features.QODT01.Query
                         StartDate = p.StartDate,
                         EndDate = p.EndDate,
                         Status = p.Status,
-                        StatusName = p.Status == "N" ? "บันทึก" :
-                                     p.Status == "W" ? "รอตรวจสอบ" :
-                                     p.Status == "A" ? "อนุมัติ" :
-                                     p.Status == "R" ? "ส่งกลับ" :
-                                     p.Status == "C" ? "ยกเลิก" : "-",
+                        StatusName = "อนุมัติ",
                         CurrCode = p.CurrCode
                     })
-                    .OrderBy(x => x.ProNo)
-                    .ToListAsync(cancellationToken);
+                    .ToList();
 
                 // เอกสารแนบ (Content/Attachments) — ค้นหาจาก su.content โดยใช้ ar_master_id เป็น container
                 var arMasterIdStr = request.ArMasterId.ToString();

@@ -18,6 +18,7 @@ export interface ListQuery {
   status?: string;
   startDateFrom?: string;
   startDateTo?: string;
+  isMaxRev?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

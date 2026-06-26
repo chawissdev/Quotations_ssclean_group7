@@ -356,7 +356,7 @@
 
           <div *ngIf="showVat" class="flex flex-column gap-2 ml-4 mt-2">
             <label for="vatTypeSelect" class="block font-semibold">{{ 'label.QODT01.VatTypeLabel' | translate }} <span class="text-red-500">*</span></label>
-            <p-dropdown id="vatTypeSelect" [options]="vatTypes" [(ngModel)]="selectedVatType" optionLabel="text" optionValue="value" placeholder="select" styleClass="w-full"></p-dropdown>
+            <p-dropdown id="vatTypeSelect" [options]="vatTypes" [(ngModel)]="selectedVatType" optionLabel="text" optionValue="value" placeholder="select" appendTo="body" styleClass="w-full"></p-dropdown>
           </div>
         </div>
 

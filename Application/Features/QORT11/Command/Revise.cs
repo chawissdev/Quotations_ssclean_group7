@@ -33,6 +33,9 @@ namespace Application.Features.QORT11.Command
                 _currentUser = currentUser;
             }
 
+            private static DateTime AsTimestamp(DateTime value)
+                => DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
+
             public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
                 var oldMaster = await _context.Set<QoProMaster>()
@@ -43,6 +46,10 @@ namespace Application.Features.QORT11.Command
 
                 if (oldMaster.Status != "A")
                     throw new Exception("สามารถทำ Revision ได้เฉพาะโปรโมชั่นที่สถานะอนุมัติ (A) แล้วเท่านั้น");
+                if (!oldMaster.IsMaxRev)
+                    throw new Exception("มีผู้บันทึกการเปลี่ยนแปลงโปรโมชั่นนี้ไปก่อนแล้ว");
+                if (oldMaster.EndDate.Date < DateTime.Now.Date)
+                    throw new Exception("โปรโมชั่นนี้สิ้นสุดการใช้งานแล้ว ไม่สามารถสร้าง Revision ใหม่ได้");
 
                 var currentMasterToUpdate = await _context.Set<QoProMaster>()
                     .FirstOrDefaultAsync(x => x.ProId == request.ProId, cancellationToken);
@@ -63,8 +70,8 @@ namespace Application.Features.QORT11.Command
                     ProTypeId = oldMaster.ProTypeId,
                     ProDescTh = oldMaster.ProDescTh,
                     ProDescEn = oldMaster.ProDescEn,
-                    StartDate = oldMaster.StartDate,
-                    EndDate = oldMaster.EndDate,
+                    StartDate = AsTimestamp(oldMaster.StartDate),
+                    EndDate = AsTimestamp(oldMaster.EndDate),
                     CurrCode = oldMaster.CurrCode,
                     BaseOn = oldMaster.BaseOn,
                     AllFg = oldMaster.AllFg,

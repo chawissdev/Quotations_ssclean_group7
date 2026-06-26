@@ -16,6 +16,7 @@ import { Qort06Component } from './qort06/qort06.component';
 import { Qort07Component } from './qort07/qort07.component';
 import { Qodt01Component } from './qodt01/qodt01.component';
 import { QoDetailComponent } from './qodt01/qo-detail/qo-detail.component';
+import { QuotationPrintComponent } from './qodt01/qo-detail/quotation-print/quotation-print.component';
 
 import {
   qoPriceList,
@@ -140,6 +141,12 @@ const routes: Routes = [
     path: 'detail/:id',
     component: QoDetailComponent,
     title: 'Quote Domestic - Revision Edit',
+    data: { code: 'qodt01' },
+  },
+  {
+    path: 'quotation-print',
+    component: QuotationPrintComponent,
+    title: 'ใบเสนอราคา',
     data: { code: 'qodt01' },
   },
 ];

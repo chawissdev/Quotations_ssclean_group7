@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Text.Json.Serialization;
 using Application.Behaviors;
 using Application.Features.QORT09.DTO;
 using Application.Interfaces;
@@ -24,6 +25,7 @@ namespace Application.Features.QORT09.Query
             public string? CurrCode { get; set; }
             public DateTime? StartDateFrom { get; set; }
             public DateTime? StartDateTo { get; set; }
+            [JsonPropertyName("isMaxRev")]
             public bool MaxRevOnly { get; set; } = false;
         }
 

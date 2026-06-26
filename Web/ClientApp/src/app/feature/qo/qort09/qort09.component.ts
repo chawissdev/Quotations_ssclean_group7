@@ -17,7 +17,7 @@ export class Qort09Component implements OnInit {
   proTypes: QoProType[] = [];
   masterData: any = null;
 
-  filter: ListQuery = {};
+  filter: ListQuery = { isMaxRev: true };
 
   // p-tag สถานะ — pattern เดียวกับ QORT05/06/07
   statusLabel = (status?: string): string => promoStatusLabel(status);
@@ -69,7 +69,7 @@ export class Qort09Component implements OnInit {
   }
 
   clearFilter(): void {
-    this.filter = {};
+    this.filter = { isMaxRev: true };
     this.selectedCustomer = null;
     this.selectedCurrency = null;
     this.search();

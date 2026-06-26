@@ -45,11 +45,27 @@ export class Qodt01Service {
   cancelQo = (qoId: string, note: string): Observable<string> =>
     this.http.post('qodt01/cancel', { qoId, note }, { responseType: 'text' });
 
-  availableGoods = (): Observable<AvailableGood[]> =>
-    this.http.get<AvailableGood[]>('qodt01/available-goods');
+  availableGoods = (arCode?: string, activeOn?: Date | string): Observable<AvailableGood[]> => {
+    const params: string[] = [];
+    if (arCode) params.push(`arCode=${encodeURIComponent(arCode)}`);
+    if (activeOn) {
+      const value = activeOn instanceof Date ? activeOn.toISOString() : activeOn;
+      params.push(`activeOn=${encodeURIComponent(value)}`);
+    }
+    const query = params.length ? `?${params.join('&')}` : '';
+    return this.http.get<AvailableGood[]>(`qodt01/available-goods${query}`);
+  };
 
-  availablePromotions = (): Observable<AvailablePromotion[]> =>
-    this.http.get<AvailablePromotion[]>('qodt01/available-promotions');
+  availablePromotions = (arCode?: string, activeOn?: Date | string): Observable<AvailablePromotion[]> => {
+    const params: string[] = [];
+    if (arCode) params.push(`arCode=${encodeURIComponent(arCode)}`);
+    if (activeOn) {
+      const value = activeOn instanceof Date ? activeOn.toISOString() : activeOn;
+      params.push(`activeOn=${encodeURIComponent(value)}`);
+    }
+    const query = params.length ? `?${params.join('&')}` : '';
+    return this.http.get<AvailablePromotion[]>(`qodt01/available-promotions${query}`);
+  };
 
   availableUnits = (): Observable<AvailableUnit[]> =>
     this.http.get<AvailableUnit[]>('qodt01/available-units');

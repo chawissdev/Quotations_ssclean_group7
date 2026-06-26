@@ -132,7 +132,7 @@ namespace Application.Features.QORT09.Command
                         ProNo = await GenerateProNoAsync(request.ProTypeId, cancellationToken),
                         ProRev = 0,
                         IsMaxRev = true,
-                        Status = "N",   
+                        Status = "N",
                     };
                     await _context.Set<QoProMaster>().AddAsync(master, cancellationToken);
                 }
@@ -153,8 +153,8 @@ namespace Application.Features.QORT09.Command
                 master.ProTypeId = request.ProTypeId;
                 master.ProDescTh = request.ProDescTh;
                 master.ProDescEn = request.ProDescEn;
-                master.StartDate = request.StartDate.Value;
-                master.EndDate = request.EndDate.Value;
+                master.StartDate = AsTimestamp(request.StartDate.Value);
+                master.EndDate = AsTimestamp(request.EndDate.Value);
                 master.CurrCode = request.CurrCode ?? "THB";
                 master.BaseOn = request.BaseOn;
                 master.AllFg = request.AllFg;
@@ -181,6 +181,12 @@ namespace Application.Features.QORT09.Command
 
                 return master.ProId;
             }
+
+            private static DateTime AsTimestamp(DateTime value)
+                => DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
+
+            private static DateTime AsUnspecified(DateTime value)
+                => DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
 
             private async Task<string> GenerateProNoAsync(Guid? proTypeId, CancellationToken token)
             {
@@ -254,7 +260,7 @@ namespace Application.Features.QORT09.Command
                             ExwPrice = item.ExwPrice,
                             Qty = item.Qty,
                             Active = item.Active,
-                            InactiveDate = !item.Active ? DateTime.Now : null, // Logic ตาม Excel
+                            InactiveDate = !item.Active ? AsUnspecified(DateTime.Now) : null, // Logic ตาม Excel
                             FreeLinkSeq = item.FreeLinkSeq,
                             MaxQty = item.MaxQty,
                         }, token);
@@ -273,11 +279,11 @@ namespace Application.Features.QORT09.Command
                             entity.CifPrice = item.CifPrice;
                             entity.ExwPrice = item.ExwPrice;
                             entity.Qty = item.Qty;
-                            
+
                             // Logic Inactive ตาม Excel
-                            entity.InactiveDate = !item.Active ? DateTime.Now : null;
+                            entity.InactiveDate = !item.Active ? AsUnspecified(DateTime.Now) : null;
                             entity.Active = item.Active;
-                            
+
                             entity.FreeLinkSeq = item.FreeLinkSeq;
                             entity.MaxQty = item.MaxQty;
                         }

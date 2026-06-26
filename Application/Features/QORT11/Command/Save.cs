@@ -138,13 +138,13 @@ namespace Application.Features.QORT11.Command
                 {
                     if (request.StartDate.Value.Date < DateTime.Now.Date)
                         throw new Exception("⚠️ วันที่มีผล ต้องไม่ย้อนหลังจากวันที่ปัจจุบัน");
-                    master.StartDate = request.StartDate.Value;
+                    master.StartDate = AsTimestamp(request.StartDate.Value);
                 }
                 if (request.EndDate.HasValue)
                 {
                     if (request.EndDate.Value.Date < DateTime.Now.Date)
                         throw new Exception("⚠️ วันที่สิ้นสุด ต้องไม่ย้อนหลังจากวันที่ปัจจุบัน");
-                    master.EndDate = request.EndDate.Value;
+                    master.EndDate = AsTimestamp(request.EndDate.Value);
                 }
                 if (master.StartDate >= master.EndDate)
                     throw new Exception("⚠️ วันที่มีผล ต้องน้อยกว่า วันที่สิ้นสุด");
@@ -284,6 +284,9 @@ namespace Application.Features.QORT11.Command
             }
 
             // map state ของใบ revision (หลัง apply flag) -> PromotionValidationRules (ชุดเดียวกับ QORT09)
+            private static DateTime AsTimestamp(DateTime value)
+                => DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
+
             private async Task ValidateRevisionAsync(QoProMaster master, CancellationToken token)
             {
                 int? proType = null;
@@ -393,8 +396,8 @@ namespace Application.Features.QORT11.Command
                     ProTypeId = oldMaster.ProTypeId,
                     ProDescTh = oldMaster.ProDescTh,
                     ProDescEn = oldMaster.ProDescEn,
-                    StartDate = oldMaster.StartDate,
-                    EndDate = oldMaster.EndDate,
+                    StartDate = AsTimestamp(oldMaster.StartDate),
+                    EndDate = AsTimestamp(oldMaster.EndDate),
                     CurrCode = oldMaster.CurrCode,
                     BaseOn = oldMaster.BaseOn,
                     AllFg = oldMaster.AllFg,

@@ -7,7 +7,7 @@ import { Qort09Service } from './qort09.service';
 import { of } from 'rxjs';
 
 export const proList: ResolveFn<QoProMasterListDTO[]> = () =>
-  inject(Qort09Service).list();
+  inject(Qort09Service).list({ isMaxRev: true });
 
 export const proDetail: ResolveFn<QoProMasterDetailDTO | null> = () => {
   // ระหว่าง resolve ต้องอ่าน state จาก getCurrentNavigation() ไม่ใช่ history.state

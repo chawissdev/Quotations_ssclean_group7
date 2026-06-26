@@ -463,35 +463,35 @@
                   }
                   <td>
                     <p-inputNumber
-                      [(ngModel)]="row.fromQty"
+                      [(ngModel)]="row.fromQty" (ngModelChange)="markConditionChanged(row)"
                       [disabled]="isReadonly"
                       styleClass="w-full" inputStyleClass="w-full"
                     ></p-inputNumber>
                   </td>
                   <td>
                     <p-inputNumber
-                      [(ngModel)]="row.toQty"
+                      [(ngModel)]="row.toQty" (ngModelChange)="markConditionChanged(row)"
                       [disabled]="isReadonly"
                       styleClass="w-full" inputStyleClass="w-full"
                     ></p-inputNumber>
                   </td>
                   <td>
                     <p-inputNumber
-                      [(ngModel)]="row.baseEvery"
+                      [(ngModel)]="row.baseEvery" (ngModelChange)="markConditionChanged(row)"
                       [disabled]="isReadonly"
                       styleClass="w-full" inputStyleClass="w-full"
                     ></p-inputNumber>
                   </td>
                   <td>
                     <p-inputNumber
-                      [(ngModel)]="row.discAmt"
+                      [(ngModel)]="row.discAmt" (ngModelChange)="markConditionChanged(row)"
                       [disabled]="isReadonly"
                       styleClass="w-full" inputStyleClass="w-full"
                     ></p-inputNumber>
                   </td>
                   <td>
                     <p-dropdown
-                      [(ngModel)]="row.discType"
+                      [(ngModel)]="row.discType" (ngModelChange)="markConditionChanged(row)"
                       [options]="discountTypeOptions"
                       optionLabel="text"
                       optionValue="value"
@@ -503,7 +503,7 @@
                   </td>
                   <td class="text-center">
                     <p-checkbox
-                      [(ngModel)]="row.baseMultiple"
+                      [(ngModel)]="row.baseMultiple" (ngModelChange)="markConditionChanged(row)"
                       [binary]="true"
                       [disabled]="isReadonly"
                     ></p-checkbox>
@@ -511,7 +511,7 @@
                   <td>
                     <input
                       pInputText
-                      [(ngModel)]="row.condDescription"
+                      [(ngModel)]="row.condDescription" (ngModelChange)="markConditionChanged(row)"
                       [readonly]="isReadonly"
                       class="w-full"
                     />
@@ -677,14 +677,14 @@
                 <tr>
                   <td>
                     <p-inputNumber
-                      [(ngModel)]="row.fromQty"
+                      [(ngModel)]="row.fromQty" (ngModelChange)="markConditionChanged(row)"
                       [disabled]="isReadonly"
                       styleClass="w-full" inputStyleClass="w-full"
                     ></p-inputNumber>
                   </td>
                   <td>
                     <p-inputNumber
-                      [(ngModel)]="row.toQty"
+                      [(ngModel)]="row.toQty" (ngModelChange)="markConditionChanged(row)"
                       [disabled]="isReadonly"
                       styleClass="w-full" inputStyleClass="w-full"
                     ></p-inputNumber>
@@ -692,28 +692,28 @@
                   <td class="text-center">
                     <!-- ทุก ๆ การซื้อ = flag_every (checkbox) ตาม requirement (ไม่ใช่ช่องตัวเลข) -->
                     <p-checkbox
-                      [(ngModel)]="row.flagEvery"
+                      [(ngModel)]="row.flagEvery" (ngModelChange)="markConditionChanged(row)"
                       [binary]="true"
                       [disabled]="isReadonly"
                     ></p-checkbox>
                   </td>
                   <td>
                     <p-inputNumber
-                      [(ngModel)]="row.baseEvery"
+                      [(ngModel)]="row.baseEvery" (ngModelChange)="markConditionChanged(row)"
                       [disabled]="isReadonly"
                       styleClass="w-full" inputStyleClass="w-full"
                     ></p-inputNumber>
                   </td>
                   <td>
                     <p-inputNumber
-                      [(ngModel)]="row.freeQty"
+                      [(ngModel)]="row.freeQty" (ngModelChange)="markConditionChanged(row)"
                       [disabled]="isReadonly"
                       styleClass="w-full" inputStyleClass="w-full"
                     ></p-inputNumber>
                   </td>
                   <td class="text-center">
                     <p-checkbox
-                      [(ngModel)]="row.baseMultiple"
+                      [(ngModel)]="row.baseMultiple" (ngModelChange)="markConditionChanged(row)"
                       [binary]="true"
                       [disabled]="isReadonly"
                     ></p-checkbox>
@@ -721,7 +721,7 @@
                   <td>
                     <input
                       pInputText
-                      [(ngModel)]="row.condDescription"
+                      [(ngModel)]="row.condDescription" (ngModelChange)="markConditionChanged(row)"
                       [readonly]="isReadonly"
                       class="w-full"
                     />

@@ -1,7 +1,7 @@
 using Application.Interfaces;
-using Domain.Entities.QO;
 using Domain.Entities.IN;
 using Domain.Entities.IV;
+using Domain.Entities.QO;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -21,7 +21,7 @@ namespace Application.Features.QODT01.Query
             public string? ItemName { get; set; }
             public string? ProductType { get; set; }
             public long? RatioSetupId { get; set; }
-            public string? RatioSetupName { get; set; }  // pack_size + ratio จาก in.in_ratio_setup
+            public string? RatioSetupName { get; set; }
             public int UnitId { get; set; }
             public string? UnitCode { get; set; }
             public string? UnitName { get; set; }
@@ -32,14 +32,17 @@ namespace Application.Features.QODT01.Query
             public string DisplayName { get; set; } = null!;
         }
 
-        // ผลลัพธ์ raw SQL จาก in.in_ratio_setup (ไม่มี EF entity ของตารางนี้)
         private class RatioSetupRow
         {
             public long RatioSetupId { get; set; }
             public string? RatioSetupName { get; set; }
         }
 
-        public class Query : IRequest<List<Item>> { }
+        public class Query : IRequest<List<Item>>
+        {
+            public string? ArCode { get; set; }
+            public DateTime? ActiveOn { get; set; }
+        }
 
         public class Handler : IRequestHandler<Query, List<Item>>
         {
@@ -49,29 +52,33 @@ namespace Application.Features.QODT01.Query
 
             public async Task<List<Item>> Handle(Query request, CancellationToken cancellationToken)
             {
-                // Get active price masters
-                var activePlsList = await _context.Set<QoPriceMaster>()
-                    .Where(x => x.OuCode == "1001" && x.IsMaxRev && x.Status == "A")
+                if (string.IsNullOrWhiteSpace(request.ArCode))
+                    return new List<Item>();
+
+                var activeOn = request.ActiveOn?.Date ?? DateTime.Today;
+                var plIds = await PriceListResolver.GetAccessiblePlIdsAsync(
+                    _context, request.ArCode.Trim(), cancellationToken, activeOn);
+
+                if (!plIds.Any())
+                    return new List<Item>();
+
+                var priceMastersList = await _context.Set<QoPriceMaster>()
+                    .Where(x => x.OuCode == "1001" && plIds.Contains(x.PlId) && x.IsMaxRev && x.Status == "A")
                     .ToListAsync(cancellationToken);
-                var activePls = activePlsList.GroupBy(x => x.PlId).ToDictionary(g => g.Key, g => g.First());
+                var priceMasters = priceMastersList.GroupBy(x => x.PlId).ToDictionary(g => g.Key, g => g.First());
 
-                var plIds = activePls.Keys.ToList();
-
-                // Get active price details
                 var priceDetails = await _context.Set<QoPriceDetail>()
                     .Where(x => x.OuCode == "1001" && x.LineStatus == "A" && plIds.Contains(x.PlId))
                     .ToListAsync(cancellationToken);
 
                 var itemIds = priceDetails.Select(x => x.ItemId).Distinct().ToList();
-
-                // Load units (db_unit) สำหรับ unit_code/unit_name
                 var unitIds = priceDetails.Where(x => x.UnitId.HasValue).Select(x => x.UnitId!.Value).Distinct().ToList();
+
                 var unitsList = await _context.Set<Domain.Entities.DB.DbUnit>()
                     .Where(x => unitIds.Contains(x.UnitId) && x.OuCode == "1001")
                     .ToListAsync(cancellationToken);
                 var units = unitsList.GroupBy(x => x.UnitId).ToDictionary(g => g.Key, g => g.First());
 
-                // Load ratio setup (อัตราบรรจุ/หน่วย) — ไม่มี EF entity, ใช้ raw SQL แบบเดียวกับ QORT05
                 var ratioSetupIds = priceDetails.Where(x => x.RatioSetupId.HasValue).Select(x => x.RatioSetupId!.Value).Distinct().ToList();
                 var ratioSetups = new Dictionary<long, string?>();
                 if (ratioSetupIds.Any())
@@ -85,13 +92,11 @@ namespace Application.Features.QODT01.Query
                     ratioSetups = ratioRows.ToDictionary(x => x.RatioSetupId, x => x.RatioSetupName);
                 }
 
-                // Load goods
                 var goodsList = await _context.Set<InGoods>()
                     .Where(x => itemIds.Contains(x.ItemId) && x.OuCode == "1001")
                     .ToListAsync(cancellationToken);
                 var goods = goodsList.GroupBy(x => x.ItemId).ToDictionary(g => g.Key, g => g.First());
 
-                // Load services
                 var servicesList = await _context.Set<IvServiceItem>()
                     .Where(x => itemIds.Contains(x.ItemId) && x.OuCode == "1001")
                     .ToListAsync(cancellationToken);
@@ -104,28 +109,22 @@ namespace Application.Features.QODT01.Query
                     string? itemCode = null;
                     string? itemName = null;
 
-                    if (d.ProductType == "F")
+                    if (d.ProductType == "F" && goods.TryGetValue(d.ItemId, out var g))
                     {
-                        if (goods.TryGetValue(d.ItemId, out var g))
-                        {
-                            itemCode = g.ItemCode;
-                            itemName = g.ItemName;
-                        }
+                        itemCode = g.ItemCode;
+                        itemName = g.ItemName;
                     }
-                    else if (d.ProductType == "S")
+                    else if (d.ProductType == "S" && services.TryGetValue(d.ItemId, out var s))
                     {
-                        if (services.TryGetValue(d.ItemId, out var s))
-                        {
-                            itemCode = s.ItemCode;
-                            itemName = s.ItemName;
-                        }
+                        itemCode = s.ItemCode;
+                        itemName = s.ItemName;
                     }
 
-                    if (itemCode == null) continue; // skip if item details not found
+                    if (itemCode == null) continue;
 
-                    activePls.TryGetValue(d.PlId, out var pm);
+                    priceMasters.TryGetValue(d.PlId, out var pm);
                     units.TryGetValue((int)(d.UnitId ?? 0), out var u);
-                    string? ratioSetupName = d.RatioSetupId.HasValue
+                    var ratioSetupName = d.RatioSetupId.HasValue
                         ? ratioSetups.GetValueOrDefault(d.RatioSetupId.Value)
                         : null;
 
@@ -151,7 +150,7 @@ namespace Application.Features.QODT01.Query
                     });
                 }
 
-                return result.OrderBy(x => x.ItemCode).ToList();
+                return result.OrderBy(x => x.ItemCode).ThenBy(x => x.PlCode).ToList();
             }
         }
     }

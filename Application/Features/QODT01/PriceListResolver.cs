@@ -33,13 +33,31 @@ namespace Application.Features.QODT01
         /// ใช้ตอนดึงรายการสินค้าขึ้นฟอร์ม/แสดงราคา — ต้องเอาทุกแฟ้มที่ลูกค้าใช้ได้ ไม่ใช่ตัวเดียว
         /// </summary>
         public static async Task<List<Guid>> GetAccessiblePlIdsAsync(
-            ICleanDbContext context, string arCode, CancellationToken ct)
+            ICleanDbContext context, string arCode, CancellationToken ct, DateTime? activeOn = null)
         {
+            var activeOnUtc = activeOn.HasValue
+                ? DateTime.SpecifyKind(activeOn.Value.Date, DateTimeKind.Utc)
+                : (DateTime?)null;
             // แฟ้ม active ทั้งหมด (กรองพื้นฐานตาม pattern QORT07/GetActivePriceList)
             var actives = await context.Set<QoPriceMaster>()
                 .Where(m => m.OuCode == Ou && m.Status == "A" && m.IsMaxRev)
                 .Select(m => new { m.PlId, m.CustomerCond })
                 .ToListAsync(ct);
+
+            if (activeOnUtc.HasValue)
+            {
+                var activeRows = await context.Set<QoPriceMaster>()
+                    .Where(m => m.OuCode == Ou && m.Status == "A" && m.IsMaxRev)
+                    .Select(m => new { m.PlId, m.CustomerCond, m.StartDate, m.EndDate })
+                    .ToListAsync(ct);
+
+                actives = activeRows
+                    .Where(m => m.StartDate.HasValue && m.EndDate.HasValue
+                        && activeOnUtc.Value >= m.StartDate.Value.UtcDateTime.Date
+                        && activeOnUtc.Value <= m.EndDate.Value.UtcDateTime.Date)
+                    .Select(m => new { m.PlId, m.CustomerCond })
+                    .ToList();
+            }
 
             // รายชื่อแฟ้มที่ระบุชื่อลูกค้ารายนี้ไว้ใน qo_price_ar (ใช้ได้ทั้ง cond=1 และ cond=2)
             var listedPlIds = (await context.Set<QoPriceAr>()

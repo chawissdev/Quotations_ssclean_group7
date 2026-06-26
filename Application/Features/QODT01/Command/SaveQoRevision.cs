@@ -168,8 +168,8 @@ namespace Application.Features.QODT01.Command
                     // fallback ตามลำดับ: oldMaster -> ผู้ใช้กรอก -> so_subtype ของลูกค้า -> "1"
                     QoSubType = oldMaster?.QoSubType ?? request.QoSubType ?? ar.SoSubtypeId?.ToString() ?? "1",
                     // วันที่เสนอราคา: ใช้ค่าที่ผู้ใช้ระบุ ถ้าไม่ระบุ default = วันนี้
-                    QoDate = request.QoDate ?? DateTime.Today,
-                    EndDate = request.EndDate,                 // ราคามีผลถึง (B115)
+                    QoDate = AsUnspecified(request.QoDate ?? DateTime.Today),
+                    EndDate = AsUnspecified(request.EndDate), // ราคามีผลถึง (B115)
                     LeadTime = request.LeadTime,               // จำนวนวัน (B115)
                     ArCode = ar.ArCode,
                     PlId = finalPlId,
@@ -391,6 +391,13 @@ namespace Application.Features.QODT01.Command
 
                 return newMaster.QoId;
             }
+
+            private static DateTime AsUnspecified(DateTime value)
+                => DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
+
+            private static DateTime? AsUnspecified(DateTime? value)
+                => value.HasValue ? AsUnspecified(value.Value) : null;
+
         }
     }
 }

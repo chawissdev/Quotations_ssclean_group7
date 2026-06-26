@@ -334,6 +334,18 @@ export class Qort09DetailComponent implements OnInit {
     });
   }
 
+  markConditionChanged(row: QoProCondDTO): void {
+    if (this.isReadonly || !row) return;
+
+    if (this.isRevision) {
+      if (row.proCondId && row.revisionFlag === 'N') row.revisionFlag = 'E';
+      return;
+    }
+
+    if (row.proCondId && row.rowState === RowState.Normal) {
+      row.rowState = RowState.Edit;
+    }
+  }
   removeCondition(item: QoProCondDTO): void {
     const i = this.data.conditions.indexOf(item);
     if (this.isRevision && item.proCondId) {
