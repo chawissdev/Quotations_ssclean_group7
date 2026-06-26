@@ -30,9 +30,10 @@
         </div>
 
         <div class="col-12 md:col-6 lg:col-3">
+          <!-- สถานะค้นหา (W/A/C) ต้องเลือกเสมอ — ไม่ให้ clear เป็นค่าว่าง (กันคืนทุกสถานะ N/R หลุดเข้ามา) -->
           <p-dropdown [(ngModel)]="filterQuery.status" [options]="statusOptions"
             optionLabel="text" optionValue="value"
-            [placeholder]="'label.ALL.Status' | translate" [showClear]="true" styleClass="w-full">
+            [placeholder]="'label.ALL.Status' | translate" styleClass="w-full">
           </p-dropdown>
         </div>
 
@@ -96,7 +97,7 @@
             </td>
             <td class="text-center">{{ row.proRev }}</td>
             <td>{{ row.startDate | date:'dd/MM/yyyy' }} - {{ row.endDate | date:'dd/MM/yyyy' }}</td>
-            <td>{{ row.proDescTh }}</td>
+            <td>{{ row.proDescName || row.proDescTh }}</td>
             <td>{{ row.proTypeName }}</td>
             <td>{{ row.expiredBy }}</td>
             <td class="text-center">{{ row.expiredDate | date:'dd/MM/yyyy' }}</td>

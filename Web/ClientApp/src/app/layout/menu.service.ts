@@ -99,7 +99,7 @@ export class MenuService {
                         items: [
                             { label: 'Create Promotion', icon: 'pi pi-fw pi-pencil', routerLink: ['/qo/qort09'] },
                             { label: 'Approve Promotion', icon: 'pi pi-fw pi-check-circle', routerLink: ['/qo/qort10'] },
-                            { label: 'Request Promotion Change', icon: 'pi pi-fw pi-sync', routerLink: ['/qo/qort11/detail'] }
+                            { label: 'Request Promotion Change', icon: 'pi pi-fw pi-sync', routerLink: ['/qo/qort11'] }
                         ]
                     },
                     {

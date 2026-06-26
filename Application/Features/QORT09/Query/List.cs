@@ -29,10 +29,18 @@ namespace Application.Features.QORT09.Query
         public class Handler : IRequestHandler<Query, IList<QoProListDTO>>
         {
             private readonly ICleanDbContext _context;
-            public Handler(ICleanDbContext context) => _context = context;
+            private readonly ICurrentUserAccessor _user;
+            public Handler(ICleanDbContext context, ICurrentUserAccessor user)
+            {
+                _context = context;
+                _user = user;
+            }
 
             public async Task<IList<QoProListDTO>> Handle(Query request, CancellationToken cancellationToken)
             {
+                // ภาษาผู้ใช้ (normalize TH/EN) — ใช้เลือกชื่อโปร/ประเภทให้สลับภาษาได้ (pattern เดียวกับ Master.cs)
+                var isEn = string.Equals(_user.Language, "EN", StringComparison.OrdinalIgnoreCase);
+
                 var query = _context.Set<QoProMaster>().Where(x => x.OuCode == "1001");
 
                 if (request.ProTypeId.HasValue) query = query.Where(x => x.ProTypeId == request.ProTypeId);
@@ -47,7 +55,7 @@ namespace Application.Features.QORT09.Query
                 return await (from m in query
                               join t in _context.Set<QoProType>() on m.ProTypeId equals (Guid?)t.ProTypeId into tg
                               from t in tg.DefaultIfEmpty()
-                              orderby m.ProNo descending, m.ProRev descending
+                              orderby m.ProNo ascending, m.ProRev descending
                               select new QoProListDTO
                               {
                                   ProId = m.ProId,
@@ -55,8 +63,9 @@ namespace Application.Features.QORT09.Query
                                   ProRev = m.ProRev,
                                   IsMaxRev = m.IsMaxRev,
                                   ProDescTh = m.ProDescTh,
+                                  ProDescName = isEn ? (m.ProDescEn ?? m.ProDescTh) : m.ProDescTh,
                                   ProTypeId = m.ProTypeId,
-                                  ProTypeName = t != null ? t.ProNameTha : null,
+                                  ProTypeName = t == null ? null : (isEn ? (t.ProNameEng ?? t.ProNameTha) : t.ProNameTha),
                                   StartDate = m.StartDate,
                                   EndDate = m.EndDate,
                                   CurrCode = m.CurrCode,

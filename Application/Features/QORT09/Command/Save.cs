@@ -183,26 +183,32 @@ namespace Application.Features.QORT09.Command
             private async Task<string> GenerateProNoAsync(Guid? proTypeId, CancellationToken token)
             {
                 string prefix = "PRO";
+                int runDigit = 5; // default ตาม qo_pro_type.run_digit
                 if (proTypeId.HasValue)
                 {
                     var proType = await _context.Set<QoProType>()
                         .Where(x => x.ProTypeId == proTypeId.Value)
                         .FirstOrDefaultAsync(token);
                     if (!string.IsNullOrEmpty(proType?.Prefix)) prefix = proType.Prefix;
+                    // จำนวนหลักของ running มาจาก run_digit ของประเภทโปร (ไม่ fix ค่าตายตัว)
+                    if (proType?.RunDigit is > 0) runDigit = (int)proType.RunDigit.Value;
                 }
 
+                // รูปแบบเลขที่: {prefix}-{running:run_digit หลัก} เช่น PRO-00001 (run_digit=5)
+                var fullPrefix = prefix + "-";
+
                 var maxNo = await _context.Set<QoProMaster>()
-                    .Where(x => x.OuCode == "1001" && x.ProNo.StartsWith(prefix))
+                    .Where(x => x.OuCode == "1001" && x.ProNo.StartsWith(fullPrefix))
                     .OrderByDescending(x => x.ProNo)
                     .Select(x => x.ProNo)
                     .FirstOrDefaultAsync(token);
 
                 int running = 1;
-                if (maxNo != null && maxNo.Length > prefix.Length
-                    && int.TryParse(maxNo.Substring(prefix.Length), out int max))
+                if (maxNo != null && maxNo.Length > fullPrefix.Length
+                    && int.TryParse(maxNo.Substring(fullPrefix.Length), out int max))
                     running = max + 1;
 
-                return $"{prefix}{running:D5}";
+                return $"{fullPrefix}{running.ToString().PadLeft(runDigit, '0')}";
             }
 
             // เช็คว่า ar_code ที่ส่งมา (ที่ไม่ใช่แถวลบ) มีอยู่จริงใน qo_ar_master

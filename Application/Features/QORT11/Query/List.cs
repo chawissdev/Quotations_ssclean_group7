@@ -21,6 +21,7 @@ namespace Application.Features.QORT11.Query
             public string? ProDescTh { get; set; }
             public string? Status { get; set; } // A=approved, null=all approved
             public string? CurrCode { get; set; }
+            public string? ArCode { get; set; }   // กรองตามลูกค้าที่ผูกกับโปร (qo_pro_ar)
             public DateTime? StartDateFrom { get; set; }
             public DateTime? StartDateTo { get; set; }
             public bool MaxRevOnly { get; set; } = true;
@@ -29,10 +30,18 @@ namespace Application.Features.QORT11.Query
         public class Handler : IRequestHandler<Query, IList<QoProListDTO>>
         {
             private readonly ICleanDbContext _context;
-            public Handler(ICleanDbContext context) => _context = context;
+            private readonly ICurrentUserAccessor _user;
+            public Handler(ICleanDbContext context, ICurrentUserAccessor user)
+            {
+                _context = context;
+                _user = user;
+            }
 
             public async Task<IList<QoProListDTO>> Handle(Query request, CancellationToken cancellationToken)
             {
+                // ภาษาผู้ใช้ — เลือกชื่อโปร/ประเภทตามภาษา (pattern เดียวกับ Master.cs)
+                var isEn = string.Equals(_user.Language, "EN", StringComparison.OrdinalIgnoreCase);
+
                 var query = _context.Set<QoProMaster>()
                     .Where(x => x.OuCode == "1001" && x.Status == "A"); // Only approved promotions can be changed
 
@@ -44,8 +53,21 @@ namespace Application.Features.QORT11.Query
                 if (request.StartDateTo.HasValue) query = query.Where(x => x.StartDate <= request.StartDateTo);
                 if (request.MaxRevOnly) query = query.Where(x => x.IsMaxRev);
 
+                // req หน้า detail: ดึงเฉพาะโปรที่ "ยังไม่สิ้นสุด" (end_date >= วันนี้) เพื่อให้ revise ได้
+                var today = DateTime.Now.Date;
+                query = query.Where(x => x.EndDate >= today);
+
+                // กรองตามลูกค้า: โปรที่มี qo_pro_ar.ar_code ตรงและยังไม่ถูกยกเลิก (revision_flag != 'D')
+                if (!string.IsNullOrEmpty(request.ArCode))
+                {
+                    query = query.Where(x => _context.Set<QoProAr>()
+                        .Any(a => a.ProId == x.ProId && a.ArCode == request.ArCode && a.RevisionFlag != "D"));
+                }
+
                 return await (from m in query
-                              orderby m.ProNo descending, m.ProRev descending
+                              join t in _context.Set<QoProType>() on m.ProTypeId equals (Guid?)t.ProTypeId into tg
+                              from t in tg.DefaultIfEmpty()
+                              orderby m.ProNo ascending, m.ProRev descending
                               select new QoProListDTO
                               {
                                   ProId = m.ProId,
@@ -53,11 +75,16 @@ namespace Application.Features.QORT11.Query
                                   ProRev = m.ProRev,
                                   IsMaxRev = m.IsMaxRev,
                                   ProDescTh = m.ProDescTh,
+                                  ProDescName = isEn ? (m.ProDescEn ?? m.ProDescTh) : m.ProDescTh,
+                                  ProTypeId = m.ProTypeId,
+                                  ProTypeName = t == null ? null : (isEn ? (t.ProNameEng ?? t.ProNameTha) : t.ProNameTha),
                                   StartDate = m.StartDate,
                                   EndDate = m.EndDate,
                                   CurrCode = m.CurrCode,
                                   Status = m.Status,
                                   Active = m.Status != "C",
+                                  ApproveBy = m.ApproveBy,
+                                  ApproveDate = m.ApproveDate,
                               }).ToListAsync(cancellationToken);
             }
         }

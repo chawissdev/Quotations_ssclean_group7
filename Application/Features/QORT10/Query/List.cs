@@ -21,6 +21,10 @@ namespace Application.Features.QORT10.Query
             public string? ProNo { get; set; }
             public string? ProDescTh { get; set; }
             public string? CurrCode { get; set; }
+            // ค้นหาลูกค้า — UI ส่ง arCode จาก autocomplete (qo_pro_ar.ar_code)
+            // กรองโปรที่มีลูกค้ารายนี้ผูกอยู่ใน qo_pro_ar (exact match)
+            // ก่อนหน้านี้ List.cs ไม่มี filter นี้ ทำให้ช่องค้นหาลูกค้าไม่ทำงานเงียบๆ
+            public string? ArCode { get; set; }
             public DateTime? StartDateFrom { get; set; }
             public DateTime? StartDateTo { get; set; }
             // checkbox "ดึงเฉพาะ Revision ล่าสุด" — frontend ส่ง key 'isMaxRev'
@@ -35,21 +39,37 @@ namespace Application.Features.QORT10.Query
         public class Handler : IRequestHandler<Query, IList<QoProListDTO>>
         {
             private readonly ICleanDbContext _context;
-            public Handler(ICleanDbContext context) => _context = context;
+            private readonly ICurrentUserAccessor _user;
+            public Handler(ICleanDbContext context, ICurrentUserAccessor user)
+            {
+                _context = context;
+                _user = user;
+            }
 
             public async Task<IList<QoProListDTO>> Handle(Query request, CancellationToken cancellationToken)
             {
+                // ภาษาผู้ใช้ — เลือกชื่อโปร/ประเภทตามภาษา (pattern เดียวกับ Master.cs)
+                var isEn = string.Equals(_user.Language, "EN", StringComparison.OrdinalIgnoreCase);
+
                 var query = _context.Set<QoProMaster>()
                     .Where(x => x.OuCode == "1001");
 
-                // กรองตามสถานะที่เลือกจาก radio (W/A/C) — ถ้าไม่ส่งมา default = W
-                if (!string.IsNullOrEmpty(request.Status))
-                    query = query.Where(x => x.Status == request.Status);
+                // กรองตามสถานะที่เลือกจาก radio (W/A/C) — req กำหนดให้ค้นได้เฉพาะ 3 สถานะนี้
+                // ถ้าไม่ส่งมา/ค่าว่าง → default = W ; ถ้าส่งค่านอก W/A/C (เช่น N/R หลุดมาจากการยิง API ตรง) → บังคับเป็น W
+                // กัน N/R โผล่ในหน้าจออนุมัติ แม้ FE จะปิด showClear แล้ว (defense in depth ฝั่ง backend)
+                var status = request.Status;
+                if (string.IsNullOrEmpty(status) || (status != "W" && status != "A" && status != "C"))
+                    status = "W";
+                query = query.Where(x => x.Status == status);
 
                 if (request.ProTypeId.HasValue) query = query.Where(x => x.ProTypeId == request.ProTypeId);
                 if (!string.IsNullOrEmpty(request.ProNo)) query = query.Where(x => x.ProNo.Contains(request.ProNo));
                 if (!string.IsNullOrEmpty(request.ProDescTh)) query = query.Where(x => x.ProDescTh.Contains(request.ProDescTh));
                 if (!string.IsNullOrEmpty(request.CurrCode)) query = query.Where(x => x.CurrCode == request.CurrCode);
+                // กรองตามลูกค้า: เลือกเฉพาะโปรที่มี ar_code นี้ใน qo_pro_ar
+                if (!string.IsNullOrEmpty(request.ArCode))
+                    query = query.Where(x => _context.Set<QoProAr>()
+                        .Any(a => a.ProId == x.ProId && a.ArCode == request.ArCode));
                 if (request.StartDateFrom.HasValue) query = query.Where(x => x.StartDate >= request.StartDateFrom);
                 if (request.StartDateTo.HasValue) query = query.Where(x => x.StartDate <= request.StartDateTo);
                 if (request.MaxRevOnly) query = query.Where(x => x.IsMaxRev);
@@ -57,7 +77,7 @@ namespace Application.Features.QORT10.Query
                 return await (from m in query
                               join t in _context.Set<QoProType>() on m.ProTypeId equals (Guid?)t.ProTypeId into tg
                               from t in tg.DefaultIfEmpty()
-                              orderby m.ProNo descending, m.ProRev descending
+                              orderby m.ProNo ascending, m.ProRev descending
                               select new QoProListDTO
                               {
                                   ProId = m.ProId,
@@ -65,8 +85,9 @@ namespace Application.Features.QORT10.Query
                                   ProRev = m.ProRev,
                                   IsMaxRev = m.IsMaxRev,
                                   ProDescTh = m.ProDescTh,
+                                  ProDescName = isEn ? (m.ProDescEn ?? m.ProDescTh) : m.ProDescTh,
                                   ProTypeId = m.ProTypeId,
-                                  ProTypeName = t != null ? t.ProNameTha : null,
+                                  ProTypeName = t == null ? null : (isEn ? (t.ProNameEng ?? t.ProNameTha) : t.ProNameTha),
                                   StartDate = m.StartDate,
                                   EndDate = m.EndDate,
                                   CurrCode = m.CurrCode,

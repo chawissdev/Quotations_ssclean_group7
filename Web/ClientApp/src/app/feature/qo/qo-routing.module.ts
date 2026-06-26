@@ -1,6 +1,6 @@
 import { Qort09Component } from './qort09/qort09.component';
 import { Qort09DetailComponent } from './qort09/qort09-detail/qort09-detail.component';
-import { proList, proDetail, proMaster } from './qort09/qort09.resolver';
+import { proList, proDetail, proMaster, proRevisionTemplate } from './qort09/qort09.resolver';
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { CanDeactivate } from '@app/core/guard/core.guard';
@@ -9,8 +9,6 @@ import { Qort03DetailComponent } from './qort03/qort03-detail/qort03-detail.comp
 import { Qort04Component } from './qort04/qort04.component';
 import { qoArList, qoArDetail, qoArMaster } from './qort03/qort03.resolver';
 import { Qort10Component } from './qort10/qort10.component';
-import { Qort11DetailComponent } from './qort11/qort11-detail/qort11-detail.component';
-import { proMaster11 } from './qort11/qort11.resolver';
 import { Qort11Component } from './qort11/qort11.component';
 import { Qort05Component } from './qort05/qort05.component';
 import { Qort05DetailComponent } from './qort05/qort05-detail/qort05-detail.component';
@@ -71,7 +69,8 @@ const routes: Routes = [
     path: 'qort09/detail',
     component: Qort09DetailComponent,
     title: 'บันทึกโปรโมชัน - รายละเอียด',
-    resolve: { proDetail: proDetail, master: proMaster },
+    // template = โหมดสร้าง revision (เข้าผ่านปุ่ม "+" ของ QORT11) — ถ้าไม่มี sourceProId จะเป็น null
+    resolve: { proDetail: proDetail, master: proMaster, template: proRevisionTemplate },
     canDeactivate: [CanDeactivate],
     data: { code: 'qort09' },
   },
@@ -90,10 +89,12 @@ const routes: Routes = [
     data: { code: 'qort11' },
   },
   {
+    // QORT11 reuse หน้า detail เดียวกับ QORT09 (pattern เดียวกับ QORT07 ที่ใช้ qort05-detail)
+    // คง path qort11/detail ไว้ (เผื่อ bookmark/redirect เก่า) แต่ render Qort09DetailComponent ในโหมด revision
     path: 'qort11/detail',
-    component: Qort11DetailComponent,
+    component: Qort09DetailComponent,
     title: 'บันทึกขอเปลี่ยนแปลงโปรโมชัน - รายละเอียด',
-    resolve: { master: proMaster11 },
+    resolve: { proDetail: proDetail, master: proMaster, template: proRevisionTemplate },
     canDeactivate: [CanDeactivate],
     data: { code: 'qort11' },
   },

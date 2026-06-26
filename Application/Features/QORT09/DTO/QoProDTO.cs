@@ -12,8 +12,10 @@ namespace Application.Features.QORT09.DTO
         public int ProRev { get; set; }
         public bool IsMaxRev { get; set; }
         public string? ProDescTh { get; set; }
+        // ProDescName = ชื่อโปรตามภาษาผู้ใช้ (EN→pro_desc_en, else pro_desc_th) — ใช้แสดงในตาราง
+        public string? ProDescName { get; set; }
         public Guid? ProTypeId { get; set; }
-        public string? ProTypeName { get; set; }
+        public string? ProTypeName { get; set; } // ตามภาษาผู้ใช้ (EN→name_en, else name_th)
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
         public string? CurrCode { get; set; }
@@ -29,6 +31,10 @@ namespace Application.Features.QORT09.DTO
     public class QoProHeaderDTO
     {
         public Guid ProId { get; set; }
+        // โหมดสร้าง revision (QORT11 ปุ่ม "+"): IsRevision=true, ProId=Guid.Empty (ยังไม่บันทึกลง DB),
+        // SourceProId = ใบต้นฉบับที่อนุมัติแล้ว — จะถูก clone จริงตอนกด Save เท่านั้น (pattern เดียวกับ QORT07)
+        public bool IsRevision { get; set; }
+        public Guid? SourceProId { get; set; }
         public string ProNo { get; set; }
         public int ProRev { get; set; }
         public bool IsMaxRev { get; set; }

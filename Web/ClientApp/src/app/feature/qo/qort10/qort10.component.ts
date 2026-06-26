@@ -56,7 +56,8 @@ export class Qort10Component implements OnInit {
   ngOnInit(): void {
     this.loadMaster();
     // โหลด master ใหม่เมื่อสลับภาษา เพื่อให้ชื่อประเภท/ลูกค้า/สกุลเงิน เปลี่ยนตามภาษา
-    this.i18n.onLangChanged.subscribe(() => this.loadMaster());
+    // สลับภาษา → master + ค้นหาใหม่ (ตารางดึงชื่อโปร/ประเภทตามภาษาจาก backend)
+    this.i18n.onLangChanged.subscribe(() => { this.loadMaster(); this.search(); });
     this.search();
   }
 
@@ -129,11 +130,15 @@ export class Qort10Component implements OnInit {
   }
 
   // คุมการแสดงปุ่มตามสถานะที่ "ค้นหาไปแล้วจริง" (ตาม requirement QORT10)
-  // W -> อนุมัติ/ส่งกลับ/ยกเลิก, A -> ยกเลิกการอนุมัติและส่งกลับ/ยกเลิก, C -> ไม่มีปุ่ม
+  // W -> อนุมัติ/ส่งกลับ/ยกเลิกการใช้งาน
+  // A -> ยกเลิกการอนุมัติและส่งกลับ "เพียงปุ่มเดียว" (req: สถานะอนุมัติ แสดงปุ่มเดียว)
+  // C -> ไม่มีปุ่ม
   get canApprove(): boolean { return this.currentStatus === 'W'; }
   get canReject(): boolean { return this.currentStatus === 'W'; }
   get canRevokeApprove(): boolean { return this.currentStatus === 'A'; }
-  get canCancel(): boolean { return this.currentStatus === 'W' || this.currentStatus === 'A'; }
+  // ยกเลิกการใช้งานทำได้เฉพาะตอนกรองสถานะ รออนุมัติ (W) เท่านั้น
+  // ตอนสถานะ A ต้องเพิกถอนการอนุมัติก่อน (revoke) จึงจะจัดการต่อได้ — req ให้ A โชว์ปุ่มเดียว
+  get canCancel(): boolean { return this.currentStatus === 'W'; }
 
   // forceEarlyStart = ผู้ใช้ยืนยันแล้วว่ายังจะอนุมัติทั้งที่โปรเริ่มมีผลไปแล้ว
   // skipInitialConfirm = ข้ามการถาม "ต้องการอนุมัติ?" รอบแรก (กรณีถูกเรียกซ้ำหลังยืนยัน CONFIRM)
@@ -150,10 +155,12 @@ export class Qort10Component implements OnInit {
         this.search(); 
       },
       error: (err) => {
-        // ดัก Error 'CONFIRM:' กรณีวันที่มีผลย้อนหลัง (ถ้ามี)
-        const msg = err?.message || '';
+        // ดัก Error 'CONFIRM:' กรณีโปรเริ่มมีผลไปแล้ว
+        // ข้อความ CONFIRM อยู่ใน err.code (ไม่ใช่ err.message) — ต้องใช้ getErrorMessage เหมือน QORT06
+        // (เดิมอ่าน err.message ตรง ๆ จึง match ไม่เจอ → เด้ง error ดิบแทนที่จะถามยืนยัน)
+        const msg = this.getErrorMessage(err);
         if (msg.startsWith('CONFIRM:')) {
-          this.md.confirm(msg.replace('CONFIRM:', '')).pipe(
+          this.md.confirm(msg.replace('CONFIRM:', '').trim()).pipe(
             filter(c => c),
             switchMap(() => this.sv.approve(ids, true)) // forceEarlyStart = true
           ).subscribe(() => {
@@ -179,12 +186,14 @@ export class Qort10Component implements OnInit {
       filter(c => c),
       switchMap(() => this.sv.reject(ids))
     ).subscribe({
-      next: () => { 
-        this.ms.success('ส่งกลับเรียบร้อยแล้ว'); 
+      next: () => {
+        this.ms.success('ส่งกลับเรียบร้อยแล้ว');
         this.selectedRows = [];
-        this.search(); 
+        this.search();
       },
-      error: (err) => this.ms.error(err?.message ?? 'เกิดข้อผิดพลาด')
+      // error toast ถูกแสดงโดย ErrorHandlerInterceptor แล้ว (แปล message.QORT10xxx เป็น TH/EN)
+      // ไม่ต้อง ms.error(err.message) ซ้ำ เพราะ err.message เป็นข้อความ HTTP ดิบ ไม่ใช่ข้อความที่แปลแล้ว
+      error: () => { /* interceptor handled */ }
     });
   }
 
@@ -223,12 +232,13 @@ export class Qort10Component implements OnInit {
       filter(c => c),
       switchMap(() => this.sv.revokeApprove(ids))
     ).subscribe({
-      next: () => { 
-        this.ms.success('เพิกถอนการอนุมัติและส่งกลับเรียบร้อยแล้ว'); 
+      next: () => {
+        this.ms.success('เพิกถอนการอนุมัติและส่งกลับเรียบร้อยแล้ว');
         this.selectedRows = [];
-        this.search(); 
+        this.search();
       },
-      error: (err) => this.ms.error(err?.message ?? 'เกิดข้อผิดพลาด')
+      // error toast แสดงโดย interceptor แล้ว (แปล message.QORT10xxx) — ไม่ต้อง ms.error ซ้ำ
+      error: () => { /* interceptor handled */ }
     });
   }
 

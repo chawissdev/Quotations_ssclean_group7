@@ -3,7 +3,6 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { QoProMasterListDTO, QoProType, promoStatusLabel, promoStatusSeverity, PTagSeverity } from '@app/models/qo/qo-promotion.model';
 import { Qort11Service } from './qort11.service';
-import { Qort09Service } from '../qort09/qort09.service';
 import { I18nService } from '@app/core/services/i18n.service';
 
 @Component({
@@ -20,23 +19,15 @@ export class Qort11Component implements OnInit {
   selectedCurrency: any = null;
   filteredCurrencies: any[] = [];
 
-  filter: any = {};
+  // maxRevOnly default true — หน้านี้ดึงเฉพาะ revision ล่าสุด (ตรงกับ backend default)
+  filter: any = { maxRevOnly: true };
 
   // p-tag สถานะ — pattern เดียวกับ QORT05/06/07
   statusLabel = (status?: string): string => promoStatusLabel(status);
   statusSeverity = (status?: string): PTagSeverity => promoStatusSeverity(status);
 
-  statusOptions = [
-    { value: 'N', text: 'บันทึก' },
-    { value: 'W', text: 'รอยืนยัน' },
-    { value: 'A', text: 'อนุมัติ' },
-    { value: 'R', text: 'ส่งกลับ' },
-    { value: 'C', text: 'ยกเลิก' },
-  ];
-
   constructor(
     private sv: Qort11Service,
-    private qort09Sv: Qort09Service,
     private router: Router,
     private i18n: I18nService
   ) {}
@@ -44,24 +35,26 @@ export class Qort11Component implements OnInit {
   ngOnInit(): void {
     this.loadMaster();
     // โหลด master ใหม่เมื่อสลับภาษา เพื่อให้ชื่อประเภท/ลูกค้า/สกุลเงิน เปลี่ยนตามภาษา
-    this.i18n.onLangChanged.subscribe(() => this.loadMaster());
+    // สลับภาษา → master + ค้นหาใหม่ (ตารางดึงชื่อโปร/ประเภทตามภาษาจาก backend)
+    this.i18n.onLangChanged.subscribe(() => { this.loadMaster(); this.search(); });
     this.search();
   }
 
   private loadMaster(): void {
-    this.qort09Sv.master().subscribe(master => {
+    this.sv.master().subscribe(master => {
       this.masterData = master;
       this.proTypes = master?.proTypes ?? [];
     });
   }
 
   search(): void {
-    // ใช้ตัวแปรร่วม ดึงรายการทั้งหมดเพื่อนำมาจัดการค้นหา
-    this.qort09Sv.list(this.filter).subscribe(list => this.proList = list ?? []);
+    // ใช้ endpoint เฉพาะ qort11/list — กรอง status='A' + เฉพาะ revision ล่าสุดฝั่ง backend
+    // (หน้านี้แสดงเฉพาะโปรที่อนุมัติแล้วเท่านั้น ถึงจะ revise ได้)
+    this.sv.list(this.filter).subscribe(list => this.proList = list ?? []);
   }
 
   clearFilter(): void {
-    this.filter = {};
+    this.filter = { maxRevOnly: true };
     this.selectedCustomer = null;
     this.selectedCurrency = null;
     this.search();
@@ -86,7 +79,8 @@ export class Qort11Component implements OnInit {
   }
 
   openDetail(pro?: QoProMasterListDTO): void {
-    this.router.navigate(['qo/qort11/detail'], {
+    // ดูรายละเอียดใบเดิม (view) — ใช้ qort09/detail ร่วม
+    this.router.navigate(['qo/qort09/detail'], {
       state: {
         proId: pro?.proId ?? '',
         proTypeId: pro?.proTypeId ?? null
@@ -94,9 +88,16 @@ export class Qort11Component implements OnInit {
     });
   }
 
-  openDetailWithType(proTypeId: string): void {
-    this.router.navigate(['qo/qort11/detail'], {
-      state: { proId: '', proTypeId }
+  // ปุ่ม "+" ในคอลัมน์ สร้าง Revision (pattern เดียวกับ QORT07 → ใช้ detail ร่วมกับหน้าสร้าง):
+  // เข้า qort09/detail แบบ "โหมดสร้าง revision" โดยส่ง sourceProId — detail จะ clone ตอน Save
+  createRevision(pro: QoProMasterListDTO): void {
+    this.router.navigate(['qo/qort09/detail'], {
+      state: { sourceProId: pro.proId }
     });
+  }
+
+  // หน้านี้ดึงเฉพาะ status='A' อยู่แล้ว → ทุกแถว revise ได้; กันเหนียวด้วยการเช็คสถานะอีกชั้น
+  canNewRevision(pro: QoProMasterListDTO): boolean {
+    return pro.status === 'A' && pro.isMaxRev;
   }
 }

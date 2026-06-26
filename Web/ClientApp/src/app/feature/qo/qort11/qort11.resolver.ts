@@ -1,9 +1,6 @@
 // feature/qo/qort11/qort11.resolver.ts
-
-import { inject } from '@angular/core';
-import { ResolveFn } from '@angular/router';
-import { QoProMasterData } from '@app/models/qo/qo-promotion.model';
-import { Qort11Service } from './qort11.service';
-
-export const proMaster11: ResolveFn<QoProMasterData> = () =>
-  inject(Qort11Service).master();
+// DEPRECATED — ไม่ใช้แล้ว (2026-06-25)
+// QORT11 ใช้ detail ร่วมกับ qort09 แล้ว (route qort11/detail + qort09/detail → Qort09DetailComponent)
+// resolver จึงย้ายไปที่ qort09.resolver.ts (proDetail/proMaster/proRevisionTemplate)
+// ไฟล์นี้ค้างไว้เพราะ sandbox ลบไม่ได้ — ไม่ถูก import จาก routing แล้ว
+export {};

@@ -31,40 +31,46 @@ namespace Application.Features.QORT09.Query
 
                 // สินค้า (in_goods) ที่มีราคาใน price list ที่อนุมัติ + ราคายังมีผล + is_max_rev=true
                 // เงื่อนไขราคายังมีผล: start_date <= now() <= end_date (เทียบกับวันที่ปัจจุบัน)
+                // DISTINCT ON (item_id) เลือก 1 แถวต่อสินค้า (กันซ้ำเมื่อสินค้ามีหลายแฟ้มราคา)
+                // เอาแฟ้มที่ rev ใหม่สุด/ราคาใหม่สุดก่อน + คืน umsCode (หน่วยนับ) + fobPrice (ราคาขาย=exfac_price)
                 var goods = await _context.QueryAsync<dynamic>(
-                    @"SELECT DISTINCT
+                    @"SELECT DISTINCT ON (fg.item_id)
                              CONCAT('F', fg.item_id) AS value,
                              CONCAT(fg.item_code,' - ',get_name(@LinId, fg.item_name, fg.item_name_eng)) AS text,
                              fg.item_code AS ""itemCode"", 'F' AS ""productType"", 'สินค้า' AS description,
-                             fg.item_id AS ""itemId""
+                             fg.item_id AS ""itemId"",
+                             u.unit_code AS ""umsCode"", pd.exfac_price AS ""fobPrice""
                       FROM ""in"".in_goods fg
                       JOIN qo.qo_price_detail pd
                             ON pd.ou_code = fg.ou_code AND pd.item_id = fg.item_id AND pd.product_type = 'F'
                       JOIN qo.qo_price_master pm
                             ON pm.pl_id = pd.pl_id
+                      LEFT JOIN db.db_unit u ON u.unit_id = pd.unit_id
                       WHERE fg.ou_code = @OuCode
                             AND fg.item_status = 'A' AND fg.stop_sale = false AND fg.stop_order = false
                             AND pm.status = 'A' AND pm.is_max_rev = true
                             AND pd.start_date <= now() AND pd.end_date >= now()
-                      ORDER BY text",
+                      ORDER BY fg.item_id, pm.rev_date DESC NULLS LAST",
                     new { LinId = linId, OuCode = ouCode }, cancellationToken);
 
                 // บริการ (iv_service_item) ที่มีราคาใน price list ที่อนุมัติ + ยังมีผล + is_max_rev=true
                 var services = await _context.QueryAsync<dynamic>(
-                    @"SELECT DISTINCT
+                    @"SELECT DISTINCT ON (i.service_item_id)
                              CONCAT('S', i.service_item_id) AS value,
                              CONCAT(i.item_code,' - ',get_name(@LinId, i.item_name_tha, i.item_name_eng)) AS text,
                              i.item_code AS ""itemCode"", i.product_type AS ""productType"", 'บริการ' AS description,
-                             i.service_item_id AS ""itemId""
+                             i.service_item_id AS ""itemId"",
+                             u.unit_code AS ""umsCode"", pd.exfac_price AS ""fobPrice""
                       FROM iv.iv_service_item i
                       JOIN qo.qo_price_detail pd
                             ON pd.ou_code = i.ou_code AND pd.item_id = i.service_item_id AND pd.product_type = i.product_type
                       JOIN qo.qo_price_master pm
                             ON pm.pl_id = pd.pl_id
+                      LEFT JOIN db.db_unit u ON u.unit_id = pd.unit_id
                       WHERE i.ou_code = @OuCode AND i.active = true
                             AND pm.status = 'A' AND pm.is_max_rev = true
                             AND pd.start_date <= now() AND pd.end_date >= now()
-                      ORDER BY text",
+                      ORDER BY i.service_item_id, pm.rev_date DESC NULLS LAST",
                     new { LinId = linId, OuCode = ouCode }, cancellationToken);
 
                 return new List<object>

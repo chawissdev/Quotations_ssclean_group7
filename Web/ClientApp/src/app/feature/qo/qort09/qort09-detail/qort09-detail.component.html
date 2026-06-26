@@ -6,7 +6,15 @@
       >
         <div class="flex align-items-center gap-3">
           <h5 class="m-0">{{ "label.QORT09.ProgramName" | translate }}</h5>
-          @if (!isNew) {
+          <!-- โหมด revision: ป้ายฟ้า "Create New Revision (Rev.N)" แบบเดียวกับ QORT05/07 -->
+          @if (isRevision) {
+            <p-tag
+              [value]="('label.QORT07.CreateNewRevision' | translate) + ' (Rev.' + data.proRev + ')'"
+              severity="info"
+              styleClass="text-xs whitespace-nowrap"
+              [ngStyle]="{'padding': '0.25rem 0.5rem'}"
+            ></p-tag>
+          } @else if (!isNew) {
             <p-tag
               [value]="statusLabel(data.status)"
               [severity]="statusSeverity(data.status)"
@@ -16,13 +24,7 @@
           }
         </div>
         <div class="flex gap-2">
-          <button
-            icon="pi pi-plus"
-            severity="secondary"
-            label="New Revision"
-            *ngIf="!isNew && data.status === 'A'"
-            (click)="newRevision()"
-          ></button>
+          <!-- ปุ่ม New Revision ย้ายไป QORT11 (Request Promotion Change) แล้ว — สร้าง revision ผ่านปุ่ม + ในตาราง QORT11 -->
           <button
             icon="pi pi-file-export"
             severity="secondary"
@@ -71,8 +73,8 @@
           <input
             pInputText
             [value]="data.proNo"
-            readonly
-            class="w-full surface-100"
+            [disabled]="true"
+            class="w-full"
             placeholder="(Auto Generate)"
           />
         </div>
@@ -83,8 +85,8 @@
           <input
             pInputText
             [value]="data.proRev"
-            readonly
-            class="w-full surface-100 text-center"
+            [disabled]="true"
+            class="w-full text-center"
           />
         </div>
         <div class="field col-6 md:col-3 lg:col-2 flex align-items-center pt-4">
@@ -237,6 +239,7 @@
                       name="custCond"
                       [value]="0"
                       [(ngModel)]="data.customerCond"
+                      (ngModelChange)="onCustomerCondChange($event)"
                       [disabled]="isReadonly"
                       inputId="cust0"
                     ></p-radioButton>
@@ -247,6 +250,7 @@
                       name="custCond"
                       [value]="1"
                       [(ngModel)]="data.customerCond"
+                      (ngModelChange)="onCustomerCondChange($event)"
                       [disabled]="isReadonly"
                       inputId="cust1"
                     ></p-radioButton>
@@ -257,6 +261,7 @@
                       name="custCond"
                       [value]="2"
                       [(ngModel)]="data.customerCond"
+                      (ngModelChange)="onCustomerCondChange($event)"
                       [disabled]="isReadonly"
                       inputId="cust2"
                     ></p-radioButton>
@@ -291,12 +296,26 @@
                 <p-table [value]="visibleCustomers" styleClass="p-datatable-sm" [rowHover]="true">
                   <ng-template pTemplate="header">
                     <tr>
+                      @if(isRevision) { <th style="width:12rem">การแก้ไข</th> }
                       <th>ลูกค้า</th>
                       <th class="w-1 text-center" *ngIf="!isReadonly">ลบ</th>
                     </tr>
                   </ng-template>
                   <ng-template pTemplate="body" let-row>
                     <tr>
+                      @if(isRevision) {
+                        <td>
+                          <!-- แถวเพิ่มใหม่ (A) ล็อกเป็น เพิ่ม แก้ไม่ได้; แถวเดิมเลือก N/E/D ได้ -->
+                          <span *ngIf="row.revisionFlag === 'A'">เพิ่ม (A)</span>
+                          <p-dropdown *ngIf="row.revisionFlag !== 'A'"
+                            [(ngModel)]="row.revisionFlag"
+                            [options]="revisionFlagOptions"
+                            optionLabel="text" optionValue="value"
+                            appendTo="body" styleClass="w-full"
+                            [disabled]="isReadonly"
+                          ></p-dropdown>
+                        </td>
+                      }
                       <td>{{ row.arCode }} - {{ row.arName }}</td>
                       <td class="text-center" *ngIf="!isReadonly">
                         <button
@@ -310,7 +329,7 @@
                   </ng-template>
                   <ng-template pTemplate="emptymessage">
                     <tr>
-                      <td colspan="2" class="text-center text-red-500">
+                      <td [attr.colspan]="isRevision ? 3 : 2" class="text-center text-red-500">
                         * ต้องมีรายการลูกค้าอย่างน้อย 1 รายการ
                       </td>
                     </tr>
@@ -378,12 +397,29 @@
               </div>
 
               <div class="col-12">
-                <p-checkbox
-                  [(ngModel)]="data['collectStatus']"
-                  [binary]="true"
-                  label="( ) สลับลดขั้นบันได (เฉพาะส่วนลดจำนวนเงิน) (true)"
-                  [disabled]="isReadonly"
-                ></p-checkbox>
+                <label class="block mb-2 font-medium">ประเภทการลด</label>
+                <div class="flex gap-4">
+                  <div class="flex align-items-center gap-2">
+                    <p-radioButton
+                      name="collectStatus"
+                      [value]="false"
+                      [(ngModel)]="data['collectStatus']"
+                      [disabled]="isReadonly"
+                      inputId="collectSingle"
+                    ></p-radioButton>
+                    <label for="collectSingle">ส่วนลดชั้นเดียว</label>
+                  </div>
+                  <div class="flex align-items-center gap-2">
+                    <p-radioButton
+                      name="collectStatus"
+                      [value]="true"
+                      [(ngModel)]="data['collectStatus']"
+                      [disabled]="isReadonly"
+                      inputId="collectStep"
+                    ></p-radioButton>
+                    <label for="collectStep">สะสมลดขั้นบันได (เฉพาะส่วนลดจำนวนเงิน)</label>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -400,17 +436,31 @@
             <p-table [value]="visibleConditions" styleClass="p-datatable-sm">
               <ng-template pTemplate="header">
                 <tr>
-                  <th style="width:8rem">ตั้งแต่ปริมาณซื้อ *</th>
+                  @if(isRevision) { <th style="width:11rem">การแก้ไข</th> }
+                  <th style="width:8rem">ตั้งแต่ยอดซื้อ *</th>
                   <th style="width:8rem">ถึงยอดซื้อ *</th>
                   <th style="width:8rem">ทุกยอดซื้อ *</th>
                   <th style="width:8rem">มูลค่าส่วนลด *</th>
                   <th style="width:9rem">ประเภทส่วนลด</th>
+                  <th style="width:5rem" class="text-center">คละได้</th>
                   <th>รายละเอียด</th>
                   <th style="width:4rem" *ngIf="!isReadonly">ลบ</th>
                 </tr>
               </ng-template>
               <ng-template pTemplate="body" let-row>
                 <tr>
+                  @if(isRevision) {
+                    <td>
+                      <span *ngIf="row.revisionFlag === 'A'">เพิ่ม (A)</span>
+                      <p-dropdown *ngIf="row.revisionFlag !== 'A'"
+                        [(ngModel)]="row.revisionFlag"
+                        [options]="revisionFlagOptions"
+                        optionLabel="text" optionValue="value"
+                        appendTo="body" styleClass="w-full"
+                        [disabled]="isReadonly"
+                      ></p-dropdown>
+                    </td>
+                  }
                   <td>
                     <p-inputNumber
                       [(ngModel)]="row.fromQty"
@@ -451,6 +501,13 @@
                     >
                     </p-dropdown>
                   </td>
+                  <td class="text-center">
+                    <p-checkbox
+                      [(ngModel)]="row.baseMultiple"
+                      [binary]="true"
+                      [disabled]="isReadonly"
+                    ></p-checkbox>
+                  </td>
                   <td>
                     <input
                       pInputText
@@ -470,7 +527,7 @@
               </ng-template>
               <ng-template pTemplate="emptymessage">
                 <tr>
-                  <td colspan="7" class="text-center">ไม่มีรายการ</td>
+                  <td [attr.colspan]="isRevision ? 9 : 8" class="text-center">ไม่มีรายการ</td>
                 </tr>
               </ng-template>
             </p-table>
@@ -603,16 +660,17 @@
                 (click)="addCondition()"
               ></button>
             </div>
-            <p-table [value]="visibleConditions">
+            <p-table [value]="visibleConditions" styleClass="p-datatable-sm">
               <ng-template pTemplate="header">
                 <tr>
-                  <th>ตั้งแต่ปริมาณซื้อ *</th>
-                  <th>ถึงยอดซื้อ *</th>
-                  <th>ทุก ๆ ยอดซื้อ *</th>
-                  <th>จำนวนแถม (ชิ้น) *</th>
-                  <th>คละได้</th>
+                  <th style="width:8rem">ตั้งแต่การซื้อ *</th>
+                  <th style="width:8rem">ถึงการซื้อ *</th>
+                  <th style="width:6rem" class="text-center">ทุก ๆ การซื้อ</th>
+                  <th style="width:8rem">ยอดซื้อ</th>
+                  <th style="width:8rem">จำนวนแถม (ชิ้น) *</th>
+                  <th style="width:5rem" class="text-center">คละได้</th>
                   <th>คำอธิบาย</th>
-                  <th *ngIf="!isReadonly">ลบ</th>
+                  <th style="width:4rem" *ngIf="!isReadonly">ลบ</th>
                 </tr>
               </ng-template>
               <ng-template pTemplate="body" let-row>
@@ -621,27 +679,39 @@
                     <p-inputNumber
                       [(ngModel)]="row.fromQty"
                       [disabled]="isReadonly"
+                      styleClass="w-full" inputStyleClass="w-full"
                     ></p-inputNumber>
                   </td>
                   <td>
                     <p-inputNumber
                       [(ngModel)]="row.toQty"
                       [disabled]="isReadonly"
+                      styleClass="w-full" inputStyleClass="w-full"
                     ></p-inputNumber>
+                  </td>
+                  <td class="text-center">
+                    <!-- ทุก ๆ การซื้อ = flag_every (checkbox) ตาม requirement (ไม่ใช่ช่องตัวเลข) -->
+                    <p-checkbox
+                      [(ngModel)]="row.flagEvery"
+                      [binary]="true"
+                      [disabled]="isReadonly"
+                    ></p-checkbox>
                   </td>
                   <td>
                     <p-inputNumber
                       [(ngModel)]="row.baseEvery"
                       [disabled]="isReadonly"
+                      styleClass="w-full" inputStyleClass="w-full"
                     ></p-inputNumber>
                   </td>
                   <td>
                     <p-inputNumber
                       [(ngModel)]="row.freeQty"
                       [disabled]="isReadonly"
+                      styleClass="w-full" inputStyleClass="w-full"
                     ></p-inputNumber>
                   </td>
-                  <td>
+                  <td class="text-center">
                     <p-checkbox
                       [(ngModel)]="row.baseMultiple"
                       [binary]="true"
@@ -665,10 +735,15 @@
                   </td>
                 </tr>
               </ng-template>
+              <ng-template pTemplate="emptymessage">
+                <tr><td [attr.colspan]="isReadonly ? 7 : 8" class="text-center">ไม่มีรายการ</td></tr>
+              </ng-template>
             </p-table>
 
-            <div class="grid mt-3" *ngIf="showItemTable">
-              <div class="col-12 lg:col-6">
+            <!-- รวม 2 ตาราง (สินค้าเข้าร่วม + สินค้าแถม) ในกล่องเดียว กว้างเต็มจอ + เลื่อนแนวนอนได้ -->
+            <div class="mt-3" *ngIf="showItemTable" style="overflow-x:auto;">
+              <div class="flex gap-4" style="min-width:900px;">
+              <div class="flex-1" style="min-width:430px;">
                 <label class="font-medium block mb-2"
                   >รายการสินค้า / บริการที่เข้าร่วมรายการ</label
                 >
@@ -739,7 +814,7 @@
                 </p-table>
               </div>
 
-              <div class="col-12 lg:col-6">
+              <div class="flex-1" style="min-width:430px;">
                 <label class="font-medium block mb-2">รายการสินค้าแถม</label>
                 <div class="grid p-fluid mb-2 align-items-end"
                   *ngIf="!isReadonly && !disableFreeLink">
@@ -763,11 +838,11 @@
                 <p-table [value]="freeItems" styleClass="p-datatable-sm">
                   <ng-template pTemplate="header">
                     <tr>
-                      <th *ngIf="freeLinkFlag">Link#</th>
+                      <th *ngIf="freeLinkFlag" style="width:5rem">Link#</th>
                       <th>สินค้า</th>
-                      <th class="text-center">จำนวน</th>
-                      <th class="text-center">ใช้งาน</th>
-                      <th *ngIf="!isReadonly">ลบ</th>
+                      <th class="text-center" style="width:6rem">จำนวน</th>
+                      <th class="text-center" style="width:5rem">ใช้งาน</th>
+                      <th style="width:4rem" *ngIf="!isReadonly">ลบ</th>
                     </tr>
                   </ng-template>
                   <ng-template pTemplate="body" let-row>
@@ -776,13 +851,15 @@
                         <p-inputNumber
                           [(ngModel)]="row.freeLinkSeq"
                           [disabled]="isReadonly"
+                          styleClass="w-full" inputStyleClass="w-full"
                         ></p-inputNumber>
                       </td>
-                      <td>{{ row.itemId }} {{ row.itemName }}</td>
+                      <td>{{ row.itemName ?? row.itemId }}</td>
                       <td class="text-center">
                         <p-inputNumber
                           [(ngModel)]="row.qty"
                           [disabled]="isReadonly"
+                          styleClass="w-full" inputStyleClass="w-full"
                         ></p-inputNumber>
                       </td>
                       <td class="text-center">
@@ -801,7 +878,11 @@
                       </td>
                     </tr>
                   </ng-template>
+                  <ng-template pTemplate="emptymessage">
+                    <tr><td colspan="5" class="text-center">ไม่มีรายการ</td></tr>
+                  </ng-template>
                 </p-table>
+              </div>
               </div>
             </div>
           </ng-container>
@@ -825,15 +906,15 @@
                   (click)="addBuyItemFromDropdown()"></button>
               </div>
             </div>
-            <p-table [value]="buyItems" styleClass="p-datatable-sm">
+            <p-table [value]="buyItems" styleClass="p-datatable-sm" [tableStyle]="{'table-layout':'fixed','min-width':'60rem'}">
               <ng-template pTemplate="header">
                 <tr>
                   <th>สินค้า / บริการ *</th>
-                  <th>หน่วยนับ *</th>
-                  <th>ราคาขาย</th>
-                  <th>จำกัดจำนวน</th>
-                  <th>ราคาโปรโมชัน *</th>
-                  <th *ngIf="!isReadonly">ลบ</th>
+                  <th style="width:9rem">หน่วยนับ *</th>
+                  <th style="width:9rem" class="text-right">ราคาขาย</th>
+                  <th style="width:10rem">จำกัดจำนวน</th>
+                  <th style="width:12rem">ราคาโปรโมชัน *</th>
+                  <th style="width:4rem" *ngIf="!isReadonly">ลบ</th>
                 </tr>
               </ng-template>
               <ng-template pTemplate="body" let-row>

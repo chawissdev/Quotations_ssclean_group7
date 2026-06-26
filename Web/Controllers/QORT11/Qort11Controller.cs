@@ -20,13 +20,21 @@ namespace Web.Controllers.QO
 
         // Detail ใช้ร่วมกับ QORT09 controller (เรียก qort09/detail)
 
-        // แตก revision ใหม่จากใบที่อนุมัติแล้ว (clone → ได้ proId ใหม่)
+        // ร่าง revision จากใบที่อนุมัติแล้ว (ยังไม่บันทึกลง DB) — ใช้ตอนกดปุ่ม "+" ที่หน้า list QORT11
+        // clone จริงเกิดตอน Save เท่านั้น (กัน orphan draft — pattern เดียวกับ QORT07)
+        [AllowAnonymous]
+        [HttpGet("revision-template")]
+        public async Task<ActionResult<QoProHeaderDTO>> RevisionTemplate([FromQuery] Q11Query.RevisionTemplate.Query query)
+            => Ok(await Mediator.Send(query));
+
+        // clone revision ทันที (เก่า) — QORT11 ไม่ใช้แล้ว แต่ "QORT09" (qort09-detail → newRevision) ยังเรียกอยู่
+        // จึงคงไว้เพื่อไม่ให้ QORT09 พัง (ดู NOTE ใน Revise.cs)
         [AllowAnonymous]
         [HttpPost("revise")]
         public async Task<ActionResult<Guid>> Revise([FromBody] Revise.Command command)
             => Ok(await Mediator.Send(command));
 
-        // บันทึกการแก้ไขบนใบ revision
+        // บันทึกการแก้ไขบนใบ revision (รอบแรกส่ง sourceProId มาด้วย → Save จะ clone ให้แล้ว apply flag)
         [AllowAnonymous]
         [HttpPost("save")]
         public async Task<ActionResult<Guid>> Save([FromBody] Save.Command command)

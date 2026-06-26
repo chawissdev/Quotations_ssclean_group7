@@ -22,8 +22,9 @@ export interface QoProMasterListDTO {
   isMaxRev: boolean;
   proDescTh: string;
   proDescEn?: string;
+  proDescName?: string;   // ชื่อโปรตามภาษาผู้ใช้ (backend เลือก th/en ให้แล้ว) — ใช้แสดงในตาราง
   proTypeId: string;
-  proTypeName?: string;
+  proTypeName?: string;   // ตามภาษาผู้ใช้
   startDate?: string;
   endDate?: string;
   currCode?: string;
@@ -38,6 +39,8 @@ export interface QoProMasterListDTO {
 
 export interface QoProMasterDetailDTO {
   proId: string;          // ตรงกับ backend QoProHeaderDTO.ProId
+  isRevision?: boolean;   // โหมดสร้าง revision (ปุ่ม "+"): true = ยังไม่บันทึก DB
+  sourceProId?: string;   // ใบต้นฉบับที่จะ clone ตอน Save
   proNo: string;
   proRev: number;
   isMaxRev: boolean;
@@ -83,6 +86,8 @@ export interface QoProArDTO {
   proArId: string;
   arCode: string;
   arNameTha?: string;
+  arName?: string;          // ชื่อลูกค้าที่เติมจาก master.customers (qo_pro_ar ไม่เก็บชื่อ)
+  revisionFlag?: string;    // โหมด revision (QORT11): N=คงเดิม, E=ปรับราคา, D=ยกเลิก, A=เพิ่ม
   rowState: RowState;
 }
 
@@ -100,6 +105,7 @@ export interface QoProCondDTO {
   // สำหรับ Card แถม
   flagEvery?: boolean;    // "ทุก ๆ การซื้อ" (ตรงกับ backend FlagEvery)
   freeQty?: number;
+  revisionFlag?: string;  // โหมด revision (QORT11)
   rowState: RowState;
 }
 
@@ -120,6 +126,7 @@ export interface QoProDetailDTO {
   qty?: number;
   active?: boolean;
   freeLinkSeq?: number;   // Link# สำหรับแถม 1:1
+  revisionFlag?: string;  // โหมด revision (QORT11)
   rowState: RowState;
 }
 

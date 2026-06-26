@@ -46,9 +46,16 @@ export class Qort09Service {
   submit = (proId: string): Observable<boolean> =>
     this.http.post<boolean>('qort09/submit', { proId });
 
-  // ไม่มี endpoint qort09/new-revision — แตก revision ที่ qort11/revise คืน Guid ใหม่ (plain)
-  newRevision = (proId: string): Observable<string> =>
-    this.http.post<string>('qort11/revise', { proId });
+  // ===== โหมด revision (หน้า detail นี้ถูก QORT11 reuse) =====
+  // โหลด "ร่าง" revision จากใบต้นฉบับ (ยังไม่บันทึก DB) — ใช้ตอนเข้า detail ผ่านปุ่ม "+" ของ QORT11
+  revisionTemplate = (sourceProId: string): Observable<QoProMasterDetailDTO> =>
+    this.http.get<QoProMasterDetailDTO>('qort11/revision-template', { params: { sourceProId } });
+  // บันทึกใบ revision → ยิง qort11/save (รอบแรกแนบ sourceProId, backend จะ clone ให้ + apply revision_flag)
+  reviseSave = (data: any): Observable<string> =>
+    this.http.post<string>('qort11/save', data);
+  // ยืนยันใบ revision (N→W) → qort11/submit
+  reviseSubmit = (proId: string): Observable<boolean> =>
+    this.http.post<boolean>('qort11/submit', { proId });
 
   cancel = (proId: string): Observable<string> =>
     this.http.post('qort09/cancel', { proId }, { responseType: 'text' });

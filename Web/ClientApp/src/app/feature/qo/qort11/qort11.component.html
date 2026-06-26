@@ -29,12 +29,7 @@
           </p-autoComplete>
         </div>
 
-        <div class="col-12 md:col-6 lg:col-3">
-          <p-dropdown [(ngModel)]="filter.status" [options]="statusOptions"
-            optionLabel="text" optionValue="value"
-            [placeholder]="'label.ALL.Status' | translate" [showClear]="true" styleClass="w-full">
-          </p-dropdown>
-        </div>
+        <!-- ไม่มี dropdown สถานะ: QORT11 แสดงเฉพาะโปรที่อนุมัติแล้ว (status='A') เท่านั้น -->
 
         <div class="col-12 md:col-6 lg:col-3">
           <textbox [(ngModel)]="filter.proNo" [hasLabel]="false"
@@ -45,17 +40,28 @@
           <textbox [(ngModel)]="filter.proDescTh" [hasLabel]="false"
             [placeholder]="'label.QORT11.ProDescTh' | translate"></textbox>
         </div>
+
+        <div class="col-12 md:col-6 lg:col-3">
+          <p-calendar [(ngModel)]="filter.startDateFrom" [placeholder]="'label.QORT11.StartDateFrom' | translate"
+            dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true" [maxDate]="filter.startDateTo"></p-calendar>
+        </div>
+
+        <div class="col-12 md:col-6 lg:col-3">
+          <p-calendar [(ngModel)]="filter.startDateTo" [placeholder]="'label.QORT11.StartDateTo' | translate"
+            dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true" [minDate]="filter.startDateFrom"></p-calendar>
+        </div>
+
+        <div class="col-12 md:col-6 lg:col-3 flex align-items-center">
+          <p-checkbox [(ngModel)]="filter.maxRevOnly" [binary]="true"
+            [label]="'label.QORT11.MaxRevOnly' | translate"></p-checkbox>
+        </div>
       </div>
 
+      <!-- QORT11 มีแค่ค้นหา/ล้าง — การสร้างโปรใหม่เป็นของ QORT09 (Create Promotion)
+           หน้านี้สร้างได้เฉพาะ "revision" ผ่านปุ่ม + ในคอลัมน์ตารางเท่านั้น -->
       <div class="flex flex-wrap gap-2 mb-3">
         <button icon="pi pi-search" [label]="'label.ALL.Search' | translate" (click)="search()"></button>
         <button icon="pi pi-times" severity="secondary" [label]="'label.ALL.Clear' | translate" (click)="clearFilter()"></button>
-        @for (type of proTypes; track type.proTypeId) {
-          <button icon="pi pi-plus" severity="success"
-            [label]="('label.QORT11.AddPrefix' | translate) + ' ' + type.proTypeName"
-            (click)="openDetailWithType(type.proTypeId)">
-          </button>
-        }
       </div>
 
       <p-table [value]="proList" [rows]="10" [paginator]="true">
@@ -69,6 +75,7 @@
             <th class="text-center">{{ 'label.QORT11.ApproveDate' | translate }}</th>
             <th>{{ 'label.QORT11.ProTypeName' | translate }}</th>
             <th class="text-center">{{ 'label.ALL.Status' | translate }}</th>
+            <th class="text-center">{{ 'label.QORT11.CreateRevision' | translate }}</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-row>
@@ -78,7 +85,7 @@
             </td>
             <td class="text-center">{{ row.proRev }}</td>
             <td>{{ row.startDate | date:'dd/MM/yyyy' }} - {{ row.endDate | date:'dd/MM/yyyy' }}</td>
-            <td>{{ row.proDescTh }}</td>
+            <td>{{ row.proDescName || row.proDescTh }}</td>
             <td>{{ row.approveBy }}</td>
             <td class="text-center">{{ row.approveDate | date:'dd/MM/yyyy' }}</td>
             <td>{{ row.proTypeName }}</td>
@@ -86,10 +93,17 @@
               <p-tag [value]="statusLabel(row.status)" [severity]="statusSeverity(row.status)"
                 styleClass="text-xs whitespace-nowrap" [ngStyle]="{'padding': '0.25rem 0.5rem'}"></p-tag>
             </td>
+            <td class="text-center">
+              <a *ngIf="canNewRevision(row)" href="javascript:void(0)"
+                (click)="createRevision(row)" [title]="'label.QORT11.CreateRevision' | translate">
+                <i class="pi pi-plus-circle text-green-600" style="font-size: 1.25rem;"></i>
+              </a>
+              <span *ngIf="!canNewRevision(row)">-</span>
+            </td>
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="8" class="text-center">{{ 'label.QORT11.NoData' | translate }}</td></tr>
+          <tr><td colspan="9" class="text-center">{{ 'label.QORT11.NoData' | translate }}</td></tr>
         </ng-template>
       </p-table>
 

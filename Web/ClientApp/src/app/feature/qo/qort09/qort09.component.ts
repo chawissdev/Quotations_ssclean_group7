@@ -53,8 +53,8 @@ export class Qort09Component implements OnInit {
       this.proTypes = master?.proTypes ?? [];
     });
 
-    // โหลด master ใหม่เมื่อสลับภาษา เพื่อให้ชื่อประเภท/ลูกค้า/สกุลเงิน เปลี่ยนตามภาษา
-    this.i18n.onLangChanged.subscribe(() => this.reloadMaster());
+    // สลับภาษา → โหลด master ใหม่ (dropdown) + ค้นหาใหม่ (ตารางต้องดึงชื่อโปร/ประเภทตามภาษาจาก backend)
+    this.i18n.onLangChanged.subscribe(() => { this.reloadMaster(); this.search(); });
   }
 
   private reloadMaster(): void {

@@ -6,6 +6,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Application.Behaviors;
 using Application.Interfaces;
+using Application.Features.QORT03.DTO;     // RowState (ชุดเดียวกับที่ validator ใช้)
+using Application.Features.QORT09.DTO;     // QoProDetailItemDTO / QoProCondItemDTO / QoProArItemDTO
+using Application.Features.QORT09.Command; // PromotionValidationRules
 using Domain.Entities.QO;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +20,18 @@ namespace Application.Features.QORT11.Command
         public class Command : ICommand<Guid>
         {
             public Guid ProId { get; set; }
+            // โหมดสร้าง revision (ปุ่ม "+"): SourceProId = ใบต้นฉบับที่อนุมัติ
+            // ถ้ามีค่า -> Save จะ clone ใบใหม่ (rev+1, status N) + ตั้ง is_max_rev ของต้นฉบับเป็น false
+            // ในทรานแซกชันเดียว แล้วค่อย apply revision_flag รายบรรทัด (pattern QORT07)
+            // ถ้าไม่มีค่า -> แก้ไขใบ draft (N) ที่มีอยู่แล้วตามปกติ
+            public Guid? SourceProId { get; set; }
             public string? Remark { get; set; }
+            // ชื่อโปรฯ แก้ได้บนใบ revision (spec QORT11 mark *) — ก่อนหน้านี้ Save ดรอปทิ้ง
+            public string? ProDescTh { get; set; }
+            public string? ProDescEn { get; set; }
+            // QORT11 อนุญาตแก้ start/end date ได้ (req: "แก้ start date / end date ได้ แต่ห้ามย้อนหลังจากวันที่ปัจจุบัน")
+            public DateTime? StartDate { get; set; }
+            public DateTime? EndDate { get; set; }
             // JSON name ตรงกับ frontend (details/conditions/customers)
             [JsonPropertyName("details")]
             public List<ProDetailRevisionDTO> Details { get; set; } = new();
@@ -84,6 +98,24 @@ namespace Application.Features.QORT11.Command
 
             public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
+                // โหมดสร้าง revision (ปุ่ม "+"): clone ใบต้นฉบับเป็น draft ใหม่ "ตอนกด Save เท่านั้น"
+                // ถ้าผู้ใช้กด "+" แล้วทิ้งงาน (ไม่ Save) จะไม่มี row ค้างใน DB และ is_max_rev ของต้นฉบับไม่ถูกแตะ
+                // (แก้ปัญหา orphan draft ของ flow เดิมที่ clone ทันทีตอนเข้าหน้า ให้เหมือน QORT07)
+                if (request.SourceProId.HasValue && request.SourceProId.Value != Guid.Empty)
+                {
+                    // clone header + sub-tables -> ใบใหม่ พร้อม map source-id -> new-id
+                    // แล้วแปลง id ใน payload ของ frontend (ซึ่งถือ id ต้นฉบับจาก template) ให้ชี้ row ใหม่
+                    // เพื่อให้ loop ประมวล revision_flag (E/D) ด้านล่าง match row ได้ถูกต้อง
+                    var maps = await CloneNewRevisionAsync(request.SourceProId.Value, cancellationToken);
+                    request.ProId = maps.NewProId;
+                    foreach (var d in request.Details)
+                        if (d.ProDetId.HasValue && maps.DetailIdMap.TryGetValue(d.ProDetId.Value, out var nd)) d.ProDetId = nd;
+                    foreach (var c in request.Conds)
+                        if (c.ProCondId.HasValue && maps.CondIdMap.TryGetValue(c.ProCondId.Value, out var nc)) c.ProCondId = nc;
+                    foreach (var a in request.Ars)
+                        if (a.ProArId.HasValue && maps.ArIdMap.TryGetValue(a.ProArId.Value, out var na)) a.ProArId = na;
+                }
+
                 var master = await _context.Set<QoProMaster>()
                     .Include(x => x.Details)
                     .Include(x => x.Conds)
@@ -92,8 +124,30 @@ namespace Application.Features.QORT11.Command
                     .FirstOrDefaultAsync(cancellationToken)
                     ?? throw new Exception("ไม่พบข้อมูลโปรโมชั่น");
 
-                if (master.Status != "A")
-                    throw new Exception("สามารถขอเปลี่ยนแปลงได้เฉพาะโปรโมชั่นที่อนุมัติแล้วเท่านั้น");
+                // Save ทำงานบน "ใบ revision draft" (status='N', is_max_rev=true)
+                if (master.Status != "N")
+                    throw new Exception("แก้ไขได้เฉพาะฉบับร่าง Revision สถานะบันทึก (N) เท่านั้น");
+
+                if (request.Remark != null) master.Remark = request.Remark;
+                if (!string.IsNullOrWhiteSpace(request.ProDescTh)) master.ProDescTh = request.ProDescTh;
+                if (!string.IsNullOrWhiteSpace(request.ProDescEn)) master.ProDescEn = request.ProDescEn;
+
+                // QORT11 req: แก้ start/end date ได้ แต่ "ห้ามย้อนหลังจากวันที่ปัจจุบัน"
+                // (ก่อนหน้านี้ Save ไม่อ่าน start/end date เลย → ที่ผู้ใช้แก้บนจอถูกดรอปเงียบ ๆ)
+                if (request.StartDate.HasValue)
+                {
+                    if (request.StartDate.Value.Date < DateTime.Now.Date)
+                        throw new Exception("⚠️ วันที่มีผล ต้องไม่ย้อนหลังจากวันที่ปัจจุบัน");
+                    master.StartDate = request.StartDate.Value;
+                }
+                if (request.EndDate.HasValue)
+                {
+                    if (request.EndDate.Value.Date < DateTime.Now.Date)
+                        throw new Exception("⚠️ วันที่สิ้นสุด ต้องไม่ย้อนหลังจากวันที่ปัจจุบัน");
+                    master.EndDate = request.EndDate.Value;
+                }
+                if (master.StartDate >= master.EndDate)
+                    throw new Exception("⚠️ วันที่มีผล ต้องน้อยกว่า วันที่สิ้นสุด");
 
                 // Process detail revisions
                 if (request.Details.Any())
@@ -104,12 +158,11 @@ namespace Application.Features.QORT11.Command
 
                         if (detail.RevisionAction == "D" && existingDetail != null)
                         {
-                            // ใช้การเซ็ต Flag แทนการลบ Data ออกจากตารางจริงๆ
-                            existingDetail.Active = false; // หรือ existingDetail.RevisionFlag = "D"; ถ้าใน Database มีคอลัมน์นี้
+                            // ใช้การเซ็ต Flag/Active แทนการลบ data จริง
+                            existingDetail.Active = false;
                         }
                         else if (detail.RevisionAction == "E" && existingDetail != null)
                         {
-                            // Update existing detail
                             existingDetail.ProItemType = detail.ProItemType;
                             existingDetail.ItemId = detail.ItemId;
                             existingDetail.UmsCode = detail.UmsCode;
@@ -125,7 +178,6 @@ namespace Application.Features.QORT11.Command
                         }
                         else if (detail.RevisionAction == "A")
                         {
-                            // Add new detail
                             var newDetail = new QoProDetail
                             {
                                 ProDetId = Guid.NewGuid(),
@@ -161,7 +213,6 @@ namespace Application.Features.QORT11.Command
                         }
                         else if (cond.RevisionAction == "E" && existingCond != null)
                         {
-                            // Update existing condition
                             existingCond.FromQty = cond.FromQty;
                             existingCond.ToQty = cond.ToQty;
                             existingCond.BaseEvery = cond.BaseEvery;
@@ -174,7 +225,6 @@ namespace Application.Features.QORT11.Command
                         }
                         else if (cond.RevisionAction == "A")
                         {
-                            // Add new condition
                             var newCond = new QoProCond
                             {
                                 ProCondId = Guid.NewGuid(),
@@ -203,18 +253,15 @@ namespace Application.Features.QORT11.Command
 
                         if (ar.RevisionAction == "D" && existingAr != null)
                         {
-                            // Mark for deletion
                             existingAr.RevisionFlag = "D";
                         }
                         else if (ar.RevisionAction == "E" && existingAr != null)
                         {
-                            // Update existing AR
                             existingAr.ArCode = ar.ArCode;
                             existingAr.RevisionFlag = "E";
                         }
                         else if (ar.RevisionAction == "A")
                         {
-                            // Add new AR
                             var newAr = new QoProAr
                             {
                                 ProArId = Guid.NewGuid(),
@@ -227,8 +274,207 @@ namespace Application.Features.QORT11.Command
                     }
                 }
 
+                // ===== VALIDATE ใบ revision หลัง apply flag (ก่อนหน้านี้ QORT11 Save ไม่ validate อะไรเลย =====
+                // ช่องโหว่: ยิง API ตรงให้ from_qty>to_qty, %>100, ราคาโปรฯติดลบ ฯลฯ หลุดผ่านได้
+                // ใช้ rule ชุดเดียวกับ QORT09 โดย map entity (หลัง apply revision) -> DTO ที่ validator รับ
+                await ValidateRevisionAsync(master, cancellationToken);
+
                 await _context.SaveChangesAsync(cancellationToken);
                 return request.ProId;
+            }
+
+            // map state ของใบ revision (หลัง apply flag) -> PromotionValidationRules (ชุดเดียวกับ QORT09)
+            private async Task ValidateRevisionAsync(QoProMaster master, CancellationToken token)
+            {
+                int? proType = null;
+                if (master.ProTypeId.HasValue)
+                {
+                    var pt = await _context.Set<QoProType>()
+                        .Where(x => x.ProTypeId == master.ProTypeId.Value)
+                        .Select(x => x.ProType)
+                        .FirstOrDefaultAsync(token);
+                    proType = pt.HasValue ? (int?)Convert.ToInt32(pt.Value) : null;
+                }
+
+                // detail/cond/ar ที่ "ยังใช้งานจริง" หลัง revision: ตัดแถวที่ flag=D (qo_pro_ar) และ active=false (detail) ออก
+                var details = master.Details
+                    .Where(d => d.Active)
+                    .Select(d => new QoProDetailItemDTO
+                    {
+                        ProDetId = d.ProDetId, ProItemType = d.ProItemType, ItemId = d.ItemId,
+                        UmsCode = d.UmsCode, PackSizeId = (int?)d.PackSizeId,
+                        FobPrice = d.FobPrice, CifPrice = d.CifPrice, ExwPrice = d.ExwPrice,
+                        Qty = d.Qty, Active = d.Active, FreeLinkSeq = d.FreeLinkSeq, MaxQty = d.MaxQty,
+                        RowState = RowState.Normal,
+                    }).ToList();
+
+                var conds = master.Conds.Select(c => new QoProCondItemDTO
+                {
+                    ProCondId = c.ProCondId, FromQty = c.FromQty, ToQty = c.ToQty,
+                    BaseEvery = c.BaseEvery, DiscAmt = c.DiscAmt, DiscType = c.DiscType,
+                    BaseMulti = c.BaseMulti, CondDescription = c.CondDescription,
+                    FlagEvery = c.FlagEvery, FreeQty = c.FreeQty, RowState = RowState.Normal,
+                }).ToList();
+
+                var ars = master.Ars
+                    .Where(a => a.RevisionFlag != "D")
+                    .Select(a => new QoProArItemDTO
+                    {
+                        ProArId = a.ProArId, ArCode = a.ArCode, RevisionFlag = a.RevisionFlag, RowState = RowState.Normal,
+                    }).ToList();
+
+                bool needConditions = proType == PromotionValidationRules.PROMO_DISCOUNT
+                                      || proType == PromotionValidationRules.PROMO_FREE;
+
+                PromotionValidationRules.ValidatePromotion(
+                    master.ProDescTh, master.ProDescEn, master.StartDate, master.EndDate,
+                    master.BaseOn, master.ItemCond, master.CustomerCond, master.FreeLink, proType);
+                PromotionValidationRules.ValidateDetails(details, master.ItemCond, master.FreeLink, proType);
+                if (needConditions)
+                    PromotionValidationRules.ValidateConditions(conds, master.BaseOn, master.FreeLink, proType);
+                PromotionValidationRules.ValidateArs(ars, master.CustomerCond);
+
+                // qo_pro_ar ไม่มี FK ไป qo_ar_master — validate ar_code ที่ application layer เอง (เหมือน QORT09 Save)
+                var arCodes = ars.Where(a => !string.IsNullOrWhiteSpace(a.ArCode)).Select(a => a.ArCode).Distinct().ToList();
+                if (arCodes.Any())
+                {
+                    var existing = await _context.Set<QoArMaster>()
+                        .Where(x => x.OuCode == "1001" && arCodes.Contains(x.ArCode))
+                        .Select(x => x.ArCode).ToListAsync(token);
+                    var missing = arCodes.Except(existing).ToList();
+                    if (missing.Any())
+                        throw new Exception($"⚠️ ไม่พบรหัสลูกค้าในระบบ: {string.Join(", ", missing)}");
+                }
+            }
+
+            // ผลลัพธ์ของการ clone: ProId ใหม่ + แผนที่ id ต้นฉบับ->ใหม่ ของแต่ละตารางย่อย
+            private class CloneResult
+            {
+                public Guid NewProId { get; set; }
+                public Dictionary<Guid, Guid> DetailIdMap { get; } = new();
+                public Dictionary<Guid, Guid> CondIdMap { get; } = new();
+                public Dictionary<Guid, Guid> ArIdMap { get; } = new();
+            }
+
+            // Clone ใบต้นฉบับ (status='A') -> ใบ revision ใหม่ (rev+1, status='N', is_max_rev=true)
+            // + ตั้ง is_max_rev ของต้นฉบับเป็น false. ทำในทรานแซกชันเดียว แล้วคืน ProId ใหม่ + id maps
+            private async Task<CloneResult> CloneNewRevisionAsync(Guid sourceProId, CancellationToken cancellationToken)
+            {
+                var result = new CloneResult();
+
+                var oldMaster = await _context.Set<QoProMaster>()
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.ProId == sourceProId && x.OuCode == "1001", cancellationToken)
+                    ?? throw new Exception("ไม่พบข้อมูลโปรโมชั่นต้นฉบับ");
+
+                // เงื่อนไขสร้าง revision ของโปร = status='A' เท่านั้น + is_max_rev + ยังไม่สิ้นสุด
+                if (oldMaster.Status != "A")
+                    throw new Exception("สามารถทำ Revision ได้เฉพาะโปรโมชั่นที่สถานะอนุมัติ (A) แล้วเท่านั้น");
+                if (!oldMaster.IsMaxRev)
+                    throw new Exception("มีผู้บันทึกการเปลี่ยนแปลงโปรโมชั่นนี้ไปก่อนแล้ว");
+                if (oldMaster.EndDate < DateTime.Now.Date)
+                    throw new Exception("โปรโมชั่นนี้สิ้นสุดการใช้งานแล้ว ไม่สามารถสร้าง Revision ใหม่ได้");
+
+                // ตั้งใบเดิมให้ is_max_rev = false
+                var currentMaster = await _context.Set<QoProMaster>()
+                    .FirstOrDefaultAsync(x => x.ProId == sourceProId, cancellationToken);
+                if (currentMaster != null) currentMaster.IsMaxRev = false;
+
+                var newProId = Guid.NewGuid();
+                result.NewProId = newProId;
+                var newMaster = new QoProMaster
+                {
+                    ProId = newProId,
+                    OuCode = oldMaster.OuCode,
+                    ProNo = oldMaster.ProNo,
+                    ProRev = oldMaster.ProRev + 1,
+                    IsMaxRev = true,
+                    Status = "N",
+                    ProTypeId = oldMaster.ProTypeId,
+                    ProDescTh = oldMaster.ProDescTh,
+                    ProDescEn = oldMaster.ProDescEn,
+                    StartDate = oldMaster.StartDate,
+                    EndDate = oldMaster.EndDate,
+                    CurrCode = oldMaster.CurrCode,
+                    BaseOn = oldMaster.BaseOn,
+                    AllFg = oldMaster.AllFg,
+                    CollectStatus = oldMaster.CollectStatus,
+                    ItemCond = oldMaster.ItemCond,
+                    CustomerCond = oldMaster.CustomerCond,
+                    MinBuyAmt = oldMaster.MinBuyAmt,
+                    MaxBuyAmt = oldMaster.MaxBuyAmt,
+                    MaxProAmt = oldMaster.MaxProAmt,
+                    ExcceptProitem = oldMaster.ExcceptProitem,
+                    FreeLink = oldMaster.FreeLink,
+                    Remark = oldMaster.Remark,
+                };
+                await _context.Set<QoProMaster>().AddAsync(newMaster, cancellationToken);
+
+                var oldDetails = await _context.Set<QoProDetail>().AsNoTracking()
+                    .Where(x => x.ProId == sourceProId).ToListAsync(cancellationToken);
+                foreach (var d in oldDetails)
+                {
+                    var newId = Guid.NewGuid();
+                    result.DetailIdMap[d.ProDetId] = newId;
+                    await _context.Set<QoProDetail>().AddAsync(new QoProDetail
+                    {
+                        ProDetId = newId,
+                        ProId = newProId,
+                        ProItemType = d.ProItemType,
+                        ItemId = d.ItemId,
+                        UmsCode = d.UmsCode,
+                        PackSizeId = d.PackSizeId,
+                        Qty = d.Qty,
+                        Active = d.Active,
+                        FreeLinkSeq = d.FreeLinkSeq,
+                        FobPrice = d.FobPrice,
+                        CifPrice = d.CifPrice,
+                        ExwPrice = d.ExwPrice,
+                        MaxQty = d.MaxQty,
+                        MainPack = d.MainPack,
+                    }, cancellationToken);
+                }
+
+                var oldConds = await _context.Set<QoProCond>().AsNoTracking()
+                    .Where(x => x.ProId == sourceProId).ToListAsync(cancellationToken);
+                foreach (var c in oldConds)
+                {
+                    var newId = Guid.NewGuid();
+                    result.CondIdMap[c.ProCondId] = newId;
+                    await _context.Set<QoProCond>().AddAsync(new QoProCond
+                    {
+                        ProCondId = newId,
+                        ProId = newProId,
+                        VolumeUnit = c.VolumeUnit,
+                        FromQty = c.FromQty,
+                        ToQty = c.ToQty,
+                        BaseEvery = c.BaseEvery,
+                        DiscAmt = c.DiscAmt,
+                        DiscType = c.DiscType,
+                        BaseMulti = c.BaseMulti,
+                        CondDescription = c.CondDescription,
+                        FlagEvery = c.FlagEvery,
+                        FreeQty = c.FreeQty,
+                    }, cancellationToken);
+                }
+
+                var oldArs = await _context.Set<QoProAr>().AsNoTracking()
+                    .Where(x => x.ProId == sourceProId).ToListAsync(cancellationToken);
+                foreach (var a in oldArs)
+                {
+                    var newId = Guid.NewGuid();
+                    result.ArIdMap[a.ProArId] = newId;
+                    await _context.Set<QoProAr>().AddAsync(new QoProAr
+                    {
+                        ProArId = newId,
+                        ProId = newProId,
+                        ArCode = a.ArCode,
+                        RevisionFlag = "N",
+                    }, cancellationToken);
+                }
+
+                await _context.SaveChangesAsync(cancellationToken);
+                return result;
             }
         }
     }

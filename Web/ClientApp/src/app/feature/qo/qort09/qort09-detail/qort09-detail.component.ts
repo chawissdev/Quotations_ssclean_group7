@@ -39,6 +39,17 @@ export class Qort09DetailComponent implements OnInit {
   master: QoProMasterData = { proTypes: [], currencies: [], customers: [] };
   isNew = true;
 
+  // ===== โหมดสร้าง revision (QORT11 reuse หน้านี้ ผ่านปุ่ม "+" ที่ list) =====
+  // pattern เดียวกับ QORT05-detail ที่ QORT07 ใช้ร่วม: isRevision คุม @if ใน template
+  isRevision = false;          // true = เข้ามาในโหมดแก้ revision ของโปรที่อนุมัติแล้ว
+  sourceProId: string | null = null; // ใบต้นฉบับ (status=A) ที่จะ clone จริงตอน Save
+  revisionFlagOptions = [
+    { value: 'N', text: 'คงเดิม (N)' },
+    { value: 'E', text: 'ปรับราคา (E)' },
+    { value: 'D', text: 'ยกเลิก (D)' },
+  ];
+  prevCustomerCond = 0;        // เก็บค่า customerCond เดิม เพื่อ detect เปลี่ยนเป็น "ทุกลูกค้า"
+
   // p-tag สถานะ — pattern เดียวกับ QORT05
   statusLabel = (status?: string): string => promoStatusLabel(status);
   statusSeverity = (status?: string): PTagSeverity => promoStatusSeverity(status);
@@ -98,15 +109,24 @@ export class Qort09DetailComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.activatedRoute.data.subscribe(({ proDetail, master }) => {
+    this.activatedRoute.data.subscribe(({ proDetail, master, template }) => {
       this.master = master ?? this.master;
 
       // รับ proTypeId จาก state
       this.proTypeIdFromState = history.state?.proTypeId ?? null;
 
-      if (proDetail) {
+      if (template) {
+        // โหมดสร้าง revision (QORT11 ปุ่ม "+"): โหลด "ร่าง" จากต้นฉบับ (ยังไม่บันทึก DB)
+        // clone จริงเกิดตอนกด Save เท่านั้น — pattern เดียวกับ qort05/qort07
+        this.loadRevisionTemplate(template);
+      } else if (proDetail) {
         this.data = proDetail;
         this.isNew = false;
+        // backend ส่ง start_date/end_date เป็น ISO string — p-calendar แสดงได้เฉพาะ Date object
+        // ต้องแปลงก่อน ไม่งั้นช่องวันที่จะว่าง (pattern เดียวกับ qort05 coerceDates)
+        this.coerceDates();
+        // qo_pro_ar เก็บแค่ ar_code (ไม่มีชื่อ) → เติมชื่อลูกค้าจาก master.customers ให้แถวที่โหลดจาก DB
+        this.enrichCustomerNames();
       } else if (this.proTypeIdFromState) {
         // สร้างใหม่ — set proTypeId จาก state
         this.data.proTypeId = this.proTypeIdFromState;
@@ -115,6 +135,40 @@ export class Qort09DetailComponent implements OnInit {
 
     // โหลดรายการสินค้า/บริการ สำหรับ dropdown เลือกสินค้า
     this.sv.products().subscribe(p => this.products = p ?? []);
+  }
+
+  // โหลด "ร่าง" revision จาก template (ยังไม่บันทึก DB) — ทุกบรรทัด default revisionFlag='N' (คงเดิม)
+  private loadRevisionTemplate(template: any): void {
+    this.isRevision = true;
+    this.isNew = false;
+    this.sourceProId = template.sourceProId ?? null;
+    this.data = {
+      ...template,
+      remark: '',
+      customers: (template.customers ?? []).map((c: any) => ({ ...c, revisionFlag: 'N' })),
+      conditions: (template.conditions ?? []).map((c: any) => ({ ...c, revisionFlag: 'N' })),
+      details: (template.details ?? []).map((d: any) => ({ ...d, revisionFlag: 'N' })),
+    };
+    this.coerceDates();
+    this.enrichCustomerNames();
+    this.prevCustomerCond = template.customerCond ?? 0;
+  }
+
+  // แปลงวันที่ที่ backend ส่งมาเป็น string ให้เป็น Date เพื่อให้ p-calendar แสดงค่าได้
+  private coerceDates(): void {
+    if (this.data.startDate) this.data.startDate = new Date(this.data.startDate) as any;
+    if (this.data.endDate) this.data.endDate = new Date(this.data.endDate) as any;
+  }
+
+  // เติมชื่อลูกค้าจาก master.customers (qo_pro_ar เก็บแค่ ar_code) — แถวที่โหลดจาก DB จะได้มีชื่อแสดง
+  private enrichCustomerNames(): void {
+    if (!this.data.customers?.length || !this.master.customers?.length) return;
+    for (const c of this.data.customers as any[]) {
+      if (!c.arName) {
+        const found = this.master.customers.find((m: any) => m.customerCode === c.arCode);
+        if (found) c.arName = found.customerNameTh;
+      }
+    }
   }
 
   // products มาเป็น group (สินค้า/บริการ) — flatten หาตัวจริงจาก value ("F1"/"S1")
@@ -135,7 +189,10 @@ export class Qort09DetailComponent implements OnInit {
       proDetId: '', proItemType: 1,
       itemId: product.itemId,
       itemName: product.text,
+      umsCode: product.umsCode,   // หน่วยนับ จาก price list
+      fobPrice: product.fobPrice, // ราคาขาย (exfac_price) จาก price list
       active: true,
+      revisionFlag: this.isRevision ? 'A' : undefined,
       rowState: RowState.Add,
     });
     this.newBuyItem.productValue = null;
@@ -149,7 +206,10 @@ export class Qort09DetailComponent implements OnInit {
       proDetId: '', proItemType: 2,
       itemId: product.itemId,
       itemName: product.text,
+      umsCode: product.umsCode,
+      fobPrice: product.fobPrice,
       active: true,
+      revisionFlag: this.isRevision ? 'A' : undefined,
       rowState: RowState.Add,
     });
     this.newFreeItem.productValue = null;
@@ -166,8 +226,10 @@ export class Qort09DetailComponent implements OnInit {
   }
 
   get canSubmit(): boolean {
-    // ยืนยันส่งอนุมัติได้เมื่อ สถานะ บันทึก (N) หรือ ส่งกลับ (R) และเป็นรายการที่บันทึกแล้ว
-    return !this.isNew && (this.data.status === 'N' || this.data.status === 'R');
+    // ยืนยันส่งอนุมัติได้เมื่อ สถานะ บันทึก (N)/ส่งกลับ (R) และบันทึกแล้วจริง
+    // โหมด revision: ต้อง Save (clone) ก่อน — ระหว่างที่ยังเป็นร่าง (isRevision=true) ห้ามยืนยัน
+    return !this.isNew && !this.isRevision &&
+      (this.data.status === 'N' || this.data.status === 'R');
   }
 
   // ==================== ส่วนจัดการลูกค้า (แก้ไขใหม่) ====================
@@ -196,6 +258,8 @@ export class Qort09DetailComponent implements OnInit {
 
   get visibleCustomers(): QoProArDTO[] {
     if (!this.data.customers) return [];
+    // โหมด revision: แถวที่ flag=D ยังต้องโชว์ (disabled) ตาม requirement — กรองเฉพาะแถว add ที่ถูกลบทิ้ง
+    if (this.isRevision) return this.data.customers;
     return this.data.customers.filter(c => c.rowState !== RowState.Delete);
   }
 
@@ -224,11 +288,11 @@ export class Qort09DetailComponent implements OnInit {
     const foundCustomer = this.master.customers?.find((c: any) => c.customerCode === arCodeStr);
 
     const newCustomer = {
-      proArId: '', 
+      proArId: '',
       arCode: arCodeStr,
-      arName: foundCustomer ? foundCustomer.customerNameTh : '', 
-      revisionFlag: 'N',
-      rowState: RowState.Add 
+      arName: foundCustomer ? foundCustomer.customerNameTh : '',
+      revisionFlag: this.isRevision ? 'A' : 'N', // โหมด revision: เพิ่มใหม่ = A
+      rowState: RowState.Add
     } as QoProArDTO;
 
     // อัปเดต Array เพื่อให้หน้าจอ Render
@@ -239,7 +303,11 @@ export class Qort09DetailComponent implements OnInit {
   }
 
   removeCustomer(row: QoProArDTO): void {
-    if (!row.proArId) {
+    if (this.isRevision && row.proArId) {
+      // โหมด revision: แถวเดิม → ตั้ง flag=D (โชว์ค้างแบบ disabled) ไม่ลบจริง
+      row.revisionFlag = 'D';
+      this.data.customers = [...this.data.customers];
+    } else if (!row.proArId) {
       this.data.customers = this.data.customers.filter(c => c !== row);
     } else {
       row.rowState = RowState.Delete;
@@ -250,6 +318,7 @@ export class Qort09DetailComponent implements OnInit {
 
   // เงื่อนไข (qo_pro_cond)
   get visibleConditions(): QoProCondDTO[] {
+    if (this.isRevision) return this.data.conditions; // โหมด revision: โชว์ทุกแถว (รวม flag=D)
     return this.data.conditions.filter(c => c.rowState !== RowState.Delete);
   }
 
@@ -260,13 +329,16 @@ export class Qort09DetailComponent implements OnInit {
       toQty: 0,
       discAmt: 0,
       discType: 1,
+      revisionFlag: this.isRevision ? 'A' : undefined,
       rowState: RowState.Add
     });
   }
 
   removeCondition(item: QoProCondDTO): void {
     const i = this.data.conditions.indexOf(item);
-    if (item.proCondId) {
+    if (this.isRevision && item.proCondId) {
+      this.data.conditions[i].revisionFlag = 'D';
+    } else if (item.proCondId) {
       this.data.conditions[i].rowState = RowState.Delete;
     } else {
       this.data.conditions.splice(i, 1);
@@ -279,24 +351,26 @@ export class Qort09DetailComponent implements OnInit {
   }
 
   get buyItems(): QoProDetailDTO[] {
-    return this.data.details.filter(d => d.proItemType === 1 && d.rowState !== RowState.Delete);
+    return this.data.details.filter(d => d.proItemType === 1 && (this.isRevision || d.rowState !== RowState.Delete));
   }
 
   get freeItems(): QoProDetailDTO[] {
-    return this.data.details.filter(d => d.proItemType === 2 && d.rowState !== RowState.Delete);
+    return this.data.details.filter(d => d.proItemType === 2 && (this.isRevision || d.rowState !== RowState.Delete));
   }
 
   addBuyItem(): void {
-    this.data.details.push({ proDetId: '', proItemType: 1, itemId: undefined, rowState: RowState.Add });
+    this.data.details.push({ proDetId: '', proItemType: 1, itemId: undefined, revisionFlag: this.isRevision ? 'A' : undefined, rowState: RowState.Add });
   }
 
   addFreeItem(): void {
-    this.data.details.push({ proDetId: '', proItemType: 2, itemId: undefined, rowState: RowState.Add });
+    this.data.details.push({ proDetId: '', proItemType: 2, itemId: undefined, revisionFlag: this.isRevision ? 'A' : undefined, rowState: RowState.Add });
   }
 
   removeDetail(item: QoProDetailDTO): void {
     const i = this.data.details.indexOf(item);
-    if (item.proDetId) {
+    if (this.isRevision && item.proDetId) {
+      this.data.details[i].revisionFlag = 'D';
+    } else if (item.proDetId) {
       this.data.details[i].rowState = RowState.Delete;
     } else {
       this.data.details.splice(i, 1);
@@ -315,7 +389,46 @@ export class Qort09DetailComponent implements OnInit {
     }
   }
 
+  // ===================== Helpers โหมด revision (ใช้ใน @if(isRevision)) =====================
+  // requirement QORT11:
+  //   ลูกค้า/เงื่อนไข/สินค้า: N=คงเดิม(readonly), E=ปรับราคา(แก้ได้เฉพาะราคา), D=ยกเลิก(disabled), A=เพิ่มใหม่(แก้ได้)
+  //   ถ้าเปลี่ยน customerCond จาก เฉพาะ/ยกเว้น → ทุกลูกค้า ให้ตั้ง revision flag ลูกค้าทั้งหมดเป็น D
+
+  // แถวคงเดิม(N)/ยกเลิก(D) → readonly ทั้งบรรทัด
+  isRevRowReadonly(row: any): boolean {
+    if (!this.isRevision) return this.isReadonly;
+    return row.revisionFlag === 'N' || row.revisionFlag === 'D';
+  }
+  // เฉพาะ flag E (ปรับราคา) → แก้ได้เฉพาะช่องราคา
+  isRevPriceEditable(row: any): boolean {
+    return this.isRevision && row.revisionFlag === 'E';
+  }
+  // flag D (ยกเลิก) → disabled ทั้งบรรทัด
+  isRevRowDisabled(row: any): boolean {
+    return this.isRevision && row.revisionFlag === 'D';
+  }
+
+  onCustomerCondChange(newVal: number): void {
+    if (this.isRevision && (this.prevCustomerCond === 1 || this.prevCustomerCond === 2) && newVal === 0) {
+      this.data.customers.forEach((c: any) => c.revisionFlag = 'D');
+    }
+    this.prevCustomerCond = newVal;
+  }
+
   save(): void {
+    if (this.isRevision) {
+      // โหมด revision: รอบแรกแนบ sourceProId → backend clone ใบใหม่ (qort11/save) แล้วคืน proId จริง
+      const payload: any = { ...this.data, sourceProId: this.sourceProId };
+      this.sv.reviseSave(payload).subscribe(id => {
+        this.ms.success('บันทึกสำเร็จ');
+        // clone แล้ว → ใบมีอยู่จริง ปิดโหมด revision ให้ save รอบถัดไปแก้ใบเดิม + เปิดปุ่มยืนยัน
+        this.data.proId = id;
+        this.data.status = 'N';
+        this.isRevision = false;
+        this.sourceProId = null;
+      });
+      return;
+    }
     this.sv.save(this.data).subscribe(id => {
       this.ms.success('บันทึกสำเร็จ');
       if (this.isNew) {
@@ -329,22 +442,16 @@ export class Qort09DetailComponent implements OnInit {
   submit(): void {
     this.md.confirm('ต้องการส่งอนุมัติโปรโมชันนี้หรือไม่?').subscribe(confirmed => {
       if (!confirmed) return;
-      this.sv.submit(this.data.proId).subscribe(() => {
+      const submit$ = this.isRevision ? this.sv.reviseSubmit(this.data.proId) : this.sv.submit(this.data.proId);
+      submit$.subscribe(() => {
         this.ms.success('ส่งอนุมัติสำเร็จ');
         this.data.status = 'W';
       });
     });
   }
 
-  newRevision(): void {
-    this.md.confirm('ต้องการสร้าง Revision ใหม่หรือไม่?').subscribe(confirmed => {
-      if (!confirmed) return;
-      this.sv.newRevision(this.data.proId).subscribe(newId => {
-        this.ms.success('สร้าง Revision ใหม่สำเร็จ');
-        this.router.navigate(['qo/qort09/detail'], { state: { proId: newId } });
-      });
-    });
-  }
+  // newRevision() เอาออกแล้ว — การสร้าง revision ย้ายไป QORT11 (Request Promotion Change)
+  // ผ่านปุ่ม "+" ในตาราง → qort09/detail โหมด revision (clone ตอน Save)
 
   back(): void {
     this.router.navigate(['qo/qort09']);
