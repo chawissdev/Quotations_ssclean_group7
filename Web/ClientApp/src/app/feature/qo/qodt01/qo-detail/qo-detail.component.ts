@@ -144,7 +144,7 @@ export class QoDetailComponent implements OnInit {
     const selectedProIds = this.detail.promotions.map(p => p.proId);
 
     this.previewLoading = true;
-    this.sv.previewDiscount(this.detail.items, selectedProIds).subscribe({
+    this.sv.previewDiscount(this.detail.items, selectedProIds, this.detail.arCode).subscribe({
       next: (res) => {
         this.previewResult = res;
         this.previewLoading = false;

@@ -1,15 +1,18 @@
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace Application.Features.QORT05.Command
 {
+    // ยกเลิกแฟ้มราคาโดยผู้บันทึก: N/R → C (บังคับใส่หมายเหตุการยกเลิก)
     public class Cancel
     {
         public class Command : ICommand<string>
@@ -27,14 +30,15 @@ namespace Application.Features.QORT05.Command
             public async Task<string> Handle(Command request, CancellationToken cancellationToken)
             {
                 if (string.IsNullOrWhiteSpace(request.Note))
-                    throw new Exception("กรุณาระบุหมายเหตุการยกเลิก");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05002");
 
                 var master = await _context.Set<QoPriceMaster>()
                     .FirstOrDefaultAsync(x => x.PlId == request.PlId, cancellationToken)
-                    ?? throw new Exception("ไม่พบข้อมูลแฟ้มราคา");
+                    ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05001");
 
+                // ยกเลิกได้เฉพาะสถานะบันทึก/ส่งกลับ
                 if (master.Status != "N" && master.Status != "R")
-                    throw new Exception("สถานะปัจจุบันไม่สามารถยกเลิกได้");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05003");
 
                 master.Status = "C";
                 master.Note = request.Note;

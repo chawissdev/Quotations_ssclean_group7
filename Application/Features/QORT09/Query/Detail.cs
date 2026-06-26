@@ -1,10 +1,12 @@
 using System;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Interfaces;
 using Application.Features.QORT03.DTO;
 using Application.Features.QORT09.DTO;
@@ -14,6 +16,7 @@ using Domain.Entities.IN;
 using Domain.Entities.IV;
 namespace Application.Features.QORT09.Query
 {
+    // โหลดโปรโมชัน 1 ใบ พร้อม sub-table (รายการสินค้า/เงื่อนไข/ลูกค้า) — อ่านอย่างเดียว
     public class Detail
     {
         public class Query : IQuery<QoProHeaderDTO>
@@ -34,7 +37,7 @@ namespace Application.Features.QORT09.Query
                     .Include(x => x.Ars)
                     .Where(x => x.ProId == request.ProId)
                     .FirstOrDefaultAsync(cancellationToken)
-                    ?? throw new Exception("ไม่พบข้อมูลโปรโมชั่น");
+                    ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09001");
 
                 var itemIds = master.Details.Where(d => d.ItemId.HasValue).Select(d => d.ItemId.Value).Distinct().ToList();
                 var goodsNames = await _context.Set<InGoods>()

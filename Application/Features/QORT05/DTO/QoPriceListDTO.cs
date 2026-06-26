@@ -3,6 +3,7 @@ using System.Collections.Generic;
 
 namespace Application.Features.QORT05.DTO
 {
+    // 1 แถวในตารางค้นหา (CanNewRevision คำนวณจาก status/is_max_rev/end_date)
     public class QoPriceListDTO
     {
         public Guid PlId { get; set; }
@@ -18,11 +19,11 @@ namespace Application.Features.QORT05.DTO
         public DateTimeOffset? StartDate { get; set; }
         public DateTimeOffset? EndDate { get; set; }
         public string? Status { get; set; }
-        public string? StatusName { get; set; }
         public bool IsMaxRev { get; set; }
         public bool CanNewRevision { get; set; }
     }
 
+    // ข้อมูลเต็มของแฟ้มราคา 1 รายการ (header + รายการสินค้า + ลูกค้า) ใช้ทั้งโหลดและร่าง revision
     public class QoPriceDetailHeaderDTO
     {
         public Guid PlId { get; set; }
@@ -56,6 +57,7 @@ namespace Application.Features.QORT05.DTO
         public List<QoPriceArDTO> Customers { get; set; } = new();
     }
 
+    // รายการสินค้าในแฟ้มราคา (RevisionFlag = N คงเดิม/E ปรับราคา/D ยกเลิก/A เพิ่ม)
     public class QoPriceItemDTO
     {
         public Guid PlDetailId { get; set; }
@@ -74,6 +76,7 @@ namespace Application.Features.QORT05.DTO
         public PriceRowState RowState { get; set; }
     }
 
+    // ลูกค้าที่ผูกกับแฟ้มราคา (cust_cond 1=เฉพาะ/2=ยกเว้น)
     public class QoPriceArDTO
     {
         public Guid PlArId { get; set; }
@@ -84,6 +87,7 @@ namespace Application.Features.QORT05.DTO
         public PriceRowState RowState { get; set; }
     }
 
+    // สถานะแถวในตารางลูก — บอก backend ว่าจะ เพิ่ม/แก้/ลบ
     public enum PriceRowState
     {
         Normal = 0,

@@ -5,6 +5,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
+using Application.Exceptions;
 using Application.Features.QORT09.DTO;
 using Application.Features.QORT03.DTO;
 using Domain.Entities.QO;
@@ -37,33 +39,33 @@ namespace Application.Features.QORT09.Command
         {
             // Basic required fields
             if (string.IsNullOrWhiteSpace(proDescTh))
-                throw new Exception("⚠️ กรุณาระบุชื่อโปรโมชั่น (ภาษาไทย)");
-            
+                throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09008");
+
             if (string.IsNullOrWhiteSpace(proDescEn))
-                throw new Exception("⚠️ กรุณาระบุชื่อโปรโมชั่น (English)");
+                throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09009");
 
             // Date validation
             if (!startDate.HasValue || !endDate.HasValue)
-                throw new Exception("⚠️ กรุณาระบุวันที่มีผลบังคับใช้");
+                throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09010");
 
             if (startDate >= endDate)
-                throw new Exception("⚠️ วันที่มีผล ต้องน้อยกว่า วันที่สิ้นสุด");
+                throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09011");
 
             // BaseOn validation: Q=Quantity, A=Amount
             if (!string.IsNullOrEmpty(baseOn) && !new[] { "Q", "A" }.Contains(baseOn))
-                throw new Exception("⚠️ BaseOn ต้องเป็น Q (ปริมาณ) หรือ A (มูลค่า)");
+                throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09012");
 
             // ฐานการคำนวณส่วนลด (base_on) บังคับเฉพาะประเภท ส่วนลด และ แถม (spec row 42)
             if ((proType == PROMO_DISCOUNT || proType == PROMO_FREE) && string.IsNullOrEmpty(baseOn))
-                throw new Exception("⚠️ กรุณาเลือกฐานการคำนวณส่วนลด (ปริมาณชิ้น / มูลค่าสินค้า)");
+                throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09013");
 
             // ItemCond validation: 0=All, 1=Specific, 2=Except
             if (itemCond.HasValue && !new[] { 0, 1, 2 }.Contains(itemCond.Value))
-                throw new Exception("⚠️ ItemCond ค่าไม่ถูกต้อง");
+                throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09014");
 
             // CustomerCond validation: 0=All, 1=Specific, 2=Except
             if (customerCond.HasValue && !new[] { 0, 1, 2 }.Contains(customerCond.Value))
-                throw new Exception("⚠️ CustomerCond ค่าไม่ถูกต้อง");
+                throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09015");
 
             // FreeLink logic
             if (freeLink.HasValue && freeLink.Value)
@@ -93,22 +95,22 @@ namespace Application.Features.QORT09.Command
             {
                 // Promotion Price: ต้องมีสินค้าอย่างน้อย 1 รายการ (card นี้คือตารางสินค้า)
                 if (!activeDetails.Any(d => d.ProItemType == 1))
-                    throw new Exception("⚠️ กรุณาระบุรายการสินค้าอย่างน้อย 1 รายการ");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09016");
             }
             else if (proType == PROMO_FREE)
             {
                 // แถม: ต้องมีสินค้าแถม (ProItemType=2) อย่างน้อย 1 รายการเสมอ
                 if (!activeDetails.Any(d => d.ProItemType == 2))
-                    throw new Exception("⚠️ กรุณาระบุรายการสินค้าแถมอย่างน้อย 1 รายการ");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09017");
                 // สินค้าที่ซื้อ (ProItemType=1) บังคับเมื่อ ItemCond = เฉพาะรายการ/ยกเว้นรายการ
                 if ((itemCond == 1 || itemCond == 2) && !activeDetails.Any(d => d.ProItemType == 1))
-                    throw new Exception("⚠️ เมื่อเลือก 'เฉพาะรายการ' หรือ 'ยกเว้นรายการ' ต้องระบุรายการสินค้า");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09018");
             }
             else // ส่วนลด (หรือกรณีไม่ทราบประเภท)
             {
                 // ItemCond = 0 (ทุกรายการ) ไม่ต้องมีรายการสินค้า; 1/2 ต้องมี
                 if ((itemCond == 1 || itemCond == 2) && !activeDetails.Any(d => d.ProItemType == 1))
-                    throw new Exception("⚠️ เมื่อเลือก 'เฉพาะรายการ' หรือ 'ยกเว้นรายการ' ต้องระบุรายการสินค้า");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09018");
             }
 
             foreach (var detail in activeDetails)
@@ -117,39 +119,39 @@ namespace Application.Features.QORT09.Command
                 if (detail.ProItemType == 1)
                 {
                     if (!detail.ItemId.HasValue)
-                        throw new Exception("⚠️ กรุณาระบุรหัสสินค้า");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09019");
 
                     // จำนวน (qty) บังคับ > 0 เฉพาะประเภทแถม (สินค้าที่ซื้อต้องระบุจำนวน)
                     // Promotion Price ไม่มี qty (ใช้ max_qty/ราคาแทน) จึงไม่บังคับ
                     if (proType == PROMO_FREE && (!detail.Qty.HasValue || detail.Qty <= 0))
-                        throw new Exception("⚠️ จำนวนต้องมากกว่า 0");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09020");
 
                     // Promotion Price: ราคาโปรโมชั่น (exw_price) เป็นฟิลด์บังคับ (spec row 158 T158 *)
                     if (proType == PROMO_PRICE && (!detail.ExwPrice.HasValue || detail.ExwPrice <= 0))
-                        throw new Exception("⚠️ กรุณาระบุราคาโปรโมชั่นให้มากกว่า 0");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09021");
 
                     // Promotion Price: จำกัดจำนวน (max_qty) ถ้าระบุต้อง > 0
                     if (proType == PROMO_PRICE && detail.MaxQty.HasValue && detail.MaxQty <= 0)
-                        throw new Exception("⚠️ จำกัดจำนวนต้องมากกว่า 0");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09022");
                 }
 
                 // For free items (ProItemType = 2)
                 if (detail.ProItemType == 2)
                 {
                     if (!detail.ItemId.HasValue)
-                        throw new Exception("⚠️ กรุณาระบุรหัสสินค้าแถม");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09023");
 
                     if (freeLink.HasValue && freeLink.Value && !detail.FreeLinkSeq.HasValue)
-                        throw new Exception("⚠️ กรุณาระบุลำดับ Link สำหรับสินค้าแถม");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09024");
                 }
 
                 // Promotion prices should not be negative
                 if (detail.FobPrice.HasValue && detail.FobPrice < 0)
-                    throw new Exception("⚠️ ราคา FOB ต้องเป็นค่าบวก");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09025");
                 if (detail.CifPrice.HasValue && detail.CifPrice < 0)
-                    throw new Exception("⚠️ ราคา CIF ต้องเป็นค่าบวก");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09026");
                 if (detail.ExwPrice.HasValue && detail.ExwPrice < 0)
-                    throw new Exception("⚠️ ราคา EXW ต้องเป็นค่าบวก");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09027");
             }
         }
 
@@ -167,7 +169,7 @@ namespace Application.Features.QORT09.Command
             int? proType = null)
         {
             if (conditions == null || !conditions.Any())
-                throw new Exception("⚠️ กรุณาระบุเงื่อนไขการคำนวณโปรโมชั่นอย่างน้อย 1 เงื่อนไข");
+                throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09028");
 
             var activeConds = conditions.Where(c => c.RowState != RowState.Delete).ToList();
             bool isFree = proType == PROMO_FREE;
@@ -177,42 +179,42 @@ namespace Application.Features.QORT09.Command
             {
                 // 1. FROM/TO RANGE VALIDATION
                 if (cond.FromQty.HasValue && cond.ToQty.HasValue && cond.FromQty > cond.ToQty)
-                    throw new Exception("⚠️ ยอดซื้อจาก ต้องน้อยกว่าหรือเท่ากับ ยอดซื้อถึง");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09029");
 
                 // 2. DISCOUNT OR FREE PRODUCT REQUIRED
                 if (isFree)
                 {
                     // ประเภทแถม: จำนวนแถม (free_qty) เป็นฟิลด์บังคับ ต้อง > 0 (spec row 117 K117 *)
                     if (!cond.FreeQty.HasValue || cond.FreeQty <= 0)
-                        throw new Exception("⚠️ กรุณาระบุจำนวนแถม (ชิ้น) ให้มากกว่า 0");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09030");
                 }
                 else
                 {
                     // ประเภทส่วนลด: ต้องระบุมูลค่าส่วนลด > 0
                     bool hasDiscount = cond.DiscAmt.HasValue && cond.DiscAmt > 0;
                     if (!hasDiscount)
-                        throw new Exception("⚠️ ต้องระบุมูลค่าส่วนลดให้มากกว่า 0");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09031");
                 }
 
                 // 3. DISCOUNT TYPE VALIDATION (DiscType: 1=Amount, 2=Percent)
                 if (cond.DiscAmt.HasValue && cond.DiscAmt > 0)
                 {
                     if (!cond.DiscType.HasValue || !new[] { 1, 2 }.Contains(cond.DiscType.Value))
-                        throw new Exception("⚠️ กรุณาระบุประเภทส่วนลด (1=จำนวนเงิน, 2=เปอร์เซ็นต์)");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09032");
 
                     // Percentage validation: 0 < DiscAmt <= 100 for DiscType=2
                     if (cond.DiscType == 2 && cond.DiscAmt > 100)
-                        throw new Exception("⚠️ เปอร์เซ็นต์ส่วนลดต้องไม่เกิน 100%");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09033");
                 }
 
                 // 4. BASE EVERY VALIDATION
                 // BaseEvery = quantity/amount that triggers the discount
                 if (cond.BaseEvery.HasValue && cond.BaseEvery <= 0)
-                    throw new Exception("⚠️ BaseEvery (ทุกยอดซื้อ) ต้องมากกว่า 0");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09034");
 
                 // 5. FREE QUANTITY VALIDATION
                 if (cond.FreeQty.HasValue && cond.FreeQty < 0)
-                    throw new Exception("⚠️ จำนวนแถมต้องเป็นค่าบวกหรือศูนย์");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09035");
 
                 // 6. FLAG EVERY VALIDATION
                 // FlagEvery = true means discount/free repeats for every BaseEvery
@@ -244,7 +246,8 @@ namespace Application.Features.QORT09.Command
 
                 // Check overlap: current.ToQty >= next.FromQty
                 if (current.ToQty >= next.FromQty)
-                    throw new Exception($"⚠️ เงื่อนไขมีการซ้อนทับ: {current.ToQty} >= {next.FromQty}");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09036",
+                        current.ToQty?.ToString() ?? "", next.FromQty?.ToString() ?? "");
 
                 // NOTE: ไม่บังคับให้ช่วงต่อเนื่องแบบ +1 (qty เป็น decimal และ requirement ไม่ได้กำหนด
                 // ว่าต้องไม่มีช่องว่าง — เดิมใช้ current.ToQty + 1 != next.FromQty ซึ่งผิดสำหรับ
@@ -259,7 +262,7 @@ namespace Application.Features.QORT09.Command
             for (int i = 0; i < orderedConds.Count - 1; i++)
             {
                 if (orderedConds[i].FromQty > orderedConds[i + 1].FromQty)
-                    throw new Exception("⚠️ เงื่อนไขต้องเรียงลำดับจากยอดน้อยไปมาก");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09037");
             }
         }
 
@@ -277,7 +280,7 @@ namespace Application.Features.QORT09.Command
             if (customerCond == 1)
             {
                 if (ars == null || !ars.Any(a => a.RowState != RowState.Delete))
-                    throw new Exception("⚠️ กรุณาระบุลูกค้าที่ใช้โปรโมชั่นนี้");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09038");
             }
 
             // If CustomerCond = 2 (except customers), ARs are the excluded customers
@@ -288,7 +291,7 @@ namespace Application.Features.QORT09.Command
                 foreach (var ar in ars.Where(a => a.RowState != RowState.Delete))
                 {
                     if (string.IsNullOrWhiteSpace(ar.ArCode))
-                        throw new Exception("⚠️ กรุณาระบุรหัสลูกค้า");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09039");
                 }
 
                 // Check for duplicate ARs
@@ -299,7 +302,7 @@ namespace Application.Features.QORT09.Command
                     .Select(g => g.Key);
 
                 if (duplicates.Any())
-                    throw new Exception($"⚠️ มีรหัสลูกค้าซ้ำ: {string.Join(", ", duplicates)}");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09040", string.Join(", ", duplicates));
             }
         }
 
@@ -366,22 +369,22 @@ namespace Application.Features.QORT09.Command
 
             // Rule: MaxProAmt (max discount per order) should be reasonable
             if (command.MaxProAmt.HasValue && command.MaxProAmt < 0)
-                throw new Exception("⚠️ จำกัดสิทธิ์ส่วนลดสูงสุด ต้องเป็นค่าบวก");
+                throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09041");
 
             // Rule: MinBuyAmt should be < MaxBuyAmt if both specified
-            if (command.MinBuyAmt.HasValue && command.MaxBuyAmt.HasValue 
+            if (command.MinBuyAmt.HasValue && command.MaxBuyAmt.HasValue
                 && command.MinBuyAmt > command.MaxBuyAmt)
-                throw new Exception("⚠️ มูลค่าการซื้อขั้นต่ำ ต้องน้อยกว่าหรือเท่ากับขั้นสูงสุด");
+                throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09042");
 
             // Rule: ItemCond validation
             // ItemCond=1 (specific items) requires details to be provided
             if (command.ItemCond == 1 && !command.Details.Any(d => d.ProItemType == 1))
-                throw new Exception("⚠️ เมื่อเลือก 'เฉพาะรายการ' ต้องระบุรายการสินค้า");
+                throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09043");
 
             // Rule: CustomerCond validation
             // CustomerCond=1 (specific customers) requires ARs to be provided
             if (command.CustomerCond == 1 && !command.Ars.Any(a => a.RowState != RowState.Delete))
-                throw new Exception("⚠️ เมื่อเลือก 'เฉพาะลูกค้า' ต้องระบุลูกค้า");
+                throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09044");
         }
     }
 }

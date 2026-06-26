@@ -4,8 +4,10 @@ using MediatR;
 
 namespace Application.Features.QORT03.Query
 {
+    // โหลด dropdown ทั้งหมดของหน้าจอ (สกุลเงิน/เขต/ประเภท/incoterms ฯลฯ) ตามภาษาผู้ใช้
     public class Master
     {
+        // ชุด dropdown ที่หน้าจอต้องใช้
         public class MasterData
         {
             public IEnumerable<dynamic> DDLBillingMethod { get; set; }
@@ -40,9 +42,11 @@ namespace Application.Features.QORT03.Query
 
             public async Task<MasterData> Handle(Query request, CancellationToken cancellationToken)
             {
+                // ภาษา + OU จากผู้ใช้ปัจจุบัน (ใช้กรอง/แปลชื่อในแต่ละ dropdown)
                 string lang = string.IsNullOrWhiteSpace(_user.Language) ? "TH" : _user.Language.ToUpper();
                 string ouCode = string.IsNullOrWhiteSpace(_user.Organization) ? "1001" : _user.Organization;
 
+                // สกุลเงิน — db.db_currency
                 var currencies = await _context.QueryAsync<dynamic>(
                     @"SELECT curr_code AS value,
                              CONCAT(curr_code, ' (', get_name(@Lang, cur_name_tha, cur_name_eng), ')') AS label
@@ -148,6 +152,7 @@ namespace Application.Features.QORT03.Query
                       ORDER BY prefix_code",
                     new { }, cancellationToken);
 
+                // VAT/CountryFlag เป็นค่าคงที่ ไม่ได้มาจาก DB
                 var masterData = new MasterData
                 {
                     DDLVatType = new List<DropDownDto>

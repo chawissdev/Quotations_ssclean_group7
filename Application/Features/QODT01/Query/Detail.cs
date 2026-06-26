@@ -1,3 +1,4 @@
+using Application.Exceptions;
 using Application.Features.QODT01.DTO;
 using Application.Interfaces;
 using Domain.Entities.IN;
@@ -9,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -107,7 +109,7 @@ namespace Application.Features.QODT01.Query
                     .FirstOrDefaultAsync(cancellationToken);
 
                 if (detail == null)
-                    throw new Exception("ไม่พบข้อมูล Quote");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01007");
 
                 detail.Contacts = await _context.Set<QoArContact>()
                     .Where(x => x.OuCode == "1001" && x.ArCode == detail.ArCode)

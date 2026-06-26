@@ -1,3 +1,4 @@
+using Application.Exceptions;
 using Application.Features.QODT01.DTO;
 using Application.Interfaces;
 using Domain.Entities.IN;
@@ -8,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -35,7 +37,7 @@ namespace Application.Features.QODT01.Query
                     .FirstOrDefaultAsync(cancellationToken);
 
                 if (arMaster == null)
-                    throw new Exception("ไม่พบข้อมูลลูกค้า");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01002");
 
                 var dto = new QoMasterDetailDTO
                 {
@@ -323,6 +325,38 @@ namespace Application.Features.QODT01.Query
                                 (proIds.Contains(x.ProId) || x.CustomerCond == 0))
                     .ToListAsync(cancellationToken);
 
+                // 4.5 Merging extra saved promotions not in the default promotions list
+                var mappedProIds = promotionsList.Select(x => x.ProId).ToHashSet();
+                var extraProIds = savedPros.Where(x => x.ProId.HasValue && !mappedProIds.Contains(x.ProId.Value))
+                    .Select(x => x.ProId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                var extraPromotions = extraProIds.Any()
+                    ? await _context.Set<QoProMaster>()
+                        .Where(x => x.OuCode == "1001" && x.IsMaxRev && extraProIds.Contains(x.ProId))
+                        .ToListAsync(cancellationToken)
+                    : new List<QoProMaster>();
+
+                // เติมชื่อประเภทโปรโมชั่น (qo_pro_master.pro_type_id -> qo_pro_type.pro_name_tha)
+                // เหมือนกับ AvailablePromotions.cs — เดิม block นี้ไม่เคยเซ็ต ProType ให้ DTO เลย ทำให้คอลัมน์ Type ในตารางขึ้น "-" ตลอด
+                var allTypeIds = promotionsList.Concat(extraPromotions)
+                    .Where(x => x.ProTypeId.HasValue)
+                    .Select(x => x.ProTypeId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                Dictionary<Guid, string?> typeNames = new();
+                if (allTypeIds.Any())
+                {
+                    typeNames = await _context.Set<QoProType>()
+                        .Where(x => allTypeIds.Contains(x.ProTypeId))
+                        .ToDictionaryAsync(x => x.ProTypeId, x => x.ProNameTha, cancellationToken);
+                }
+
+                string? ResolveProType(QoProMaster p) =>
+                    p.ProTypeId.HasValue && typeNames.TryGetValue(p.ProTypeId.Value, out var name) ? name : null;
+
                 foreach (var p in promotionsList)
                 {
                     var savedPro = savedPros.FirstOrDefault(x => x.ProId == p.ProId);
@@ -339,43 +373,31 @@ namespace Application.Features.QODT01.Query
                         CurrCode = p.CurrCode,
                         Status = p.Status,
                         StatusName = "อนุมัติ", // since we filtered Status == "A"
+                        ProType = ResolveProType(p),
                         Selected = savedPro != null,
                         RevisionFlag = savedPro?.RevisionFlag ?? false
                     });
                 }
 
-                // 4.5 Merging extra saved promotions not in the default promotions list
-                var mappedProIds = dto.Promotions.Select(x => x.ProId).ToHashSet();
-                var extraProIds = savedPros.Where(x => x.ProId.HasValue && !mappedProIds.Contains(x.ProId.Value))
-                    .Select(x => x.ProId!.Value)
-                    .Distinct()
-                    .ToList();
-
-                if (extraProIds.Any())
+                foreach (var p in extraPromotions)
                 {
-                    var extraPromotions = await _context.Set<QoProMaster>()
-                        .Where(x => x.OuCode == "1001" && x.IsMaxRev && extraProIds.Contains(x.ProId))
-                        .ToListAsync(cancellationToken);
-
-                    foreach (var p in extraPromotions)
+                    var savedPro = savedPros.FirstOrDefault(x => x.ProId == p.ProId);
+                    dto.Promotions.Add(new QoDetailProDTO
                     {
-                        var savedPro = savedPros.FirstOrDefault(x => x.ProId == p.ProId);
-                        dto.Promotions.Add(new QoDetailProDTO
-                        {
-                            QoProId = savedPro?.QoProId,
-                            ProId = p.ProId,
-                            ProNo = p.ProNo,
-                            ProDescTh = p.ProDescTh,
-                            ProDescEn = p.ProDescEn,
-                            StartDate = p.StartDate,
-                            EndDate = p.EndDate,
-                            CurrCode = p.CurrCode,
-                            Status = p.Status,
-                            StatusName = "อนุมัติ",
-                            Selected = true,
-                            RevisionFlag = savedPro?.RevisionFlag ?? false
-                        });
-                    }
+                        QoProId = savedPro?.QoProId,
+                        ProId = p.ProId,
+                        ProNo = p.ProNo,
+                        ProDescTh = p.ProDescTh,
+                        ProDescEn = p.ProDescEn,
+                        StartDate = p.StartDate,
+                        EndDate = p.EndDate,
+                        CurrCode = p.CurrCode,
+                        Status = p.Status,
+                        StatusName = "อนุมัติ",
+                        ProType = ResolveProType(p),
+                        Selected = true,
+                        RevisionFlag = savedPro?.RevisionFlag ?? false
+                    });
                 }
 
                 // 5. Saved attachments (Contents)

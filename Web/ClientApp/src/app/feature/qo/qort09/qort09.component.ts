@@ -1,4 +1,4 @@
-// feature/qo/qort09/qort09.component.ts
+// หน้าค้นหาโปรโมชัน QORT09 — ตาราง + ตัวกรอง + ปุ่ม "+" สร้างโปรใหม่ตามประเภท (ส่วนลด/แถม/Promotion Price)
 
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';

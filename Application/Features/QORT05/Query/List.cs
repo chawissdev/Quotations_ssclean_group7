@@ -53,11 +53,6 @@ namespace Application.Features.QORT05.Query
                                 StartDate = m.StartDate,
                                 EndDate = m.EndDate,
                                 Status = m.Status,
-                                StatusName = m.Status == "N" ? "บันทึก" :
-                                             m.Status == "W" ? "รออนุมัติ" :
-                                             m.Status == "A" ? "อนุมัติ" :
-                                             m.Status == "C" ? "ยกเลิก" :
-                                             m.Status == "R" ? "ส่งกลับ" : "-",
                                 IsMaxRev = m.IsMaxRev,
                                 CanNewRevision = m.Status == "A" && m.IsMaxRev,
                             };

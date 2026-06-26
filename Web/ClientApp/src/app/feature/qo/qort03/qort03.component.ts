@@ -8,6 +8,7 @@ import { QoArListDTO, QoArMasterData } from '@app/models/qo/qo-ar.model';
 import { Qort03Service, ListQuery } from './qort03.service';
 import { filter, switchMap, Subscription } from 'rxjs';
 
+// หน้าค้นหาทะเบียนลูกค้า QORT03 — ตาราง + ตัวกรอง + ปุ่มเข้า detail/ลบ
 @Component({
   selector: 'x-qort03',
   templateUrl: './qort03.component.html'
@@ -38,7 +39,7 @@ export class Qort03Component implements OnInit, OnDestroy {
     return this.translate.instant(key);
   };
 
-  // label ที่ยังไม่มีค่าใน DB — แปลที่ฝั่ง UI ตามภาษาปัจจุบัน
+  // ป้ายที่ยังไม่มีใน DB — แปลฝั่ง UI ตามภาษาปัจจุบัน
   private get isEn(): boolean {
     return this.i18n.language === 'en';
   }
@@ -75,10 +76,9 @@ export class Qort03Component implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.activatedRoute.data.subscribe(({ arList }) => this.arList = arList ?? []);
 
-    // Subscribe to language changes and reload list when language changes
+    // เปลี่ยนภาษา → โหลดรายการใหม่ให้ชื่อที่ join มาตรงภาษา
     this.langChangeSubscription = this.i18n.onLangChanged.subscribe(() => {
       this.search();
-      // Force re-render by creating new array reference
       this.arList = [...this.arList];
     });
   }
@@ -102,9 +102,8 @@ export class Qort03Component implements OnInit, OnDestroy {
     });
   }
 
+  // ลบได้เฉพาะสถานะ N/R หรือ A ที่เลิกใช้งานแล้ว (ตรงกับ guard ฝั่ง backend)
   canDelete(ar: QoArListDTO): boolean {
-    // ลบได้ปกติตอนสถานะ บันทึก/ส่งกลับ (N/R)
-    // หรือลูกค้าที่อนุมัติแล้ว (A) แต่ถูกเลิกใช้งานแล้ว (active=false)
     return ar.arStatus === 'N' || ar.arStatus === 'R'
       || (ar.arStatus === 'A' && ar.active === false);
   }

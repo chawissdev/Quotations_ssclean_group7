@@ -1,3 +1,4 @@
+using Application.Exceptions;
 using Application.Features.QORT05.DTO;
 using Application.Interfaces;
 using Domain.Entities.QO;
@@ -6,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -35,15 +37,15 @@ namespace Application.Features.QORT07.Query
                 var source = await _context.Set<QoPriceMaster>()
                     .AsNoTracking()
                     .FirstOrDefaultAsync(x => x.PlId == request.SourcePlId, cancellationToken)
-                    ?? throw new Exception("ไม่พบข้อมูลแฟ้มราคาต้นฉบับ");
+                    ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05020");
 
                 // ตรวจสิทธิ์การสร้าง revision (เหมือนเงื่อนไข CanNewRevision) — กันคนเปิด template จากเอกสารที่ห้ามสร้าง
                 if (source.Status != "A")
-                    throw new Exception("แฟ้มราคาต้นฉบับต้องมีสถานะอนุมัติเท่านั้น");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05021");
                 if (!source.IsMaxRev)
-                    throw new Exception("มีผู้บันทึกการเปลี่ยนแปลงแฟ้มราคานี้ไปก่อนแล้ว");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05022");
                 if (source.EndDate.HasValue && source.EndDate.Value <= DateTimeOffset.Now)
-                    throw new Exception("แฟ้มราคานี้สิ้นสุดการใช้งานแล้ว ไม่สามารถสร้าง Revision ใหม่ได้");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05023");
 
                 var header = new QoPriceDetailHeaderDTO
                 {

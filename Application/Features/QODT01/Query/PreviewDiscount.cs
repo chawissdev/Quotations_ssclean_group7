@@ -28,6 +28,9 @@ namespace Application.Features.QODT01.Query
         {
             public List<QoDetailItemDTO> Items { get; set; } = new();
             public List<Guid> SelectedProIds { get; set; } = new();
+            // รหัสลูกค้าของบิล — ส่งมาเพื่อให้ preview เช็ค customer eligibility (customer_cond/qo_pro_ar)
+            // ตรงกับตอน save จริง (กัน preview โชว์ส่วนลดที่ save แล้วหาย); null = ไม่เช็ค (คง behavior เดิม)
+            public string? ArCode { get; set; }
         }
 
         public class Handler : IRequestHandler<Query, Item>
@@ -39,7 +42,7 @@ namespace Application.Features.QODT01.Query
             public async Task<Item> Handle(Query request, CancellationToken cancellationToken)
             {
                 var result = await PromotionDiscountCalculator.CalculateAsync(
-                    _context, request.Items, request.SelectedProIds, cancellationToken);
+                    _context, request.Items, request.SelectedProIds, cancellationToken, request.ArCode);
 
                 return new Item
                 {

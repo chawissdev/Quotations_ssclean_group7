@@ -57,11 +57,6 @@ namespace Application.Features.QORT07.Query
                                 StartDate = m.StartDate,
                                 EndDate = m.EndDate,
                                 Status = m.Status,
-                                StatusName = m.Status == "N" ? "บันทึก" :
-                                             m.Status == "W" ? "รออนุมัติ" :
-                                             m.Status == "A" ? "อนุมัติ" :
-                                             m.Status == "C" ? "ยกเลิก" :
-                                             m.Status == "R" ? "ส่งกลับ" : "-",
                                 IsMaxRev = m.IsMaxRev,
                                 // เงื่อนไขสร้าง revision ใหม่ (requirement QORT07, ตรวจซ้ำใน CreateRevision.cs Handler):
                                 // status='A' (อนุมัติแล้ว) && is_max_rev (เป็น revision ล่าสุด) && ยังไม่หมดอายุ (end_date > ปัจจุบัน)

@@ -1,3 +1,4 @@
+using Application.Exceptions;
 using Application.Features.QORT05.DTO;
 using Application.Interfaces;
 using Domain.Entities.QO;
@@ -6,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -53,7 +55,7 @@ namespace Application.Features.QORT05.Query
                         IsMaxRev = x.IsMaxRev,
                     })
                     .FirstOrDefaultAsync(cancellationToken)
-                    ?? throw new Exception("ไม่พบข้อมูลแฟ้มราคา");
+                    ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05001");
 
                 // ดึงชื่อสินค้า/บริการ + ชื่ออัตราบรรจุ มาแสดงด้วย (join ข้าม schema -> raw SQL)
                 master.Items = (await _context.QueryAsync<QoPriceItemDTO>(

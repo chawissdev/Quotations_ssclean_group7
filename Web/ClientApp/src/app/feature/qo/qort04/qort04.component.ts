@@ -6,6 +6,7 @@ import { QoArListDTO, QoArMasterData } from '@app/models/qo/qo-ar.model';
 import { Qort04Service, Qort04ListQuery } from './qort04.service';
 import { filter, switchMap, forkJoin, of } from 'rxjs';
 
+// หน้าอนุมัติทะเบียนลูกค้า QORT04 — ค้นหา + เลือกหลายรายการเพื่ออนุมัติ/ส่งกลับ
 @Component({
   selector: 'x-qort04',
   templateUrl: './qort04.component.html'
@@ -66,6 +67,7 @@ export class Qort04Component implements OnInit {
     this.router.navigate(['qo/qort04/detail'], { state: { arMasterId: ar.arMasterId } });
   }
 
+  // === เลือกแถว (checkbox หัวตาราง = เลือกทั้งหมด) ===
   get allSelected(): boolean {
     return this.arList.length > 0 && this.selectedRows.length === this.arList.length;
   }
@@ -79,6 +81,7 @@ export class Qort04Component implements OnInit {
     else this.selectedRows.splice(this.selectedRows.indexOf(row), 1);
   }
 
+  // อนุมัติทุกแถวที่เลือก แล้วโหลดรายการใหม่
   approveSelected(): void {
     if (!this.selectedRows.length) return;
     const ids = this.selectedRows.map(r => r.arMasterId);
@@ -93,6 +96,7 @@ export class Qort04Component implements OnInit {
     });
   }
 
+  // ส่งกลับทุกแถวที่เลือก (ยิงทีละรายการแบบ forkJoin) — ไม่ต้องระบุเหตุผล
   rejectSelected(): void {
     if (!this.selectedRows.length) return;
     this.md.confirm(`ต้องการส่งกลับ ${this.selectedRows.length} รายการหรือไม่?`).pipe(

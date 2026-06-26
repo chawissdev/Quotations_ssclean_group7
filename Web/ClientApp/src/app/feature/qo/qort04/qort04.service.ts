@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { QoArListDTO } from '@app/models/qo/qo-ar.model';
 
+// เรียก API หน้าอนุมัติ QORT04 (list/approve/reject)
 export interface Qort04ListQuery {
   arCode?: string;
   arNameTha?: string;

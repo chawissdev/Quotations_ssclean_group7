@@ -1,4 +1,5 @@
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
@@ -6,11 +7,14 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace Application.Features.QORT06.Command
 {
+    // อนุมัติแฟ้มราคา (เลือกหลายรายการ): W → A + set confirm_by/date, line_status=A
+    // มี confirm 2 จังหวะ: เริ่มก่อนวันมีผล (ForceEarlyStart) และวันที่ overlap (ForceOverlap)
     public class Approve
     {
         public class Command : ICommand<string>
@@ -32,17 +36,18 @@ namespace Application.Features.QORT06.Command
                     .Where(x => request.PlIds.Contains(x.PlId))
                     .ToListAsync(cancellationToken);
 
+                // อนุมัติได้เฉพาะที่อยู่สถานะรออนุมัติ
                 foreach (var master in records)
                 {
                     if (master.Status != "W")
-                        throw new Exception($"แฟ้มราคา {master.PlCode} ไม่อยู่ในสถานะรออนุมัติ");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05007", master.PlCode);
 
-                    // Check if start_date is in the past
+                    // เตือนถ้าวันมีผลผ่านไปแล้ว (ต้องกดยืนยันต่อ)
                     if (!request.ForceEarlyStart && master.StartDate.HasValue && master.StartDate.Value < DateTimeOffset.Now)
                         throw new Exception(
                             $"CONFIRM:แฟ้มราคา {master.PlCode} มีวันที่มีผลใช้งาน ({master.StartDate:dd/MM/yyyy HH:mm}) ผ่านไปแล้ว ต้องการอนุมัติต่อหรือไม่?");
 
-                    // Overlap check on approve
+                    // เตือนถ้าช่วงวันที่ซ้ำซ้อนกับแฟ้มราคาอื่น (ต้องกดยืนยันต่อ)
                     if (!request.ForceOverlap)
                         await CheckOverlapAsync(master, cancellationToken);
 
@@ -67,6 +72,7 @@ namespace Application.Features.QORT06.Command
                 return "A";
             }
 
+            // เช็คแฟ้มราคาอื่น (status=A) ที่มีสินค้าตัวเดียวกัน + ช่วงวันที่ทับกัน
             private async Task CheckOverlapAsync(QoPriceMaster master, CancellationToken token)
             {
                 if (master.StartDate == null || master.EndDate == null) return;

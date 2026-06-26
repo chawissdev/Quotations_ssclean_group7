@@ -1,4 +1,4 @@
-// Angular/feature/qo/qort03/qort03.service.ts
+// เรียก API ทะเบียนลูกค้า QORT03 (list/detail/master/save/submit/review/reject/delete)
 
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';

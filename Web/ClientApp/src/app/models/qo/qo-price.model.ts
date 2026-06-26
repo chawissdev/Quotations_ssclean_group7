@@ -17,7 +17,6 @@ export interface QoPriceListDTO {
   startDate?: string;
   endDate?: string;
   status?: PriceStatus;
-  statusName?: string;
   isMaxRev?: boolean;
   canNewRevision?: boolean;
 }

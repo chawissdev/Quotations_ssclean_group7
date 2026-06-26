@@ -18,6 +18,7 @@ import { Qort05Service } from '../qort05.service';
 import { filter, Subject, switchMap, of } from 'rxjs';
 import { CancelReasonComponent } from '@app/shared/components/cancel-reason/cancel-reason.component';
 
+// ฟอร์มรายละเอียดแฟ้มราคา ใช้ร่วม 3 โหมด: สร้างใหม่ / แก้ไข / ร่าง revision (เข้าจากปุ่ม "+" ที่ QORT07)
 @Component({
   selector: 'x-qort05-detail',
   templateUrl: './qort05-detail.component.html'

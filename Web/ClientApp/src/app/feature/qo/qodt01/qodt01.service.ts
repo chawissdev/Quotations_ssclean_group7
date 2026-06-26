@@ -55,8 +55,9 @@ export class Qodt01Service {
     this.http.get<AvailableUnit[]>('qodt01/available-units');
 
   // preview ส่วนลดทันทีตอนเลือก/ลบโปรโมชั่นในแท็บโปรโมชั่น (ไม่ต้องกด "บันทึก" ก่อน)
-  previewDiscount = (items: QoDetailItemDTO[], selectedProIds: string[]): Observable<PreviewDiscountResult> =>
-    this.http.post<PreviewDiscountResult>('qodt01/preview-discount', { items, selectedProIds });
+  // ส่ง arCode เพื่อให้ backend เช็ค customer eligibility ตรงกับตอน save จริง
+  previewDiscount = (items: QoDetailItemDTO[], selectedProIds: string[], arCode?: string): Observable<PreviewDiscountResult> =>
+    this.http.post<PreviewDiscountResult>('qodt01/preview-discount', { items, selectedProIds, arCode });
 
   addItemDesc = (itemId: number, itemDesc: string): Observable<string> =>
     this.http.post<string>('qodt01/save-item-desc', { itemId, itemDesc });

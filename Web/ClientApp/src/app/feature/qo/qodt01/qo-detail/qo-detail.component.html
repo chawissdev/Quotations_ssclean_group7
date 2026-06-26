@@ -120,6 +120,12 @@
           </section>
         </div>
 
+        <!-- เหตุผลการทำ Revision: แสดงเฉพาะตอนเข้าหน้านี้ผ่านปุ่ม "+" (new revision) เท่านั้น — requirement D124 -->
+        <div class="field qo-field" *ngIf="isRevisionMode">
+          <label for="remark">{{ 'label.QODT01.RevisionRemark' | translate }} <span class="text-red-500">*</span></label>
+          <textarea id="remark" pInputTextarea rows="2" [(ngModel)]="revisionRemark" [placeholder]="'label.QODT01.RevisionRemarkPlaceholder' | translate" class="p-inputtext-sm"></textarea>
+        </div>
+
         <section class="qo-form-section qo-other-section">
           <div class="qo-section-title">
             <i class="pi pi-align-left"></i>
@@ -328,14 +334,6 @@
           </div>
         </div>
       </div>
-      </div>
-
-      <!-- เหตุผลการทำ Revision: แสดงเฉพาะตอนเข้าหน้านี้ผ่านปุ่ม "+" (new revision) เท่านั้น — requirement D124 -->
-      <div class="grid p-fluid mt-3" *ngIf="isRevisionMode">
-        <div class="col-12 field">
-          <label for="remark" class="font-semibold">{{ 'label.QODT01.RevisionRemark' | translate }} <span class="text-red-500">*</span></label>
-          <textarea id="remark" pInputTextarea rows="3" [(ngModel)]="revisionRemark" [placeholder]="'label.QODT01.RevisionRemarkPlaceholder' | translate" class="font-semibold"></textarea>
-        </div>
       </div>
 
       <!-- เหตุผลการยกเลิก: ใช้ CancelReasonComponent (modal เดียวกับ QORT05/06) แทน p-dialog เดิม -->

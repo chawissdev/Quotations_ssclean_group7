@@ -1,5 +1,4 @@
-// Angular/feature/qo/qort03/qort03-detail/qort03-detail.component.ts
-// Customer detail form shared by QORT03 and QORT04 approve mode
+// ฟอร์มรายละเอียดลูกค้า ใช้ร่วมกัน 2 โหมด: edit (QORT03) และ approve (QORT04)
 
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -85,20 +84,20 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
     };
   }
 
+  // === เงื่อนไขแสดง/เปิดใช้งานปุ่มแต่ละตัว (ผูกกับสถานะ + โหมด) ===
   get isExisting() { return !!this.ar.arMasterId; }
   get isApproveMode() { return this.mode === 'approve'; }
-  // ลูกค้าที่ปิดใช้งานแล้ว (active === false) — ห้ามทำ action ใด ๆ ทั้งสิ้น เหลือแค่ปุ่มย้อนกลับ
+  // ปิดใช้งานแล้ว = ล็อกทุก action เหลือแค่ปุ่มย้อนกลับ
   get isInactive() { return this.isExisting && this.ar.active === false; }
-  // ลูกค้าที่ปิดใช้งานแล้ว (active === false) ห้ามแก้ไขแม้ status จะเป็น N/R
+  // แก้ได้เฉพาะ N/R (หรือสร้างใหม่) และไม่ใช่โหมดอนุมัติ
   get canEdit() { return !this.isInactive && !this.isApproveMode && (this.ar.arStatus === 'N' || this.ar.arStatus === 'R' || !this.isExisting); }
   get canSubmit() { return !this.isInactive && (this.ar.arStatus === 'N' || this.ar.arStatus === 'R'); }
-  // ยืนยันแล้ว: เฉพาะตอนอยู่ระหว่างรอตรวจสอบ/รออนุมัติ (S, W) ยังไม่ถูกอนุมัติ
+  // กำลังรอตรวจสอบ/รออนุมัติ (S, W)
   get hasSubmittedOnly() { return !this.isInactive && this.isExisting && (this.ar.arStatus === 'S' || this.ar.arStatus === 'W'); }
   get canReview() { return !this.isInactive && !this.isApproveMode && this.ar.arStatus === 'S'; }
-  // ส่งกลับจากสถานะ S (รอตรวจสอบ) ทำที่หน้า QORT03 เอง คนละ action กับ reject() ของ QORT04 ที่ทำงานกับสถานะ W เท่านั้น
+  // ส่งกลับจาก S ที่หน้า QORT03 (คนละตัวกับ reject ของ QORT04 ที่ทำกับ W)
   get canRejectFromReview() { return !this.isInactive && !this.isApproveMode && this.ar.arStatus === 'S'; }
   get canApprove() { return !this.isInactive && this.isApproveMode && this.ar.arStatus === 'W'; }
-  // อนุมัติแล้ว: แสดงทุกที่ที่ status เป็น A ไม่จำกัดแค่ approve mode
   get hasApproved() { return !this.isInactive && this.isExisting && this.ar.arStatus === 'A'; }
 
   get statusLabel(): string {
@@ -125,6 +124,7 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
     }
   }
 
+  // === Action ปุ่มต่างๆ (เรียก service → อัปเดตสถานะ → toast) ===
   save(): void {
     if (!this.validateRequiredFields()) return;
 
@@ -139,10 +139,7 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  /**
-   * เช็คฟิลด์บังคับ (มี * ในหน้าจอ) ก่อน save/submit ทั้งหมด — ถ้ามีฟิลด์ที่ยังไม่กรอก
-   * ห้ามบันทึก/ยืนยัน และ alert รวมชื่อฟิลด์ที่ขาดทั้งหมดในข้อความเดียว
-   */
+  // เช็คฟิลด์บังคับก่อน save/submit — แจ้งรวมชื่อฟิลด์ที่ขาดในข้อความเดียว (ตรงกับ backend)
   private validateRequiredFields(): boolean {
     const missing: string[] = [];
 
@@ -163,19 +160,12 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
     return true;
   }
 
-  /**
-   * p-calendar ต้องการ Date object — แปลงจาก ISO string ที่ backend ส่งมา
-   * ต้องเรียกทุกครั้งที่ this.ar ถูกแทนที่ด้วยข้อมูลใหม่จาก backend (ทั้งตอนโหลดและตอน save แล้ว reload)
-   */
+  // p-calendar ต้องการ Date object — แปลงจาก ISO string ทุกครั้งที่โหลดข้อมูลใหม่
   private coerceEffectiveDate(): void {
     if (this.ar.effective) this.ar.effective = new Date(this.ar.effective) as any;
   }
 
-  /**
-   * แปลงฟิลด์ที่ฝั่ง backend เป็น decimal? ให้เป็น number (หรือ null เมื่อว่าง)
-   * ก่อนส่ง เพราะบางช่องผูกกับ textbox/dropdown ที่อาจคืนค่าเป็น string
-   * ทำให้ JSON deserialize เป็น Nullable<decimal> ไม่ผ่าน
-   */
+  // แปลงช่องตัวเลข (string จาก textbox) → number/null ก่อนส่ง กัน decimal? deserialize ไม่ผ่าน
   private coerceNumericFields(): void {
     const fields: (keyof QoArDetailDTO)[] = [
       'registerLimit', 'vatRate', 'creditLimit',
@@ -201,8 +191,7 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ส่งกลับจากสถานะ "รอตรวจสอบ" (S) → "ส่งกลับ" (R) ที่หน้า QORT03
-  // คนละ method กับ reject() ด้านล่าง ซึ่งเป็นของ QORT04 (สถานะ W เท่านั้น)
+  // ส่งกลับ S → R (หน้า QORT03) — คนละตัวกับ reject() ที่เป็นของ QORT04 (W เท่านั้น)
   rejectFromReview(): void {
     this.md.confirm('label.QORT03.ConfirmReject').pipe(
       filter(c => c),
@@ -245,19 +234,14 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  // === Sub-table helpers ===
+  // === จัดการตารางลูก (ผู้ติดต่อ/สกุลเงิน/จัดส่ง/ที่อยู่) ===
+  // เปลี่ยนแถวที่มีอยู่ → Edit เพื่อให้ backend อัปเดต (แถว Add คงสถานะเดิม)
   markEdit(row: { rowState?: RowState }): void {
     if (row.rowState !== RowState.Add) row.rowState = RowState.Edit;
     this.isDirty = true;
   }
 
-  /**
-   * ติ๊ก default ได้แถวเดียวต่อตาราง — ถ้าติ๊กแถวใหม่ ให้เอาติ๊กแถวอื่นในลิสต์เดียวกันออกก่อน
-   * ถ้าติ๊กออก (uncheck) แถวที่ติ๊กอยู่ ไม่ต้อง force ให้แถวใดเป็น default แทน ปล่อยให้ผู้ใช้เลือกเอง
-   *
-   * ข้ามแถวที่ rowState === Delete (ลบไปแล้วแต่ยังค้างอยู่ใน array เพื่อส่งให้ backend ลบจริงตอน save)
-   * ไม่ให้ markEdit ทับ rowState กลับเป็น Edit ไม่งั้นแถวที่ลบไปจะ "ฟื้น" กลับมาแสดงใหม่
-   */
+  // ติ๊ก default ได้แถวเดียวต่อตาราง — ติ๊กแถวใหม่แล้วเอาติ๊กแถวอื่นออก (ข้ามแถวที่ลบไปแล้ว)
   setDefault(list: { isDefault?: boolean; rowState?: RowState }[], row: { isDefault?: boolean; rowState?: RowState }): void {
     if (row.isDefault) {
       for (const item of list) {

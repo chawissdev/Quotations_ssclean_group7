@@ -1,4 +1,5 @@
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Features.QODT01.DTO;
 using Application.Features.QORT09.Command;
 using Application.Interfaces;
@@ -8,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -58,7 +60,7 @@ namespace Application.Features.QODT01.Command
                     .FirstOrDefaultAsync(cancellationToken);
 
                 if (ar == null)
-                    throw new Exception("ไม่พบข้อมูลลูกค้า");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01002");
 
                 // requirement B115: ราคามีผลถึง (end_date) กับจำนวนวัน (lead_time)
                 bool hasEndDate = request.EndDate != null;
@@ -66,18 +68,18 @@ namespace Application.Features.QODT01.Command
 
                 // ต้องกรอกอย่างใดอย่างหนึ่ง
                 if (!hasEndDate && !hasLeadTime)
-                    throw new Exception("กรุณาระบุ 'ราคามีผลถึง' (วันที่) หรือ 'จำนวนวันนับจากวันที่เสนอราคา' อย่างใดอย่างหนึ่ง");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01005");
 
                 // กรอกทั้งคู่พร้อมกันไม่ได้ — ต้องเลือกอย่างใดอย่างหนึ่ง
                 if (hasEndDate && hasLeadTime)
-                    throw new Exception("กรุณาระบุ 'ราคามีผลถึง' หรือ 'จำนวนวัน' อย่างใดอย่างหนึ่งเท่านั้น");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01004");
 
                 // ราคามีผลถึง ต้องเป็นวันที่หลังวันที่เสนอราคา
                 if (hasEndDate)
                 {
                     var qoDateVal = (request.QoDate ?? DateTime.Today).Date;
                     if (request.EndDate!.Value.Date <= qoDateVal)
-                        throw new Exception("'ราคามีผลถึง' ต้องเป็นวันที่หลังวันที่เสนอราคา");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01006");
                 }
 
                 // Resolve a valid PlId. qo_master.pl_id is NOT NULL and has FK
@@ -105,7 +107,7 @@ namespace Application.Features.QODT01.Command
                 // "อนุมัติแล้ว" + is_max_rev = true เท่านั้น) — ถ้าไม่มี oldMaster
                 // (ลูกค้าใหม่ ยังไม่มีใบเสนอราคา) ถือเป็นการสร้างใบแรก อนุญาตได้ตามปกติ
                 if (oldMaster != null && oldMaster.Status != "A")
-                    throw new Exception($"ใบเสนอราคา {oldMaster.QoNo} ต้องอยู่ในสถานะอนุมัติ (A) ก่อนจึงทำ revision ใหม่ได้");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01009", oldMaster.QoNo);
 
                 string qoNo;
                 int newRevNo = 0;
@@ -150,7 +152,7 @@ namespace Application.Features.QODT01.Command
                     : (oldMaster?.PlId ?? Guid.Empty);
 
                 if (finalPlId == Guid.Empty)
-                    throw new Exception("ลูกค้ารายนี้ไม่เข้าเงื่อนไขแฟ้มราคา (price list) ที่ใช้งานได้ (status='A') — ไม่สามารถบันทึกใบเสนอราคาได้");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01012");
 
                 // Create new QoMaster revision
                 var newMaster = new QoMaster
@@ -310,11 +312,38 @@ namespace Application.Features.QODT01.Command
                 // ใช้ PromotionDiscountCalculator ตัวเดียวกับที่ PreviewDiscount เรียกใช้
                 // (ดึง logic ออกมาจากตรงนี้) เพื่อไม่ให้สูตรคำนวณส่วนลดเพี้ยนกันระหว่าง
                 // ตอน preview (เลือกโปรแล้วเห็นทันที) กับตอน save จริง
+                // ส่ง ar.ArCode เข้าไปด้วย เพื่อให้ตัวคำนวณ re-check สิทธิ์ลูกค้า
+                // (customer_cond / qo_pro_ar) ก่อนคิดส่วนลด — กันกรณี client ส่ง proId ที่ลูกค้า
+                // ไม่เข้าเงื่อนไขมา
                 var discountResult = await PromotionDiscountCalculator.CalculateAsync(
-                    _context, request.Items, selectedProIds, cancellationToken);
+                    _context, request.Items, selectedProIds, cancellationToken, ar.ArCode);
 
                 decimal totDiscAmtTotal = discountResult.TotDiscAmt;
                 decimal discRateTotal = discountResult.DiscRate;
+
+                // ── ของแถม (PROFREE): append เป็น qo_detail บรรทัดใหม่ ราคาสุทธิ 0 ──
+                // ไม่นับรวม gross/ยอดรวม (แสดงเฉย ๆ ว่าลูกค้าได้ของแถม) + ใส่ "(ของแถม)" กำกับ
+                foreach (var fg in discountResult.FreeGoods)
+                {
+                    detailItemsToAdd.Add(new QoDetailItem
+                    {
+                        QoDetId = Guid.NewGuid(),
+                        QoId = newMaster.QoId,
+                        ItemId = fg.ItemId,
+                        ItemDesc = "(ของแถม)",
+                        UnitId = fg.UnitId,
+                        UPriceList = fg.UPriceList,   // ราคาปกติ (แสดงให้เห็นมูลค่าของแถม)
+                        UPriceEx = 0,                 // ราคาเสนอ 0 = ฟรี
+                        Qty = fg.Qty,
+                        GrossAmt = 0,
+                        NetAmt = 0,
+                        VatAmt = 0,
+                        TotalAmt = 0,
+                        LocalAmt = 0,
+                        PlId = fg.PlId,
+                        RevisionFlag = false
+                    });
+                }
 
                 // Collect attachments
                 var contentsToAdd = new List<QoContent>();

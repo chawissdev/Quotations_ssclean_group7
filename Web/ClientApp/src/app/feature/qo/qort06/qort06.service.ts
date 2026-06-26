@@ -1,3 +1,4 @@
+// เรียก API อนุมัติแฟ้มราคา QORT06 (list/approve/reject/revoke-approve/cancel)
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';

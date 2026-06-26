@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.QORT09.Query
 {
+    // ค้นหารายการโปรโมชัน + เติมชื่อโปร/ประเภทตามภาษาผู้ใช้ (Active = status != 'C')
     public class List
     {
         public class Query : IQuery<IList<QoProListDTO>>

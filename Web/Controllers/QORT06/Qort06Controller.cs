@@ -8,30 +8,34 @@ using System.Threading.Tasks;
 
 namespace Web.Controllers.QO
 {
+    // API อนุมัติแฟ้มราคา QORT06 — detail ใช้ร่วมกับ qort05/detail
     public class Qort06Controller : BaseController
     {
+        // ค้นหารายการ (default รออนุมัติ)
         [AllowAnonymous]
         [HttpPost("list")]
         public async Task<ActionResult<List<QoPriceListDTO>>> Post([FromBody] List.Query query)
             => Ok(await Mediator.Send(query));
 
-        // Detail ใช้ร่วมกับ QORT05 controller ได้เลย (เรียก qort05/detail)
-
+        // อนุมัติ W → A
         [AllowAnonymous]
         [HttpPost("approve")]
         public async Task<ActionResult<string>> Approve([FromBody] Approve.Command command)
             => Ok(await Mediator.Send(command));
 
+        // ส่งกลับ W → R
         [AllowAnonymous]
         [HttpPost("reject")]
         public async Task<ActionResult<string>> Reject([FromBody] Reject.Command command)
             => Ok(await Mediator.Send(command));
 
+        // ยกเลิกการอนุมัติและส่งกลับ A → R (เฉพาะ rev ล่าสุด + ยังไม่มีผล)
         [AllowAnonymous]
         [HttpPost("revoke-approve")]
         public async Task<ActionResult<string>> RevokeApprove([FromBody] RevokeApprove.Command command)
             => Ok(await Mediator.Send(command));
 
+        // ยกเลิกโดยผู้อนุมัติ W/A → C
         [AllowAnonymous]
         [HttpPost("cancel")]
         public async Task<ActionResult<string>> Cancel([FromBody] CancelByApprover.Command command)

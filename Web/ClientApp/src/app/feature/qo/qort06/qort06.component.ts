@@ -9,6 +9,7 @@ import { Qort05Service } from '../qort05/qort05.service';
 import { filter, switchMap } from 'rxjs';
 import { CancelReasonComponent } from '@app/shared/components/cancel-reason/cancel-reason.component';
 
+// หน้าอนุมัติแฟ้มราคา QORT06 — เลือกหลายรายการ + อนุมัติ/ส่งกลับ/ยกเลิก/ยกเลิกอนุมัติ ตามสถานะที่ค้นหา
 @Component({
   selector: 'x-qort06',
   templateUrl: './qort06.component.html'

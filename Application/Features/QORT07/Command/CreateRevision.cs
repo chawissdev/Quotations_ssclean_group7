@@ -1,4 +1,5 @@
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Features.QORT05.DTO;
 using Application.Interfaces;
 using Domain.Entities.QO;
@@ -7,11 +8,14 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace Application.Features.QORT07.Command
 {
+    // สร้าง revision ใหม่จากแฟ้มราคาต้นฉบับ (status=A, is_max_rev, ยังไม่หมดอายุ)
+    // clone บรรทัดจาก DB ตาม flag N/E/D/A — ไม่เชื่อค่าที่ frontend ส่งมา (กันปลอม flag)
     public class CreateRevision
     {
         public class Command : ICommand<Guid>
@@ -39,24 +43,24 @@ namespace Application.Features.QORT07.Command
                 // Load source price list
                 var source = await _context.Set<QoPriceMaster>()
                     .FirstOrDefaultAsync(x => x.PlId == request.SourcePlId, cancellationToken)
-                    ?? throw new Exception("ไม่พบข้อมูลแฟ้มราคาต้นฉบับ");
+                    ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05020");
 
                 // CanNewRevision (requirement QORT07): สร้าง revision ใหม่ได้เฉพาะ status='A' && is_max_rev && end_date > now
                 // ต้อง validate ที่ backend ด้วย ไม่พึ่งแค่การซ่อนปุ่มฝั่ง UI (Architecture Guideline 4.4)
                 if (source.Status != "A")
-                    throw new Exception("แฟ้มราคาต้นฉบับต้องมีสถานะอนุมัติเท่านั้น");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05021");
 
                 // Concurrency check: is_max_rev must still be true
                 if (!source.IsMaxRev)
-                    throw new Exception("มีผู้บันทึกการเปลี่ยนแปลงแฟ้มราคานี้ไปก่อนแล้ว");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05022");
 
                 // ราคาต้องยังมีผลอยู่ (ยังไม่หมดอายุ) ถึงจะสร้าง revision ใหม่ได้
                 if (source.EndDate.HasValue && source.EndDate.Value <= DateTimeOffset.Now)
-                    throw new Exception("แฟ้มราคานี้สิ้นสุดการใช้งานแล้ว ไม่สามารถสร้าง Revision ใหม่ได้");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05023");
 
                 // Validate end_date
                 if (request.EndDate.HasValue && request.EndDate.Value < DateTimeOffset.Now)
-                    throw new Exception("วันที่สิ้นสุดต้องไม่ย้อนหลังกว่าปัจจุบัน");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05024");
 
                 // Find last rev_no for this pl_code
                 var lastRevNo = await _context.Set<QoPriceMaster>()
@@ -152,7 +156,7 @@ namespace Application.Features.QORT07.Command
                 {
                     var flag = (item.RevisionFlag ?? "N").Trim().ToUpperInvariant();
                     if (flag != "N" && flag != "E" && flag != "D" && flag != "A")
-                        throw new Exception($"ประเภทการแก้ไขไม่ถูกต้อง: {item.RevisionFlag}");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05025", item.RevisionFlag ?? "");
 
                     QoPriceDetail line;
 
@@ -160,9 +164,9 @@ namespace Application.Features.QORT07.Command
                     {
                         // บรรทัดเพิ่มใหม่ — ต้องมีข้อมูลสินค้า/ราคาครบ
                         if (item.ItemId <= 0)
-                            throw new Exception("กรุณาเลือกสินค้าสำหรับรายการที่เพิ่มใหม่");
+                            throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05026");
                         if (item.ExfacPrice == null)
-                            throw new Exception("กรุณาระบุราคาขายสำหรับรายการที่เพิ่มใหม่");
+                            throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05027");
 
                         line = new QoPriceDetail
                         {
@@ -184,7 +188,7 @@ namespace Application.Features.QORT07.Command
                     {
                         // N / E / D ต้องอ้างอิงบรรทัดต้นฉบับเสมอ — กันการปลอม flag เพื่อแก้ field ต้องห้าม
                         if (item.PlDetailId == Guid.Empty || !sourceById.TryGetValue(item.PlDetailId, out var src))
-                            throw new Exception("ไม่พบบรรทัดต้นฉบับสำหรับการแก้ไขนี้");
+                            throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05028");
 
                         line = new QoPriceDetail
                         {

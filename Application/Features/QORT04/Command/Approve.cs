@@ -7,8 +7,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.QORT04.Command
 {
+    // อนุมัติทะเบียนลูกค้า (เลือกได้หลายรายการ): W → A
     public class Approve
     {
+        // รับ id หลายตัวเพื่ออนุมัติพร้อมกัน
         public class Command : ICommand<string>
         {
             public List<Guid> ArMasterIds { get; set; } = new();
@@ -26,6 +28,7 @@ namespace Application.Features.QORT04.Command
                     .Where(x => request.ArMasterIds.Contains(x.ArMasterId))
                     .ToListAsync(cancellationToken);
 
+                // อนุมัติได้เฉพาะที่อยู่สถานะรออนุมัติ และยังเปิดใช้งานอยู่
                 foreach (var ar in records)
                 {
                     if (ar.ArStatus != "W")
@@ -45,6 +48,7 @@ namespace Application.Features.QORT04.Command
         }
     }
 
+    // ผู้อนุมัติส่งกลับ: W → R
     public class Reject
     {
         public class Command : ICommand<string>
@@ -66,8 +70,7 @@ namespace Application.Features.QORT04.Command
                     .FirstOrDefaultAsync(x => x.ArMasterId == request.ArMasterId, cancellationToken)
                     ?? throw new Exception("ไม่พบข้อมูลลูกค้า");
 
-                // QORT04 = หน้าอนุมัติ ผู้อนุมัติทำงานกับสถานะ W (รออนุมัติ) เท่านั้น
-                // การส่งกลับจากสถานะ S (รอตรวจสอบ) เป็นหน้าที่ของผู้ตรวจสอบในหน้า QORT03
+                // ส่งกลับได้เฉพาะสถานะ W เท่านั้น (ส่งกลับจาก S เป็นหน้าที่ QORT03)
                 if (ar.ArStatus != "W")
                     throw new Exception("สถานะปัจจุบันไม่สามารถส่งกลับได้ (ต้องอยู่ในสถานะรออนุมัติ)");
 

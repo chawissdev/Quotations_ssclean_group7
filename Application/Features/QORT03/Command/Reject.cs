@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.QORT03.Command
 {
+    // ผู้ตรวจสอบส่งกลับ: S → R (พร้อมเหตุผล/หมายเหตุ) ทำที่หน้า QORT03
     public class Reject
     {
         public class Command : ICommand<string>
@@ -28,8 +29,7 @@ namespace Application.Features.QORT03.Command
                     .FirstOrDefaultAsync(x => x.ArMasterId == request.ArMasterId, cancellationToken)
                     ?? throw new Exception("ไม่พบข้อมูลลูกค้า");
 
-                // QORT03 = หน้าตรวจสอบ ผู้ตรวจสอบส่งกลับได้เฉพาะตอนสถานะ S (รอตรวจสอบ)
-                // การส่งกลับจากสถานะ W (รออนุมัติ) เป็นหน้าที่ของผู้อนุมัติในหน้า QORT04 (ดู Approve.Reject)
+                // ส่งกลับได้เฉพาะสถานะ S เท่านั้น (ส่งกลับจาก W เป็นหน้าที่ QORT04)
                 if (ar.ArStatus != "S")
                     throw new Exception("สถานะปัจจุบันไม่สามารถส่งกลับได้ (ต้องอยู่ในสถานะรอตรวจสอบ)");
 

@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Features.QORT03.DTO;
 using Application.Features.QORT09.DTO;
 using Application.Interfaces;
@@ -68,7 +70,7 @@ namespace Application.Features.QORT09.Command
                 }
                 else
                 {
-                    throw new Exception("⚠️ กรุณาระบุประเภทโปรโมชั่น");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09007");
                 }
 
                 bool needConditions = proType == PromotionValidationRules.PROMO_DISCOUNT
@@ -122,7 +124,7 @@ namespace Application.Features.QORT09.Command
                     var dup = await _context.Set<QoProMaster>()
                         .Where(x => x.OuCode == "1001" && x.ProDescTh == request.ProDescTh && x.IsMaxRev)
                         .FirstOrDefaultAsync(cancellationToken);
-                    if (dup != null) throw new Exception("ชื่อโปรโมชั่นซ้ำในระบบ");
+                    if (dup != null) throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09005");
 
                     master = new QoProMaster
                     {
@@ -140,12 +142,12 @@ namespace Application.Features.QORT09.Command
                     master = await _context.Set<QoProMaster>()
                         .Where(x => x.ProId == request.ProId)
                         .FirstOrDefaultAsync(cancellationToken)
-                        ?? throw new Exception("ไม่พบข้อมูลโปรโมชั่น");
+                        ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09001");
 
                     // แก้ไขได้เฉพาะสถานะ บันทึก (N) หรือ ส่งกลับเพื่อแก้ไข (R)
                     // R = ถูกตีกลับจาก QORT10 ให้เจ้าของโปรกลับมาแก้ แล้วยืนยันส่งใหม่ได้
                     if (master.Status != "N" && master.Status != "R")
-                        throw new Exception("แก้ไขได้เฉพาะโปรโมชั่นสถานะบันทึก (N) หรือ ส่งกลับ (R) เท่านั้น");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09002");
                 }
 
                 master.ProTypeId = request.ProTypeId;
@@ -231,7 +233,7 @@ namespace Application.Features.QORT09.Command
 
                 var missing = arCodes.Except(existing).ToList();
                 if (missing.Any())
-                    throw new Exception($"⚠️ ไม่พบรหัสลูกค้าในระบบ: {string.Join(", ", missing)}");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09006", string.Join(", ", missing));
             }
 
             private async Task SaveDetailsAsync(Guid proId, List<QoProDetailItemDTO> items, CancellationToken token)

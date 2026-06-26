@@ -1,4 +1,4 @@
-// Web/Controllers/QO/Qort04Controller.cs
+// API อนุมัติทะเบียนลูกค้า QORT04 — รับ request แล้วส่งต่อ Application ผ่าน Mediator
 
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -12,19 +12,19 @@ namespace Web.Controllers.QO
 {
     public class Qort04Controller : BaseController
     {
-        // หน้าค้นหา — ส่วนใหญ่แสดงเฉพาะ status = W (รออนุมัติ)
+        // ค้นหารายการรออนุมัติ (default status W) — detail ใช้ร่วมกับ qort03/detail
         [AllowAnonymous]
         [HttpPost("list")]
         public async Task<ActionResult<List<QoArListDTO>>> Post([FromBody] List.Query query)
             => Ok(await Mediator.Send(query));
 
-        // Detail ใช้ร่วมกับ QORT03 controller ได้เลย (เรียก qort03/detail)
-
+        // อนุมัติหลายรายการ W → A
         [AllowAnonymous]
         [HttpPost("approve")]
         public async Task<ActionResult<string>> Approve([FromBody] Approve.Command command)
             => Ok(await Mediator.Send(command));
 
+        // ส่งกลับ W → R
         [AllowAnonymous]
         [HttpPost("reject")]
         public async Task<ActionResult<string>> Reject([FromBody] Reject.Command command)

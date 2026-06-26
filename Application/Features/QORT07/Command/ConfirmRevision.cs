@@ -1,15 +1,18 @@
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace Application.Features.QORT07.Command
 {
+    // ยืนยัน revision: N/R → W (เฉพาะบรรทัด N → W, ไม่แตะ C) — ใช้ไม่ได้กับ rev 0
     public class ConfirmRevision
     {
         public class Command : ICommand<string>
@@ -27,13 +30,13 @@ namespace Application.Features.QORT07.Command
             {
                 var master = await _context.Set<QoPriceMaster>()
                     .FirstOrDefaultAsync(x => x.PlId == request.PlId, cancellationToken)
-                    ?? throw new Exception("ไม่พบข้อมูลแฟ้มราคา");
+                    ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05001");
 
                 if (master.RevNo == 0)
-                    throw new Exception("ไม่สามารถใช้คำสั่งนี้กับ Revision 0 ได้");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05019");
 
                 if (master.Status != "N" && master.Status != "R")
-                    throw new Exception("สถานะปัจจุบันไม่สามารถยืนยันได้");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05004");
 
                 master.Status = "W";
 

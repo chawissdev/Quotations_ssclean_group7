@@ -1,3 +1,4 @@
+// เรียก API ขอเปลี่ยนแปลง/ตั้งราคา QORT07 (list/master + createRevision/confirm/cancel)
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';

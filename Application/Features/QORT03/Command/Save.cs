@@ -8,8 +8,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.QORT03.Command
 {
+    // บันทึกทะเบียนลูกค้า (master + ตารางลูกทั้งหมด) — สร้างใหม่ = status N, แก้เดิม = อัปเดต
     public class Save
     {
+        // ข้อมูลที่หน้าจอส่งมา: ฟิลด์ master + รายการผู้ติดต่อ/สกุลเงิน/จัดส่ง/ที่อยู่ออกใบกำกับ
         public class Command : ICommand<Guid>
         {
             public Guid ArMasterId { get; set; }
@@ -78,10 +80,12 @@ namespace Application.Features.QORT03.Command
 
             public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
+                // เช็คฟิลด์บังคับฝั่ง backend ก่อนเสมอ
                 ValidateRequiredFields(request);
 
                 QoArMaster ar;
 
+                // สร้างใหม่: กันชื่อซ้ำ → gen ar_code → ตั้ง status N
                 if (request.ArMasterId == Guid.Empty)
                 {
                     var dup = _context.Set<QoArMaster>()
@@ -98,6 +102,7 @@ namespace Application.Features.QORT03.Command
                     };
                     await _context.Set<QoArMaster>().AddAsync(ar, cancellationToken);
                 }
+                // แก้เดิม: ห้ามแก้ลูกค้าที่อนุมัติแล้ว/ปิดใช้งานแล้ว
                 else
                 {
                     ar = await _context.Set<QoArMaster>()
@@ -164,7 +169,7 @@ namespace Application.Features.QORT03.Command
 
                 await _context.SaveChangesAsync(cancellationToken);
 
-                // seq รันรวมทุก contact_flag ต่อ ลูกค้า (FK = ar_code)
+                // บันทึกตารางลูกตาม RowState (Add/Edit/Delete) — contact seq รันรวม flag 1+2 ต่อลูกค้า
                 decimal contactSeq = await _context.Set<QoArContact>()
                     .Where(x => x.ArCode == ar.ArCode)
                     .MaxAsync(x => x.ContactSeq, cancellationToken) ?? 0;
@@ -180,7 +185,7 @@ namespace Application.Features.QORT03.Command
                 return ar.ArMasterId;
             }
 
-            // เช็คฟิลด์บังคับ (มี * ในหน้าจอ) ฝั่ง backend ด้วย — เผื่อมีการเรียก API ตรงข้าม frontend validation
+            // ฟิลด์บังคับ (ดอกจันในหน้าจอ) — กันกรณียิง API ตรงข้าม frontend
             private static void ValidateRequiredFields(Command request)
             {
                 var missing = new List<string>();
@@ -199,10 +204,9 @@ namespace Application.Features.QORT03.Command
                     throw new Exception($"กรุณากรอกข้อมูลให้ครบถ้วน: {string.Join(", ", missing)}");
             }
 
+            // gen ar_code เลข 5 หลักเริ่มที่ 10001 ไล่หาเลขว่างถัดไป
             private async Task<string> GenerateArCodeAsync(CancellationToken token)
             {
-                // รูปแบบใหม่: ar_code เป็นเลข 5 หลัก เริ่มที่ 10001 (เดิมคือ C00001)
-                // running เริ่มที่ 1 แล้วบวก 10000 เพื่อให้ตัวแรกคือ 10001
                 int running = 1;
                 string newCode;
                 do
@@ -216,6 +220,7 @@ namespace Application.Features.QORT03.Command
                 return newCode;
             }
 
+            // ผู้ติดต่อ: flag 1=ปกติ 2=ฉุกเฉิน — Add ต่อ seq, Edit แก้ตาม id, Delete ลบจริง
             private async Task<decimal> SaveContactsAsync(string arCode, List<QoArContactDTO> contacts, int flag, decimal seq, CancellationToken token)
             {
                 foreach (var c in contacts)
@@ -259,6 +264,7 @@ namespace Application.Features.QORT03.Command
                 return seq;
             }
 
+            // สกุลเงินของลูกค้า — Add/Edit/Delete ตาม RowState
             private async Task SaveCurrenciesAsync(string arCode, List<QoArCurrencyDTO> items, CancellationToken token)
             {
                 decimal seq = await _context.Set<QoArCurrency>()
@@ -293,6 +299,7 @@ namespace Application.Features.QORT03.Command
                 }
             }
 
+            // สถานที่จัดส่ง — Add/Edit/Delete ตาม RowState
             private async Task SaveDeliveriesAsync(string arCode, List<QoArDeliveryDTO> items, CancellationToken token)
             {
                 decimal seq = await _context.Set<QoArDelivery>()
@@ -357,6 +364,7 @@ namespace Application.Features.QORT03.Command
                 }
             }
 
+            // ที่อยู่ออกใบกำกับภาษี — Add/Edit/Delete ตาม RowState
             private async Task SaveInvoiceAddrsAsync(string arCode, List<QoArInvoiceAddrDTO> items, CancellationToken token)
             {
                 decimal seq = await _context.Set<QoArInvoiceAddr>()

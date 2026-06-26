@@ -1,4 +1,5 @@
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Features.QODT01.DTO;
 using Application.Interfaces;
 using Domain.Entities.QO;
@@ -7,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -55,27 +57,27 @@ namespace Application.Features.QODT01.Command
             {
                 var master = await _context.Set<QoMaster>()
                     .FirstOrDefaultAsync(x => x.QoId == request.QoId, cancellationToken)
-                    ?? throw new Exception("ไม่พบใบเสนอราคา");
+                    ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01001");
 
                 // กันพลาด: ถ้าใบนี้ถูกทำ revision ใหม่ไปแล้ว (ไม่ใช่ revision ล่าสุด) ห้ามแก้ไขทับ
                 if (!master.IsMaxRev)
-                    throw new Exception("ใบเสนอราคานี้ไม่ใช่ revision ล่าสุด ไม่สามารถแก้ไขได้");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01008");
 
                 // requirement B115: ราคามีผลถึง (end_date) กับจำนวนวัน (lead_time)
                 bool hasEndDate = request.EndDate != null;
                 bool hasLeadTime = request.LeadTime != null && request.LeadTime > 0;
 
                 if (!hasEndDate && !hasLeadTime)
-                    throw new Exception("กรุณาระบุ 'ราคามีผลถึง' (วันที่) หรือ 'จำนวนวันนับจากวันที่เสนอราคา' อย่างใดอย่างหนึ่ง");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01005");
 
                 if (hasEndDate && hasLeadTime)
-                    throw new Exception("กรุณาระบุ 'ราคามีผลถึง' หรือ 'จำนวนวัน' อย่างใดอย่างหนึ่งเท่านั้น");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01004");
 
                 if (hasEndDate)
                 {
                     var qoDateVal = (request.QoDate ?? master.QoDate ?? DateTime.Today).Date;
                     if (request.EndDate!.Value.Date <= qoDateVal)
-                        throw new Exception("'ราคามีผลถึง' ต้องเป็นวันที่หลังวันที่เสนอราคา");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01006");
                 }
 
                 // อัปเดตฟิลด์หลัก (ไม่แตะ QoNo/RevNo/IsMaxRev/RevisionRemark/Status)
@@ -197,11 +199,36 @@ namespace Application.Features.QODT01.Command
                     });
                 }
 
+                // ส่ง master.ArCode เข้าไปด้วย เพื่อให้ตัวคำนวณ re-check สิทธิ์ลูกค้า
+                // (customer_cond / qo_pro_ar) ก่อนคิดส่วนลด เหมือนใน SaveQoRevision
                 var discountResult = await PromotionDiscountCalculator.CalculateAsync(
-                    _context, request.Items, selectedProIds, cancellationToken);
+                    _context, request.Items, selectedProIds, cancellationToken, master.ArCode);
 
                 decimal totDiscAmtTotal = discountResult.TotDiscAmt;
                 decimal discRateTotal = discountResult.DiscRate;
+
+                // ── ของแถม (PROFREE): append qo_detail บรรทัดใหม่ net 0 + "(ของแถม)" — ไม่นับรวม gross ──
+                foreach (var fg in discountResult.FreeGoods)
+                {
+                    detailItemsToAdd.Add(new QoDetailItem
+                    {
+                        QoDetId = Guid.NewGuid(),
+                        QoId = master.QoId,
+                        ItemId = fg.ItemId,
+                        ItemDesc = "(ของแถม)",
+                        UnitId = fg.UnitId,
+                        UPriceList = fg.UPriceList,
+                        UPriceEx = 0,
+                        Qty = fg.Qty,
+                        GrossAmt = 0,
+                        NetAmt = 0,
+                        VatAmt = 0,
+                        TotalAmt = 0,
+                        LocalAmt = 0,
+                        PlId = fg.PlId,
+                        RevisionFlag = false
+                    });
+                }
 
                 var contentsToAdd = new List<QoContent>();
                 int seq = 1;

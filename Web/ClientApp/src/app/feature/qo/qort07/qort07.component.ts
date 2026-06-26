@@ -7,6 +7,7 @@ import { QoPriceListDTO, priceStatusLabelKey, priceStatusSeverity, PTagSeverity 
 import { Qort07Service, Qort07ListQuery } from './qort07.service';
 import { filter } from 'rxjs';
 
+// หน้าค้นหาขอเปลี่ยนแปลง/ตั้งราคา QORT07 — ตาราง + ปุ่ม "+" สร้าง revision จากแฟ้มราคาที่อนุมัติแล้ว
 @Component({
   selector: 'x-qort07',
   templateUrl: './qort07.component.html'

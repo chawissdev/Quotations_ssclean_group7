@@ -1,10 +1,12 @@
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -28,10 +30,10 @@ namespace Application.Features.QODT01.Command
             {
                 var master = await _context.Set<QoMaster>()
                     .FirstOrDefaultAsync(x => x.QoId == request.QoId, cancellationToken)
-                    ?? throw new Exception("ไม่พบใบเสนอราคา");
+                    ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01001");
 
                 if (master.Status != "N" && master.Status != "R")
-                    throw new Exception("สถานะปัจจุบันไม่สามารถยืนยันส่งอนุมัติได้");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01010");
 
                 master.Status = "W";
 

@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { QoPriceListDTO, priceStatusLabelKey, priceStatusSeverity, PTagSeverity } from '@app/models/qo/qo-price.model';
 import { Qort05Service, Qort05ListQuery } from './qort05.service';
 
+// หน้าค้นหาแฟ้มราคา QORT05 — ตาราง + ตัวกรอง + ปุ่มเข้า detail (default เฉพาะ rev ล่าสุด)
 @Component({
   selector: 'x-qort05',
   templateUrl: './qort05.component.html'

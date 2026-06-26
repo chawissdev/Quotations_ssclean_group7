@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.QORT03.Command
 {
+    // ผู้ตรวจสอบส่งคำขออนุมัติ: S → W (ทำที่หน้า QORT03)
     public class Review
     {
         public class Command : ICommand<string>
@@ -26,6 +27,7 @@ namespace Application.Features.QORT03.Command
                     .FirstOrDefaultAsync(x => x.ArMasterId == request.ArMasterId, cancellationToken)
                     ?? throw new Exception("ไม่พบข้อมูลลูกค้า");
 
+                // ส่งอนุมัติได้เฉพาะที่อยู่สถานะรอตรวจสอบ
                 if (ar.ArStatus != "S")
                     throw new Exception("สถานะปัจจุบันไม่สามารถส่งอนุมัติได้ (ต้องอยู่ในสถานะรอตรวจสอบ)");
 

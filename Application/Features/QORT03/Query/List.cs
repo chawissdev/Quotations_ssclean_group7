@@ -6,6 +6,7 @@ using MediatR;
 
 namespace Application.Features.QORT03.Query
 {
+    // ค้นหารายการทะเบียนลูกค้า + เติมชื่อ (พนักงาน/ช่องทาง/เขต/ประเภท) จากตารางอ้างอิง
     public class List
     {
         public class Query : IRequest<List<QoArListDTO>>
@@ -32,6 +33,7 @@ namespace Application.Features.QORT03.Query
 
             public async Task<List<QoArListDTO>> Handle(Query request, CancellationToken cancellationToken)
             {
+                // กรองตามเงื่อนไขค้นหา (ในประเทศ/กลุ่ม/รหัส/ชื่อ/เลขภาษี/สถานะ/ใช้งาน)
                 var source = _context.Set<QoArMaster>().Where(ar => ar.OuCode == "1001");
 
                 if (!string.IsNullOrWhiteSpace(request.CountryFlag))
@@ -55,11 +57,6 @@ namespace Application.Features.QORT03.Query
                                 IdCard = ar.IdCard,
                                 SoMaintypeId = ar.SoMaintypeId,
                                 ArStatus = ar.ArStatus,
-                                ArStatusName = ar.ArStatus == "N" ? "บันทึก" :
-                                               ar.ArStatus == "S" ? "รอตรวจสอบ" :
-                                               ar.ArStatus == "W" ? "รออนุมัติ" :
-                                               ar.ArStatus == "A" ? "อนุมัติ" :
-                                               ar.ArStatus == "R" ? "ส่งกลับ" : "-",
                                 SalesApprovedDate = ar.SalesApprovedDate,
                                 Active = ar.Active,
                             };
@@ -79,11 +76,9 @@ namespace Application.Features.QORT03.Query
                 if (request.Active.HasValue)
                     query = query.Where(x => x.Active == request.Active);
 
-                // เรียงตามรหัสลูกค้า (ar_code) น้อยไปมาก — pattern เดียวกับ QORT05 ที่เรียงด้วย pl_code
                 var result = query.OrderBy(x => x.ArCode).ToList();
 
-                // เติมชื่อพนักงานขาย (SalesName) + พนักงานเก็บเงิน (EmpName) — join ตาราง tm.employee ด้วย SalesId/EmpId = employee_code
-                // (sales_id/emp_id ไม่มี FK ไป tm.employee จริง ๆ จึง join ด้วย employee_code ตรง ๆ เหมือนกันทั้งคู่)
+                // เติมชื่อพนักงานขาย/เก็บเงิน — join tm.employee ด้วย employee_code (ไม่มี FK)
                 var salesIds = result.Where(x => !string.IsNullOrWhiteSpace(x.SalesId))
                                       .Select(x => x.SalesId!)
                                       .ToList();
@@ -109,7 +104,7 @@ namespace Application.Features.QORT03.Query
                         {
                             item.SalesName = employeeNameMap.TryGetValue(item.SalesId, out var salesName) && !string.IsNullOrWhiteSpace(salesName)
                                 ? salesName
-                                : item.SalesId; // fallback: หาชื่อไม่เจอ แสดงรหัสตรงๆ แทน
+                                : item.SalesId; // หาชื่อไม่เจอ → แสดงรหัสแทน
                         }
 
                         if (!string.IsNullOrWhiteSpace(item.EmpId))

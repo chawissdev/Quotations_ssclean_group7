@@ -3,6 +3,7 @@ using System.Collections.Generic;
 
 namespace Application.Features.QORT03.DTO
 {
+    // 1 แถวในตารางค้นหา (รวมชื่อที่ join มาแล้ว)
     public class QoArListDTO
     {
         public Guid ArMasterId { get; set; }
@@ -26,11 +27,11 @@ namespace Application.Features.QORT03.DTO
         public string? SoMaintypeId { get; set; }
         public string? SoMaintypeName { get; set; }
         public string? ArStatus { get; set; }
-        public string? ArStatusName { get; set; }
         public DateTime? SalesApprovedDate { get; set; }
         public bool? Active { get; set; }
     }
 
+    // ข้อมูลเต็มของทะเบียนลูกค้า 1 ราย (ใช้ทั้งโหลดและบันทึก) + ตารางลูก
     public class QoArDetailDTO
     {
         public Guid ArMasterId { get; set; }
@@ -95,6 +96,7 @@ namespace Application.Features.QORT03.DTO
         public List<QoArInvoiceAddrDTO> InvoiceAddresses { get; set; } = new();
     }
 
+    // ผู้ติดต่อ (ใช้ทั้ง flag 1 ปกติ และ flag 2 ฉุกเฉิน)
     public class QoArContactDTO
     {
         public Guid ArContactId { get; set; }
@@ -107,6 +109,7 @@ namespace Application.Features.QORT03.DTO
         public RowState RowState { get; set; }
     }
 
+    // สกุลเงินของลูกค้า
     public class QoArCurrencyDTO
     {
         public Guid ArCurrencyId { get; set; }
@@ -115,6 +118,7 @@ namespace Application.Features.QORT03.DTO
         public RowState RowState { get; set; }
     }
 
+    // สถานที่จัดส่ง (มีที่อยู่ + ท่าเรือต้นทาง/ปลายทาง)
     public class QoArDeliveryDTO
     {
         public Guid ArDeliveryId { get; set; }
@@ -138,6 +142,7 @@ namespace Application.Features.QORT03.DTO
         public RowState RowState { get; set; }
     }
 
+    // ที่อยู่ออกใบกำกับภาษี
     public class QoArInvoiceAddrDTO
     {
         public Guid ArInvoiceAddrId { get; set; }
@@ -159,6 +164,7 @@ namespace Application.Features.QORT03.DTO
         public RowState RowState { get; set; }
     }
 
+    // สถานะของแถวในตารางลูก — บอก backend ว่าจะ เพิ่ม/แก้/ลบ
     public enum RowState
     {
         Normal = 0,

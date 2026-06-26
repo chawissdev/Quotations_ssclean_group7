@@ -1,3 +1,4 @@
+// เรียก API แฟ้มราคา QORT05 (list/detail/master/products/save/confirm/cancel) + ร่าง/บันทึก revision (qort07)
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';

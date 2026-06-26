@@ -1,15 +1,18 @@
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace Application.Features.QORT07.Command
 {
+    // ยกเลิก revision: N/R → C (บังคับหมายเหตุ) + คืน is_max_rev ให้ rev ก่อนหน้า — ใช้ไม่ได้กับ rev 0
     public class CancelRevision
     {
         public class Command : ICommand<string>
@@ -27,17 +30,17 @@ namespace Application.Features.QORT07.Command
             public async Task<string> Handle(Command request, CancellationToken cancellationToken)
             {
                 if (string.IsNullOrWhiteSpace(request.Note))
-                    throw new Exception("กรุณาระบุหมายเหตุการยกเลิก");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05002");
 
                 var master = await _context.Set<QoPriceMaster>()
                     .FirstOrDefaultAsync(x => x.PlId == request.PlId, cancellationToken)
-                    ?? throw new Exception("ไม่พบข้อมูลแฟ้มราคา");
+                    ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05001");
 
                 if (master.RevNo == 0)
-                    throw new Exception("ไม่สามารถใช้คำสั่งนี้กับ Revision 0 ได้");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05019");
 
                 if (master.Status != "N" && master.Status != "R")
-                    throw new Exception("สถานะปัจจุบันไม่สามารถยกเลิกได้");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05003");
 
                 // Find the source (previous max revision) and restore its is_max_rev
                 var sourceMaster = await _context.Set<QoPriceMaster>()

@@ -1,4 +1,4 @@
-// Angular/feature/qo/qort03/qort03.resolver.ts
+// โหลดข้อมูลล่วงหน้าก่อนเข้าหน้า: list / detail (จาก state) / master dropdown
 
 import { inject } from '@angular/core';
 import { ActivatedRouteSnapshot, ResolveFn, Router, RouterStateSnapshot } from '@angular/router';
@@ -8,6 +8,7 @@ import { Qort03Service } from './qort03.service';
 export const qoArList: ResolveFn<QoArListDTO[]> =
   () => inject(Qort03Service).list();
 
+// อ่าน arMasterId จาก navigation state — ไม่มี = ฟอร์มเปล่าสำหรับสร้างใหม่
 export const qoArDetail: ResolveFn<QoArDetailDTO> =
   (route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => {
     const { arMasterId } = inject(Router).getCurrentNavigation()?.extras.state as { arMasterId: string } || { arMasterId: '' };

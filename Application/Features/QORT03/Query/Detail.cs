@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.QORT03.Query
 {
+    // โหลดทะเบียนลูกค้า 1 ราย พร้อมตารางลูกทั้งหมด (อ่านอย่างเดียว — AsNoTracking)
     public class Detail
     {
         public class Query : IRequest<QoArDetailDTO>
@@ -86,6 +87,7 @@ namespace Application.Features.QORT03.Query
 
                 if (ar == null) throw new Exception("ไม่พบข้อมูลลูกค้า");
 
+                // ผู้ติดต่อปกติ (flag 1)
                 ar.Contacts = await _context.Set<QoArContact>()
                     .AsNoTracking()
                     .Where(x => x.ArCode == ar.ArCode && x.ContactFlag == 1)
@@ -101,6 +103,7 @@ namespace Application.Features.QORT03.Query
                         ContactFlag = x.ContactFlag,
                     }).ToListAsync(cancellationToken);
 
+                // ผู้ติดต่อกรณีเร่งด่วน (flag 2)
                 ar.EmergencyContacts = await _context.Set<QoArContact>()
                     .AsNoTracking()
                     .Where(x => x.ArCode == ar.ArCode && x.ContactFlag == 2)
@@ -116,6 +119,7 @@ namespace Application.Features.QORT03.Query
                         ContactFlag = x.ContactFlag,
                     }).ToListAsync(cancellationToken);
 
+                // สกุลเงิน
                 ar.Currencies = await _context.Set<QoArCurrency>()
                     .AsNoTracking()
                     .Where(x => x.ArCode == ar.ArCode)
@@ -127,6 +131,7 @@ namespace Application.Features.QORT03.Query
                         IsDefault = x.IsDefault,
                     }).ToListAsync(cancellationToken);
 
+                // สถานที่จัดส่ง
                 ar.Deliveries = await _context.Set<QoArDelivery>()
                     .AsNoTracking()
                     .Where(x => x.ArCode == ar.ArCode)
@@ -153,6 +158,7 @@ namespace Application.Features.QORT03.Query
                         DestinationPort = x.DestinationPort,
                     }).ToListAsync(cancellationToken);
 
+                // ที่อยู่ออกใบกำกับภาษี
                 ar.InvoiceAddresses = await _context.Set<QoArInvoiceAddr>()
                     .AsNoTracking()
                     .Where(x => x.ArCode == ar.ArCode)

@@ -60,9 +60,6 @@ namespace Application.Features.QORT04.Query
                                 EmpId = ar.EmpId,
                                 SoMaintypeId = ar.SoMaintypeId,
                                 ArStatus = ar.ArStatus,
-                                ArStatusName = ar.ArStatus == "W" ? "รออนุมัติ" :
-                                               ar.ArStatus == "A" ? "อนุมัติ" :
-                                               ar.ArStatus == "R" ? "ส่งกลับ" : ar.ArStatus,
                                 SalesApprovedDate = ar.SalesApprovedDate,
                                 Active = ar.Active,
                             };

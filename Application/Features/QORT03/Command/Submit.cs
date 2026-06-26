@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.QORT03.Command
 {
+    // ยืนยันทะเบียนลูกค้า: N/R → S (ถ้ามี flow ตรวจสอบ) หรือ → W (ถ้าไม่มี)
     public class Submit
     {
         public class Command : ICommand<string>
@@ -27,16 +28,19 @@ namespace Application.Features.QORT03.Command
                     .FirstOrDefaultAsync(x => x.ArMasterId == request.ArMasterId, cancellationToken)
                     ?? throw new Exception("ไม่พบข้อมูลลูกค้า");
 
+                // ยืนยันได้เฉพาะสถานะบันทึก/ส่งกลับ
                 if (ar.ArStatus != "N" && ar.ArStatus != "R")
                     throw new Exception("สถานะปัจจุบันไม่สามารถยืนยันได้");
 
                 ValidateRequiredFields(ar);
 
+                // อ่าน flag db_parameter ว่าระบบเปิด flow ตรวจสอบหรือไม่
                 var param = await _context.Set<Domain.Entities.SU.Parameter>()
                     .AsNoTracking()
                     .Where(x => x.ParameterGroupCode == "QO" && x.ParameterCode == "QO_AR_MASTER_REVIEW")
                     .FirstOrDefaultAsync(cancellationToken);
 
+                // Y = เข้า S รอตรวจสอบ, N = ข้ามไป W รออนุมัติเลย
                 bool hasReview = param?.ParameterValue == "Y";
                 ar.ArStatus = hasReview ? "S" : "W";
                 ar.SalesPreparedBy = "current_user";
@@ -46,8 +50,7 @@ namespace Application.Features.QORT03.Command
                 return ar.ArStatus;
             }
 
-            // เช็คฟิลด์บังคับ (มี * ในหน้าจอ) ก่อนยืนยัน — กันกรณีข้อมูลเดิมใน DB ยังไม่ครบ
-            // (เช่น สร้างไว้ตั้งแต่ก่อนเพิ่ม validation นี้) หรือเรียก API ตรงข้าม frontend
+            // เช็คฟิลด์บังคับซ้ำก่อนยืนยัน — กันข้อมูลเดิมใน DB ที่ยังไม่ครบ หรือยิง API ตรง
             private static void ValidateRequiredFields(QoArMaster ar)
             {
                 var missing = new List<string>();

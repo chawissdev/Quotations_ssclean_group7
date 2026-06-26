@@ -1,4 +1,5 @@
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Features.QORT05.DTO;
 using Application.Interfaces;
 using Domain.Entities.QO;
@@ -7,11 +8,13 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace Application.Features.QORT05.Command
 {
+    // บันทึกแฟ้มราคา (master + รายการสินค้า + ลูกค้า) — สร้างใหม่ = rev 0 status N, แก้ได้เฉพาะ N/R
     public class Save
     {
         public class Command : ICommand<Guid>
@@ -66,13 +69,13 @@ namespace Application.Features.QORT05.Command
                     master = await _context.Set<QoPriceMaster>()
                         .Where(x => x.PlId == request.PlId)
                         .FirstOrDefaultAsync(cancellationToken)
-                        ?? throw new Exception("ไม่พบข้อมูลแฟ้มราคา");
+                        ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05001");
 
                     if (master.Status == "A")
-                        throw new Exception("ไม่สามารถแก้ไขแฟ้มราคาที่อนุมัติแล้ว");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05012");
 
                     if (master.Status != "N" && master.Status != "R")
-                        throw new Exception("สถานะปัจจุบันไม่สามารถแก้ไขได้");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05005");
                 }
 
                 // Map fields
@@ -110,30 +113,32 @@ namespace Application.Features.QORT05.Command
                 return master.PlId;
             }
 
+            // เช็คฟิลด์บังคับ + วันที่ start ≤ end (validate ฝั่ง backend)
             private static void ValidateRequest(Command request)
             {
                 if (string.IsNullOrWhiteSpace(request.PlType))
-                    throw new Exception("กรุณาเลือกประเภทแฟ้มราคา");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05013");
 
                 if (string.IsNullOrWhiteSpace(request.PlNameTha))
-                    throw new Exception("กรุณาระบุชื่อแฟ้มราคา (ไทย)");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05014");
 
                 if (string.IsNullOrWhiteSpace(request.CurrCode))
-                    throw new Exception("กรุณาเลือกสกุลเงิน");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05015");
 
                 if (string.IsNullOrWhiteSpace(request.VatType))
-                    throw new Exception("กรุณาเลือกประเภทภาษีมูลค่าเพิ่ม");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05016");
 
                 if (request.StartDate == null)
-                    throw new Exception("กรุณาระบุวันที่เริ่มใช้งาน");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05017");
 
                 if (request.EndDate == null)
-                    throw new Exception("กรุณาระบุวันที่สิ้นสุด");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05018");
 
                 if (request.EndDate < request.StartDate)
-                    throw new Exception("วันที่สิ้นสุดต้องมากกว่าหรือเท่ากับวันที่เริ่มใช้งาน");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05006");
             }
 
+            // gen รหัสแฟ้มราคาจาก qo_setup (prefix + running เลขถัดไป)
             private async Task<string> GeneratePlCodeAsync(string plType, CancellationToken token)
             {
                 // qo_setup: pl_type "1"=Standard, "2"=Specific -> running_no prefix (NPP/SPP) + digit width
@@ -195,6 +200,7 @@ namespace Application.Features.QORT05.Command
                 }
             }
 
+            // บันทึกรายการสินค้าตาม RowState (Add/Edit/Delete) — line_status ตาม master
             private async Task SaveItemsAsync(Guid plId, DateTimeOffset? startDate, DateTimeOffset? endDate,
                 string status, List<QoPriceItemDTO> items, CancellationToken token)
             {

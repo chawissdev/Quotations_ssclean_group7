@@ -1,4 +1,5 @@
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
@@ -6,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -34,7 +36,7 @@ namespace Application.Features.QORT06.Command
                 foreach (var master in records)
                 {
                     if (master.Status != "W")
-                        throw new Exception($"แฟ้มราคา {master.PlCode} ไม่อยู่ในสถานะรออนุมัติ");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05007", master.PlCode);
 
                     master.Status = "R";
                     master.ConfirmBy = null;
@@ -81,20 +83,21 @@ namespace Application.Features.QORT06.Command
                 foreach (var master in records)
                 {
                     if (master.Status != "A")
-                        throw new Exception($"แฟ้มราคา {master.PlCode} ไม่อยู่ในสถานะอนุมัติ");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05008", master.PlCode);
+
+                    // ยกเลิกอนุมัติได้เฉพาะ revision ล่าสุดเท่านั้น (Abnormal Case ในชีต QORT06)
+                    if (!master.IsMaxRev)
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05009", master.PlCode);
 
                     // ห้ามส่งกลับถ้ามีผลใช้งานแล้ว
                     if (master.StartDate.HasValue && master.StartDate.Value <= DateTimeOffset.Now)
-                        throw new Exception(
-                            $"แฟ้มราคา {master.PlCode} มีผลใช้งานแล้ว ไม่สามารถส่งกลับได้");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05010", master.PlCode);
 
                     master.Status = "R";
                     master.ConfirmBy = null;
                     master.ConfirmDate = null;
 
-                    // is_max_rev: คงกติกา "มีแถวเดียวต่อ pl_code ที่เป็น true"
-                    // - revision > 0 ที่ถูกยกเลิกอนุมัติ/ส่งกลับ ต้องคืน is_max_rev=true ให้ revision ก่อนหน้า แล้วตั้งตัวนี้ false
-                    // - revision 0 ไม่มีตัวก่อนหน้า ปล่อย is_max_rev คงเดิม (true) ไม่ให้แฟ้มราคากำพร้า
+                    // คืน is_max_rev=true ให้ revision ก่อนหน้า (กติกา: มี max_rev แถวเดียวต่อ pl_code)
                     if (master.RevNo > 0 && master.IsMaxRev)
                     {
                         var prevMaster = await _context.Set<QoPriceMaster>()

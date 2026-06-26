@@ -20,7 +20,6 @@ export interface QoArListDTO {
   empName?: string;
   billingMethod?: string;
   arStatus?: ArStatus;
-  arStatusName?: string;
   salesApprovedDate?: string;
   active?: boolean;
   soMaintypeName?: string;
