@@ -116,6 +116,7 @@ namespace Application.Features.QODT01.DTO
         public string? QoRemark { get; set; }
         public string? LetterClosing { get; set; }
         public string? PaymentDetail { get; set; }
+        public string? DeliveryDetail { get; set; }
         public string? ContactNameQo { get; set; }
         public decimal? GrossAmt { get; set; }
         public decimal? TotDiscAmt { get; set; }
@@ -131,6 +132,7 @@ namespace Application.Features.QODT01.DTO
         public string? ItemName { get; set; }
         public string? ItemDesc { get; set; }
         public decimal UPriceEx { get; set; }   // ราคาเสนอ
+        public decimal UPriceList { get; set; } // ราคาปกติ/ราคาตั้ง สำหรับแสดงมูลค่าของแถม
         public decimal Qty { get; set; }
         public decimal TotalAmt { get; set; }
     }
@@ -238,6 +240,16 @@ namespace Application.Features.QODT01.DTO
         public string? Status { get; set; }
         public string? StatusName { get; set; }
         public string? CurrCode { get; set; }
+        public string? ProType { get; set; }
+        public List<QoQodt01PromotionItemDTO> Items { get; set; } = new();
+    }
+
+    public class QoQodt01PromotionItemDTO
+    {
+        public int? ItemId { get; set; }
+        public string? ItemCode { get; set; }
+        public string? ItemName { get; set; }
+        public decimal? ProItemType { get; set; }
     }
 
     public class QoQodt01ContentDTO

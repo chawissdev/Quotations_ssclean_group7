@@ -13,9 +13,10 @@ export class QuotationPrintService {
     const key = `${this.storagePrefix}${Date.now()}-${Math.random().toString(36).slice(2)}`;
     sessionStorage.setItem(key, JSON.stringify({ printData, showVat, vatType }));
 
-    const url = this.router.serializeUrl(
+    const path = this.router.serializeUrl(
       this.router.createUrlTree(['/qo-print/quotation-print'], { queryParams: { key } })
     );
-    window.open(url, '_blank', 'width=900,height=700');
+    const url = `${window.location.origin}${path}`;
+    window.open(url, `qodt01-quotation-print-${key}`, 'width=900,height=700');
   }
 }

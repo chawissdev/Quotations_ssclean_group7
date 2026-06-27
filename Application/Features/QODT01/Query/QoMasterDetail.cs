@@ -367,6 +367,7 @@ namespace Application.Features.QODT01.Query
                 foreach (var p in promotionsList)
                 {
                     var savedPro = savedPros.FirstOrDefault(x => x.ProId == p.ProId);
+                    if (savedPro == null) continue;
 
                     dto.Promotions.Add(new QoDetailProDTO
                     {

@@ -312,6 +312,7 @@ namespace Application.Features.QODT01.Query
                     detail.QoRemark = qoMaster.QoRemark;
                     detail.LetterClosing = qoMaster.LetterClosing;
                     detail.PaymentDetail = qoMaster.PaymentDetail;
+                    detail.DeliveryDetail = qoMaster.DeliveryDetail;
                     detail.ContactNameQo = qoMaster.ContactName;
                     detail.GrossAmt = qoMaster.GrossAmt;
                     detail.TotDiscAmt = qoMaster.TotDiscAmt;
@@ -337,10 +338,98 @@ namespace Application.Features.QODT01.Query
                             ItemName = g?.ItemName ?? g?.ItemCode,
                             ItemDesc = d.ItemDesc,
                             UPriceEx = d.UPriceEx,
+                            UPriceList = d.UPriceList,
                             Qty = d.Qty,
                             TotalAmt = d.TotalAmt
                         };
                     }).ToList();
+
+                    var selectedPros = await _context.Set<QoDetailPro>()
+                        .Where(x => x.QoId == qoMaster.QoId && x.ProId.HasValue)
+                        .ToListAsync(cancellationToken);
+
+                    var selectedProIds = selectedPros.Select(x => x.ProId!.Value).Distinct().ToList();
+                    if (selectedProIds.Any())
+                    {
+                        var selectedProMasters = await _context.Set<QoProMaster>()
+                            .Where(x => selectedProIds.Contains(x.ProId))
+                            .ToListAsync(cancellationToken);
+
+                        var selectedTypeIds = selectedProMasters
+                            .Where(x => x.ProTypeId.HasValue)
+                            .Select(x => x.ProTypeId!.Value)
+                            .Distinct()
+                            .ToList();
+
+                        var selectedTypeNames = selectedTypeIds.Any()
+                            ? await _context.Set<QoProType>()
+                                .Where(x => selectedTypeIds.Contains(x.ProTypeId))
+                                .ToDictionaryAsync(x => x.ProTypeId, x => x.ProNameTha, cancellationToken)
+                            : new Dictionary<Guid, string?>();
+
+                        var proDetails = await _context.Set<QoProDetail>()
+                            .Where(x => selectedProIds.Contains(x.ProId) && x.Active)
+                            .ToListAsync(cancellationToken);
+
+                        var proItemIds = proDetails.Where(x => x.ItemId.HasValue).Select(x => x.ItemId!.Value).Distinct().ToList();
+                        var proGoods = proItemIds.Any()
+                            ? await _context.Set<InGoods>()
+                                .Where(x => proItemIds.Contains(x.ItemId) && x.OuCode == "1001")
+                                .ToDictionaryAsync(x => x.ItemId, cancellationToken)
+                            : new Dictionary<int, InGoods>();
+
+                        var proServices = proItemIds.Any()
+                            ? await _context.Set<IvServiceItem>()
+                                .Where(x => proItemIds.Contains(x.ItemId) && x.OuCode == "1001")
+                                .ToDictionaryAsync(x => x.ItemId, cancellationToken)
+                            : new Dictionary<int, IvServiceItem>();
+
+                        detail.Promotions = selectedProMasters
+                            .OrderBy(p => p.ProNo)
+                            .Select(p =>
+                            {
+                                string? proTypeName = null;
+                                if (p.ProTypeId.HasValue)
+                                    selectedTypeNames.TryGetValue(p.ProTypeId.Value, out proTypeName);
+
+                                return new QoQodt01PromotionDTO
+                                {
+                                    ProId = p.ProId,
+                                    ProNo = p.ProNo,
+                                    ProRev = p.ProRev,
+                                    ProDescTh = p.ProDescTh,
+                                    ProDescEn = p.ProDescEn,
+                                    StartDate = p.StartDate,
+                                    EndDate = p.EndDate,
+                                    Status = p.Status,
+                                    StatusName = p.Status == "A" ? "อนุมัติ" : p.Status,
+                                    CurrCode = p.CurrCode,
+                                    ProType = proTypeName,
+                                    Items = proDetails
+                                        .Where(d => d.ProId == p.ProId && d.ItemId.HasValue)
+                                        .OrderBy(d => d.ProItemType)
+                                        .ThenBy(d => d.FreeLinkSeq)
+                                        .Select(d =>
+                                        {
+                                            proGoods.TryGetValue(d.ItemId!.Value, out var g);
+                                            proServices.TryGetValue(d.ItemId!.Value, out var s);
+                                            return new QoQodt01PromotionItemDTO
+                                            {
+                                                ItemId = d.ItemId,
+                                                ItemCode = g?.ItemCode ?? s?.ItemCode,
+                                                ItemName = g?.ItemName ?? s?.ItemName ?? g?.ItemCode ?? s?.ItemCode,
+                                                ProItemType = d.ProItemType
+                                            };
+                                        })
+                                        .ToList()
+                                };
+                            })
+                            .ToList();
+                    }
+                    else
+                    {
+                        detail.Promotions = new List<QoQodt01PromotionDTO>();
+                    }
                 }
 
                 return detail;

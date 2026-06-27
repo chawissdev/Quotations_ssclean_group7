@@ -119,6 +119,7 @@ export interface QoQodt01DetailDTO {
   qoRemark?: string;
   letterClosing?: string;
   paymentDetail?: string;
+  deliveryDetail?: string;
   contactNameQo?: string;
   grossAmt?: number;
   totDiscAmt?: number;
@@ -133,6 +134,7 @@ export interface QoQodt01QoItemDTO {
   itemName?: string;
   itemDesc?: string;
   uPriceEx: number;
+  uPriceList?: number;
   qty: number;
   totalAmt: number;
 }
@@ -234,6 +236,15 @@ export interface QoQodt01PromotionDTO {
   status?: string;
   statusName?: string;
   currCode?: string;
+  proType?: string;
+  items?: QoQodt01PromotionItemDTO[];
+}
+
+export interface QoQodt01PromotionItemDTO {
+  itemId?: number;
+  itemCode?: string;
+  itemName?: string;
+  proItemType?: number;
 }
 
 export interface QoQodt01ContentDTO {

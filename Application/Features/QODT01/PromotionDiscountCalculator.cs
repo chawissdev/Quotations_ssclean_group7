@@ -246,33 +246,47 @@ namespace Application.Features.QODT01
                 (c.FlagEvery == true || !c.ToQty.HasValue || baseValue <= c.ToQty));
             if (matched == null) return result;
 
-            // จำนวน "ชุดแถม"
-            decimal sets;
-            if (matched.FlagEvery == true && matched.BaseEvery.HasValue && matched.BaseEvery > 0)
-                sets = Math.Floor(baseValue / matched.BaseEvery.Value);   // ของจริง ปัดลงเสมอ
-            else
-                sets = 1;
+            decimal SetsFrom(decimal value)
+            {
+                if (matched.FlagEvery == true && matched.BaseEvery.HasValue && matched.BaseEvery > 0)
+                    return Math.Floor(value / matched.BaseEvery.Value);
+                return 1;
+            }
+
+            decimal sets = SetsFrom(baseValue);
             if (sets <= 0) return result;
 
             decimal freeQtyPerSet = matched.FreeQty ?? 1;
 
             if (pro.FreeLink == true)
             {
-                // ผูก 1:1: สินค้าที่ซื้อ (buyDetails) seq N → แถม freeDetails ที่ free_link_seq เดียวกัน
-                // ให้แถมเฉพาะคู่ที่ "สินค้าที่ซื้อนั้นมีอยู่จริงในบิล" (scopedItems)
-                var boughtItemIds = scopedItems.Where(i => i.Qty > 0).Select(i => i.ItemId).ToHashSet();
-                var boughtSeqs = buyDetails
-                    .Where(b => b.ItemId.HasValue && boughtItemIds.Contains(b.ItemId.Value) && b.FreeLinkSeq.HasValue)
-                    .Select(b => b.FreeLinkSeq!.Value)
-                    .ToHashSet();
+                // Linked freebies must use the purchased item quantity for that link, not the total base value.
+                var boughtQtyBySeq = buyDetails
+                    .Where(b => b.ItemId.HasValue && b.FreeLinkSeq.HasValue)
+                    .Select(b => new
+                    {
+                        Seq = b.FreeLinkSeq!.Value,
+                        Qty = scopedItems
+                            .Where(i => i.ItemId == b.ItemId.Value && i.Qty > 0)
+                            .Sum(i => i.Qty)
+                    })
+                    .Where(x => x.Qty > 0)
+                    .GroupBy(x => x.Seq)
+                    .ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
 
-                foreach (var f in freeDetails.Where(f => f.ItemId.HasValue && f.FreeLinkSeq.HasValue
-                                                         && boughtSeqs.Contains(f.FreeLinkSeq.Value)))
+                foreach (var f in freeDetails.Where(f => f.ItemId.HasValue && f.FreeLinkSeq.HasValue))
                 {
+                    if (!boughtQtyBySeq.TryGetValue(f.FreeLinkSeq.Value, out var boughtQty))
+                        continue;
+
+                    var linkedSets = SetsFrom(boughtQty);
+                    if (linkedSets <= 0)
+                        continue;
+
                     result.Add(new FreeGoodLine
                     {
                         ItemId = f.ItemId!.Value,
-                        Qty = sets * freeQtyPerSet * (f.Qty ?? 1),
+                        Qty = linkedSets * freeQtyPerSet * (f.Qty ?? 1),
                         ProDetId = f.ProDetId,
                         ProId = pro.ProId,
                     });

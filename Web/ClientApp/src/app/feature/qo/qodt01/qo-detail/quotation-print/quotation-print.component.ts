@@ -3,7 +3,6 @@ import { ActivatedRoute } from '@angular/router';
 
 interface PrintItemRow {
   name: string;
-  desc?: string;
   unitPriceText: string;
   qtyText: string;
   totalText: string;
@@ -11,7 +10,12 @@ interface PrintItemRow {
 }
 
 interface PrintPromotionRow {
+  code?: string;
   name: string;
+  proType?: string;
+  buyItemNames: string[];
+  freeItemNames: string[];
+  amountText?: string;
 }
 
 interface PrintTotalRow {
@@ -35,8 +39,12 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
   docDate = '-';
   address = '-';
   contactName = '-';
-  contactEmail = '-';
-  currList = '-';
+  validUntilText = '-';
+  deliveryDetail = '-';
+  paymentDetail = '-';
+  qoTitle = '';
+  qoRemark = '-';
+  letterClosing = '-';
   logoUrl = `${window.location.origin}/assets/layout/images/logo.png`;
 
   itemRows: PrintItemRow[] = [];
@@ -81,38 +89,45 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
     const contact = d.contacts?.[0];
     this.contactName = (d.contactNameQo ?? '').trim()
       || (contact ? (contact.contactName ?? '').trim() : '') || '-';
-    this.contactEmail = contact?.email ?? d.faxNo ?? '-';
-    this.currList = d.currencies?.map(c => c.currCode).filter(Boolean).join(', ') || '-';
+    this.validUntilText = this.formatValidUntil(d);
+    this.deliveryDetail = (d.deliveryDetail ?? '').trim() || '-';
+    this.paymentDetail = (d.paymentDetail ?? '').trim() || '-';
+    this.qoTitle = (d.qoTitle ?? '').trim();
+    this.qoRemark = (d.qoRemark ?? '').trim() || '-';
+    this.letterClosing = (d.letterClosing ?? '').trim() || '-';
 
     const itemResult = this.buildItemRows(d);
     this.itemRows = itemResult.rows;
     this.totalRows = this.buildTotalRows(itemResult.sumPrice, d.vatRate ?? 7);
-    this.promotionRows = (d.promotions ?? []).map(p => ({
-      name: p.proDescTh || p.proDescEn || p.proType || '-'
-    }));
+    this.promotionRows = this.buildPromotionRows(d.promotions ?? [], itemResult.freeDeduction);
   }
 
-  private buildItemRows(d: any): { rows: PrintItemRow[]; sumPrice: number } {
+  private buildItemRows(d: any): { rows: PrintItemRow[]; sumPrice: number; freeDeduction: number } {
     let sumPrice = 0;
+    let freeDeduction = 0;
     const rows: PrintItemRow[] = [];
 
     if (d.qoItems?.length) {
       d.qoItems.forEach((it: any) => {
-        const lineTotal = it.totalAmt ?? (it.uPriceEx * it.qty);
-        sumPrice += lineTotal;
-        const freeItem = this.isFreeItem(it.itemDesc, it.uPriceEx, lineTotal);
+        const savedLineTotal = it.totalAmt ?? (it.uPriceEx * it.qty);
+        const freeItem = this.isFreeItem(it.itemDesc, it.uPriceEx, savedLineTotal);
+        const unitPrice = freeItem ? (it.uPriceList ?? it.uPriceEx ?? 0) : (it.uPriceEx ?? 0);
+        const displayLineTotal = unitPrice * (it.qty ?? 0);
+
+        sumPrice += freeItem ? displayLineTotal : savedLineTotal;
+        if (freeItem) freeDeduction += displayLineTotal;
+
         rows.push({
           name: it.itemName || it.itemCode || '-',
-          desc: it.itemDesc && !freeItem ? it.itemDesc : undefined,
-          unitPriceText: freeItem ? this.money(0) : this.money(it.uPriceEx),
+          unitPriceText: this.money(unitPrice),
           qtyText: this.qty(it.qty),
-          totalText: this.money(lineTotal),
+          totalText: this.money(displayLineTotal),
           freeItem
         });
       });
 
       if (d.totalAmt != null) sumPrice = d.totalAmt;
-      return { rows, sumPrice };
+      return { rows, sumPrice, freeDeduction };
     }
 
     if (d.priceDetails?.length) {
@@ -129,7 +144,36 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
       });
     }
 
-    return { rows, sumPrice };
+    return { rows, sumPrice, freeDeduction };
+  }
+
+  private buildPromotionRows(promotions: any[], freeDeduction: number): PrintPromotionRow[] {
+    const rows = promotions.map((p: any) => {
+      const items = p.items ?? [];
+      return {
+        code: p.proNo,
+        name: p.proDescTh || p.proDescEn || p.proType || '-',
+        proType: p.proType,
+        buyItemNames: items.filter((x: any) => x.proItemType !== 2).map((x: any) => x.itemName || x.itemCode).filter(Boolean),
+        freeItemNames: items.filter((x: any) => x.proItemType === 2).map((x: any) => x.itemName || x.itemCode).filter(Boolean)
+      } as PrintPromotionRow;
+    });
+
+    if (freeDeduction > 0) {
+      const freeRow = rows.find(row => row.freeItemNames.length > 0 || (row.proType ?? '').includes('แถม'));
+      if (freeRow) {
+        freeRow.amountText = `-${this.money(freeDeduction)}`;
+      } else {
+        rows.push({
+          name: 'มูลค่าของแถม',
+          buyItemNames: [],
+          freeItemNames: [],
+          amountText: `-${this.money(freeDeduction)}`
+        });
+      }
+    }
+
+    return rows;
   }
 
   private buildTotalRows(sumPrice: number, vatRate: number): PrintTotalRow[] {
@@ -156,6 +200,17 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
     ];
   }
 
+  private formatValidUntil(d: any): string {
+    if (d.endDate) {
+      return new Date(d.endDate).toLocaleDateString('th-TH', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    if (d.leadTime != null && d.leadTime > 0) {
+      return `${d.leadTime.toLocaleString('th-TH')} วันนับจากวันที่เสนอราคา`;
+    }
+
+    return '-';
+  }
   private money(value?: number | null): string {
     return (value ?? 0).toLocaleString('th-TH', { minimumFractionDigits: 2 });
   }

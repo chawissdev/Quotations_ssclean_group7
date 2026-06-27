@@ -332,11 +332,7 @@ export class QoDetailComponent implements OnInit {
       // ทำ revision ใหม่ (หรือเอกสารแรกของลูกค้าใหม่) — ใช้ saveRevision เดิม
       this.detail.revisionRemark = this.revisionRemark;
       this.sv.saveRevision(this.detail).subscribe({
-        next: () => {
-          this.ms.success('บันทึกข้อมูลสำเร็จ');
-          this.loading = false;
-          this.router.navigate(['qo/qodt01']);
-        },
+        next: () => this.handleSaveSuccess(),
         error: (err) => {
           this.ms.error(err.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล');
           this.loading = false;
@@ -345,11 +341,7 @@ export class QoDetailComponent implements OnInit {
     } else {
       // แก้ไขปกติ — update row เดิม ไม่เพิ่ม rev_no
       this.sv.editQo(this.detail).subscribe({
-        next: () => {
-          this.ms.success('บันทึกข้อมูลสำเร็จ');
-          this.loading = false;
-          this.router.navigate(['qo/qodt01']);
-        },
+        next: () => this.handleSaveSuccess(),
         error: (err) => {
           this.ms.error(err.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล');
           this.loading = false;
@@ -359,6 +351,13 @@ export class QoDetailComponent implements OnInit {
   }
 
   // Dropdown inline แทน popup
+  private handleSaveSuccess(): void {
+    this.ms.success('บันทึกข้อมูลสำเร็จ');
+    this.isRevisionMode = false;
+    this.revisionRemark = '';
+    this.loadData();
+  }
+
   availablePromotionsList: any[] = [];
   selectedPromotionToAdd: any = null;
 

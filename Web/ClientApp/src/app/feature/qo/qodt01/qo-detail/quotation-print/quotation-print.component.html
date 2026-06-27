@@ -25,25 +25,25 @@
       <td class="label">ชื่อลูกค้า</td>
       <td class="colon">:</td>
       <td>{{ printData.arNameTha || "-" }}</td>
-      <td class="label">สกุลเงิน</td>
+      <td class="label">ราคามีผลถึง</td>
       <td class="colon">:</td>
-      <td>{{ currList }}</td>
+      <td>{{ validUntilText }}</td>
     </tr>
     <tr class="divider-row">
       <td class="label">ที่อยู่</td>
       <td class="colon">:</td>
       <td>{{ address }}</td>
-      <td class="label">โทรศัพท์</td>
+      <td class="label">การส่งสินค้า</td>
       <td class="colon">:</td>
-      <td>{{ printData.phoneNo || "-" }}</td>
+      <td>{{ deliveryDetail }}</td>
     </tr>
     <tr class="divider-row">
       <td class="label">เรียน</td>
       <td class="colon">:</td>
       <td>{{ contactName }}</td>
-      <td class="label">อีเมล</td>
+      <td class="label">การชำระเงิน</td>
       <td class="colon">:</td>
-      <td>{{ contactEmail }}</td>
+      <td>{{ paymentDetail }}</td>
     </tr>
   </table>
 
@@ -65,19 +65,40 @@
       <tr *ngIf="itemRows.length === 0">
         <td colspan="5" class="empty-row">ไม่มีข้อมูลราคา</td>
       </tr>
-      <tr *ngFor="let item of itemRows; let i = index">
+      <tr *ngIf="qoTitle" class="qo-title-row">
+        <td></td>
+        <td class="qo-title">{{ qoTitle }} :</td>
+        <td></td>
+        <td></td>
+        <td></td>
+      </tr>
+      <tr *ngFor="let item of itemRows; let i = index" class="product-row">
         <td class="center-cell">{{ i + 1 }}</td>
         <td>
           {{ item.name }}
-          <br *ngIf="item.desc" />
-          <span *ngIf="item.desc" class="item-desc">{{ item.desc }}</span>
-        </td>
-        <td class="right-cell">
-          {{ item.unitPriceText }}
           <span *ngIf="item.freeItem" class="free-label">(ของแถม)</span>
         </td>
+        <td class="right-cell">{{ item.unitPriceText }}</td>
         <td class="center-cell">{{ item.qtyText }}</td>
         <td class="right-cell">{{ item.totalText }}</td>
+      </tr>
+      <tr *ngIf="promotionRows.length > 0" class="promotion-divider-row">
+        <td colspan="5">โปรโมชันที่ได้รับ</td>
+      </tr>
+      <tr *ngFor="let promotion of promotionRows" class="promotion-row">
+        <td></td>
+        <td colspan="3">
+          <div class="promotion-title">
+            <span *ngIf="promotion.code">{{ promotion.code }} - </span>{{ promotion.name }}
+          </div>
+          <div *ngIf="promotion.buyItemNames.length > 0" class="promotion-items">
+            สินค้าที่เข้าร่วม: {{ promotion.buyItemNames.join(', ') }}
+          </div>
+          <div *ngIf="promotion.freeItemNames.length > 0" class="promotion-items">
+            ของแถม: {{ promotion.freeItemNames.join(', ') }}
+          </div>
+        </td>
+        <td class="right-cell promotion-amount">{{ promotion.amountText || '' }}</td>
       </tr>
     </tbody>
   </table>
@@ -92,23 +113,12 @@
   </div>
   <div class="clearfix"></div>
 
-  <div *ngIf="promotionRows.length > 0" class="promo-section">
-    <u><b>โปรโมชันที่ใช้ได้ :</b></u>
-    <ul>
-      <li *ngFor="let promotion of promotionRows">{{ promotion.name }}</li>
-    </ul>
-  </div>
 
   <div class="remark">
-    <u>หมายเหตุ :</u
-    >&nbsp;&nbsp;การเสนอราคานี้ไม่รวมค่าจัดทำเอกสารและการอบรม<br />
-    &emsp;&emsp;&emsp;&emsp;&nbsp;&nbsp;ข้อมูลเพิ่มเติมเกี่ยวกับขอบเขตการทำงานตามเอกสารแนบในหน้าถัดไป
+    <u>หมายเหตุ :</u>&nbsp;&nbsp;<span class="multiline-text">{{ qoRemark }}</span>
   </div>
 
-  <div class="closing">
-    ทางบริษัทฯ ใคร่ขอขอบพระคุณในความสนใจของท่าน
-    และหวังเป็นอย่างยิ่งว่าเอกสารดังกล่าวจะได้รับการพิจารณาจากท่านเป็นอย่างดี
-  </div>
+  <div class="closing multiline-text">{{ letterClosing }}</div>
 
   <div class="sig-section">
     <div class="sig-box">

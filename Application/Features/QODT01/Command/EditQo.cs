@@ -104,7 +104,7 @@ namespace Application.Features.QODT01.Command
                 decimal grossAmtTotal = 0, netAmtTotal = 0, vatAmtTotal = 0, totalAmtTotal = 0;
                 bool anyChildRevised = false;
 
-                foreach (var item in request.Items.Where(x => x.Qty > 0))
+                foreach (var item in request.Items.Where(x => x.Qty > 0 && !IsGeneratedFreeItem(x)))
                 {
                     decimal itemGross = item.UPriceEx * item.Qty;
                     decimal itemNet = itemGross;
@@ -278,6 +278,11 @@ namespace Application.Features.QODT01.Command
                 await _context.SaveChangesAsync(cancellationToken);
 
                 return master.QoId;
+            }
+
+            private static bool IsGeneratedFreeItem(QoDetailItemDTO item)
+            {
+                return item.UPriceEx == 0 && item.UPriceList > 0;
             }
 
             private static DateTime AsUnspecified(DateTime value)

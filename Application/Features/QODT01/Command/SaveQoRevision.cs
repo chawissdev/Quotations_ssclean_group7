@@ -206,7 +206,7 @@ namespace Application.Features.QODT01.Command
                 // (สินค้า/โปร/แนบ) ถูกแก้ไขจริง (revision_flag = true) อย่างน้อยหนึ่งรายการ
                 bool anyChildRevised = false;
 
-                foreach (var item in request.Items.Where(x => x.Qty > 0))
+                foreach (var item in request.Items.Where(x => x.Qty > 0 && !IsGeneratedFreeItem(x)))
                 {
                     decimal itemGross = item.UPriceEx * item.Qty;
                     decimal itemNet = itemGross;
@@ -390,6 +390,11 @@ namespace Application.Features.QODT01.Command
                 await _context.SaveChangesAsync(cancellationToken);
 
                 return newMaster.QoId;
+            }
+
+            private static bool IsGeneratedFreeItem(QoDetailItemDTO item)
+            {
+                return item.UPriceEx == 0 && item.UPriceList > 0;
             }
 
             private static DateTime AsUnspecified(DateTime value)
