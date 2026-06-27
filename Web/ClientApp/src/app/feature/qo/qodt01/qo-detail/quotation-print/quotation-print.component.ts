@@ -96,19 +96,19 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
     this.qoRemark = (d.qoRemark ?? '').trim() || '-';
     this.letterClosing = (d.letterClosing ?? '').trim() || '-';
 
-    const itemResult = this.buildItemRows(d);
+    const itemResult = this.buildItemRows(d, d.promotions ?? []);
     this.itemRows = itemResult.rows;
     this.totalRows = this.buildTotalRows(itemResult.sumPrice, d.vatRate ?? 7);
-    this.promotionRows = this.buildPromotionRows(d.promotions ?? [], itemResult.freeDeduction);
+    this.promotionRows = this.buildPromotionRows(d.promotions ?? [], itemResult.freeDeduction, d.qoItems ?? []);
   }
 
-  private buildItemRows(d: any): { rows: PrintItemRow[]; sumPrice: number; freeDeduction: number } {
+  private buildItemRows(d: any, promotions: any[] = []): { rows: PrintItemRow[]; sumPrice: number; freeDeduction: number } {
     let sumPrice = 0;
     let freeDeduction = 0;
     const rows: PrintItemRow[] = [];
 
     if (d.qoItems?.length) {
-      d.qoItems.forEach((it: any) => {
+      const rowSources = d.qoItems.map((it: any, index: number) => {
         const savedLineTotal = it.totalAmt ?? (it.uPriceEx * it.qty);
         const freeItem = this.isFreeItem(it.itemDesc, it.uPriceEx, savedLineTotal);
         const unitPrice = freeItem ? (it.uPriceList ?? it.uPriceEx ?? 0) : (it.uPriceEx ?? 0);
@@ -117,14 +117,20 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
         sumPrice += freeItem ? displayLineTotal : savedLineTotal;
         if (freeItem) freeDeduction += displayLineTotal;
 
-        rows.push({
-          name: it.itemName || it.itemCode || '-',
-          unitPriceText: this.money(unitPrice),
-          qtyText: this.qty(it.qty),
-          totalText: this.money(displayLineTotal),
-          freeItem
-        });
+        return {
+          itemId: it.itemId,
+          sourceIndex: index,
+          row: {
+            name: it.itemName || it.itemCode || '-',
+            unitPriceText: this.money(unitPrice),
+            qtyText: this.qty(it.qty),
+            totalText: this.money(displayLineTotal),
+            freeItem
+          } as PrintItemRow
+        };
       });
+
+      rows.push(...this.orderItemRows(rowSources, promotions));
 
       if (d.totalAmt != null) sumPrice = d.totalAmt;
       return { rows, sumPrice, freeDeduction };
@@ -147,15 +153,75 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
     return { rows, sumPrice, freeDeduction };
   }
 
-  private buildPromotionRows(promotions: any[], freeDeduction: number): PrintPromotionRow[] {
+  private orderItemRows(rowSources: { itemId: any; sourceIndex: number; row: PrintItemRow }[], promotions: any[]): PrintItemRow[] {
+    const purchased = rowSources.filter(x => !x.row.freeItem);
+    const freebies = rowSources.filter(x => x.row.freeItem);
+    if (freebies.length === 0) return rowSources.map(x => x.row);
+
+    const usedFreeIndexes = new Set<number>();
+    const result: PrintItemRow[] = [];
+
+    purchased.forEach(buy => {
+      result.push(buy.row);
+
+      const relatedFreeIndexes = freebies
+        .filter(free => !usedFreeIndexes.has(free.sourceIndex) && this.isFreeRelatedToPurchase(buy.itemId, free.itemId, promotions))
+        .map(free => free.sourceIndex);
+
+      relatedFreeIndexes.forEach(index => {
+        const free = freebies.find(x => x.sourceIndex === index);
+        if (free) {
+          result.push(free.row);
+          usedFreeIndexes.add(index);
+        }
+      });
+    });
+
+    freebies
+      .filter(free => !usedFreeIndexes.has(free.sourceIndex))
+      .forEach(free => result.push(free.row));
+
+    return result;
+  }
+
+  private isFreeRelatedToPurchase(purchasedItemId: any, freeItemId: any, promotions: any[]): boolean {
+    return promotions.some((promotion: any) => {
+      const items = promotion.items ?? [];
+      const hasPurchased = items.some((x: any) => x.proItemType !== 2 && x.itemId === purchasedItemId);
+      const hasFree = items.some((x: any) => x.proItemType === 2 && x.itemId === freeItemId);
+      return hasPurchased && hasFree;
+    });
+  }
+
+  private buildPromotionRows(promotions: any[], freeDeduction: number, qoItems: any[]): PrintPromotionRow[] {
+    const purchasedItemIds = new Set(
+      qoItems
+        .filter((it: any) => !this.isFreeItem(it.itemDesc, it.uPriceEx, it.totalAmt ?? ((it.uPriceEx ?? 0) * (it.qty ?? 0))))
+        .map((it: any) => it.itemId)
+        .filter((itemId: any) => itemId != null)
+    );
+
+    const actualFreeItemIds = new Set(
+      qoItems
+        .filter((it: any) => this.isFreeItem(it.itemDesc, it.uPriceEx, it.totalAmt ?? ((it.uPriceEx ?? 0) * (it.qty ?? 0))))
+        .map((it: any) => it.itemId)
+        .filter((itemId: any) => itemId != null)
+    );
+
     const rows = promotions.map((p: any) => {
       const items = p.items ?? [];
       return {
         code: p.proNo,
         name: p.proDescTh || p.proDescEn || p.proType || '-',
         proType: p.proType,
-        buyItemNames: items.filter((x: any) => x.proItemType !== 2).map((x: any) => x.itemName || x.itemCode).filter(Boolean),
-        freeItemNames: items.filter((x: any) => x.proItemType === 2).map((x: any) => x.itemName || x.itemCode).filter(Boolean)
+        buyItemNames: items
+          .filter((x: any) => x.proItemType !== 2 && purchasedItemIds.has(x.itemId))
+          .map((x: any) => x.itemName || x.itemCode)
+          .filter(Boolean),
+        freeItemNames: items
+          .filter((x: any) => x.proItemType === 2 && actualFreeItemIds.has(x.itemId))
+          .map((x: any) => x.itemName || x.itemCode)
+          .filter(Boolean)
       } as PrintPromotionRow;
     });
 
