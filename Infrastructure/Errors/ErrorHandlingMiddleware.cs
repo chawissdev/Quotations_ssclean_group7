@@ -13,19 +13,57 @@ using System.Linq;
 
 namespace Infrastructure.Errors;
 
+// public abstract record ErrorResponseType
+// {
+//     private readonly JsonSerializerOptions _jsonOption = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+//     public record Error(string code) : ErrorResponseType()
+//     {
+//         public override string CreateResponse() => JsonSerializer.Serialize(this, _jsonOption);
+//     }
+//     public record RestError(ErrorMessage error) : ErrorResponseType()
+//     {
+//         public override string CreateResponse()
+//         {
+//             if (error.TranslateFlag == null || error.TranslateFlag == false) return JsonSerializer.Serialize(error, _jsonOption);
+//             else return this.error.TranslatedMessage;
+//         }
+//     }
+
+//     public record RestErrorList(IEnumerable<ErrorMessage> errorMessages, bool single) : ErrorResponseType()
+//     {
+//         public override string CreateResponse()
+//         {
+//             List<ErrorMessage> errors = errorMessages.Where(e => e.TranslateFlag == null || e.TranslateFlag == false).ToList();
+//             List<string> translateErrors = errorMessages.Where(e => e.TranslateFlag == true).Select(e => e.TranslatedMessage).ToList();
+//             string result = JsonSerializer.Serialize(new { single, errors, translateErrors }, _jsonOption);
+
+//             return result;
+//         }
+//     }
+
+//     private ErrorResponseType()
+//     {
+
+//     }
+//     public abstract string CreateResponse();
+// }
 public abstract record ErrorResponseType
 {
     private readonly JsonSerializerOptions _jsonOption = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    
     public record Error(string code) : ErrorResponseType()
     {
         public override string CreateResponse() => JsonSerializer.Serialize(this, _jsonOption);
     }
+    
     public record RestError(ErrorMessage error) : ErrorResponseType()
     {
         public override string CreateResponse()
         {
-            if (error.TranslateFlag == null || error.TranslateFlag == false) return JsonSerializer.Serialize(error, _jsonOption);
-            else return this.error.TranslatedMessage;
+            // ✅ เปลี่ยนเป็น Serialize ตัว error เสมอ 
+            // ตัว error มี Property 'Code' และ 'Parameters' อยู่แล้ว
+            // พอมันแปลงเป็น JSON ฝั่ง Angular จะได้รับ { "code": "...", "parameters": [...] } พอดี
+            return JsonSerializer.Serialize(error, _jsonOption);
         }
     }
 
@@ -33,20 +71,21 @@ public abstract record ErrorResponseType
     {
         public override string CreateResponse()
         {
-            List<ErrorMessage> errors = errorMessages.Where(e => e.TranslateFlag == null || e.TranslateFlag == false).ToList();
-            List<string> translateErrors = errorMessages.Where(e => e.TranslateFlag == true).Select(e => e.TranslatedMessage).ToList();
-            string result = JsonSerializer.Serialize(new { single, errors, translateErrors }, _jsonOption);
-
+            // ✅ ยุบรวม ไม่ต้องแยก translateErrors แล้วครับ
+            // จับ errorMessages ทั้งหมดใส่ไปใน Property ชื่อ 'errors' เลย 
+            // เพราะ Angular Interceptor ของคุณรอ map ค่าจาก 'errors' อยู่
+            string result = JsonSerializer.Serialize(new { single, errors = errorMessages }, _jsonOption);
             return result;
         }
     }
 
     private ErrorResponseType()
     {
-
     }
+    
     public abstract string CreateResponse();
 }
+///
 
 public class ErrorHandlingMiddleware
 {
