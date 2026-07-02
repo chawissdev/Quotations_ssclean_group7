@@ -39,21 +39,27 @@ namespace Application.Features.QORT06.Command
 
                 foreach (var master in records)
                 {
-                    if (master.Status != "W" && master.Status != "A")
+                    //Approver can only cancel when status is W (Waiting for approval)
+                    if (master.Status != "W")
                         throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05011", master.PlCode);
 
                     master.Status = "C";
                     master.Note = request.Note;
 
                     // คืน is_max_rev=true ให้ revision ก่อนหน้า (กติกา: มี max_rev แถวเดียวต่อ pl_code)
-                    if (master.RevNo > 0 && master.IsMaxRev)
+                    if (master.RevNo > 0)
                     {
-                        var prevMaster = await _context.Set<QoPriceMaster>()
-                            .Where(x => x.OuCode == master.OuCode
-                                     && x.PlCode == master.PlCode
-                                     && x.RevNo == master.RevNo - 1
-                                     && x.Status == "A")
-                            .FirstOrDefaultAsync(cancellationToken);
+                        var revisions = await _context.Set<QoPriceMaster>()
+                            .Where(x => x.OuCode == master.OuCode && x.PlCode == master.PlCode)
+                            .ToListAsync(cancellationToken);
+
+                        foreach (var revision in revisions)
+                            revision.IsMaxRev = false;
+
+                        var prevMaster = revisions
+                            .Where(x => x.RevNo < master.RevNo && x.Status == "A")
+                            .OrderByDescending(x => x.RevNo)
+                            .FirstOrDefault();
 
                         if (prevMaster != null)
                             prevMaster.IsMaxRev = true;

@@ -32,12 +32,19 @@ namespace Application.Features.QORT06.Query
         public class Handler : IRequestHandler<Query, List<QoPriceListDTO>>
         {
             private readonly ICleanDbContext _context;
+            private readonly ICurrentUserAccessor _user;
 
-            public Handler(ICleanDbContext context) => _context = context;
+            public Handler(ICleanDbContext context, ICurrentUserAccessor user)
+            {
+                _context = context;
+                _user = user;
+            }
 
             public async Task<List<QoPriceListDTO>> Handle(Query request, CancellationToken cancellationToken)
             {
                 var status = string.IsNullOrWhiteSpace(request.Status) ? "W" : request.Status;
+                // ภาษาผู้ใช้ (normalize TH/EN) — ใช้เลือกชื่อแฟ้มราคาให้สลับภาษาได้ (pattern เดียวกับ QORT09 List.cs)
+                var isEn = string.Equals(_user.Language, "EN", StringComparison.OrdinalIgnoreCase);
 
                 var query = from m in _context.Set<QoPriceMaster>()
                             where m.OuCode == "1001" && m.Status == status
@@ -50,6 +57,7 @@ namespace Application.Features.QORT06.Query
                                 PlTypeName = m.PlType == "N" ? "Standard Price" : m.PlType == "S" ? "Specific Price" : "-",
                                 PlNameTha = m.PlNameTha,
                                 PlNameEng = m.PlNameEng,
+                                PlName = isEn ? (m.PlNameEng ?? m.PlNameTha) : m.PlNameTha,
                                 CurrCode = m.CurrCode,
                                 VatType = m.VatType,
                                 VatTypeName = m.VatType == "E" ? "Exclude VAT" : m.VatType == "I" ? "Include VAT" : "-",
@@ -72,8 +80,6 @@ namespace Application.Features.QORT06.Query
                 if (!string.IsNullOrWhiteSpace(request.VatType))
                     query = query.Where(x => x.VatType == request.VatType);
 
-                // เทียบแค่ "วันที่" (ตัดเวลา/timezone ออก) ป้องกัน p-calendar ส่ง local midnight
-                // ที่ถูกแปลงเป็น UTC แล้วเลื่อนวันไปก่อนหน้า/ถัดไป ทำให้กรอกวันที่ตรงเป๊ะแล้วหาไม่เจอ
                 if (request.StartDateFrom.HasValue)
                 {
                     var from = request.StartDateFrom.Value.Date;
@@ -103,10 +109,12 @@ namespace Application.Features.QORT06.Query
 
                 if (request.RevNo.HasValue)
                     query = query.Where(x => x.RevNo == request.RevNo.Value);
-
-                // ดึงเฉพาะ Revision ล่าสุด — เช็คตรงจาก flag is_max_rev ในตาราง qo_price_master
+                // Latest revision uses max rev_no, not is_max_rev.
+                // Pending QORT07 revisions intentionally have no is_max_rev=true row until approval.
                 if (request.OnlyMaxRev == true)
-                    query = query.Where(x => x.IsMaxRev);
+                    query = query.Where(x => x.RevNo == _context.Set<QoPriceMaster>()
+                        .Where(m => m.OuCode == "1001" && m.PlCode == x.PlCode && m.Status == status)
+                        .Max(m => m.RevNo));
 
                 if (!string.IsNullOrWhiteSpace(request.CurrCode))
                     query = query.Where(x => x.CurrCode == request.CurrCode);

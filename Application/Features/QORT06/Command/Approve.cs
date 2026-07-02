@@ -51,6 +51,13 @@ namespace Application.Features.QORT06.Command
                     if (!request.ForceOverlap)
                         await CheckOverlapAsync(master, cancellationToken);
 
+                    var samePriceListRevisions = await _context.Set<QoPriceMaster>()
+                        .Where(x => x.OuCode == master.OuCode && x.PlCode == master.PlCode)
+                        .ToListAsync(cancellationToken);
+
+                    foreach (var revision in samePriceListRevisions)
+                        revision.IsMaxRev = false;
+
                     master.Status = "A";
                     master.IsMaxRev = true;
                     master.ConfirmBy = "current_user"; // TODO: CurrentUser
@@ -62,9 +69,13 @@ namespace Application.Features.QORT06.Command
 
                     foreach (var item in items)
                     {
-                        item.LineStatus = "A";
-                        item.ConfirmBy = master.ConfirmBy;     // confirm_by = current user (ตาม requirement)
-                        item.ConfirmDate = master.ConfirmDate; // confirm_date = from master
+                        var flag = (item.RevisionFlag ?? "N").Trim().ToUpperInvariant();
+                        if (master.RevNo == 0 || flag == "A" || flag == "E")
+                        {
+                            item.LineStatus = "A";
+                            item.ConfirmBy = master.ConfirmBy;     // confirm_by = current user (ตาม requirement)
+                            item.ConfirmDate = master.ConfirmDate; // confirm_date = from master
+                        }
                     }
                 }
 

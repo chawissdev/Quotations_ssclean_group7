@@ -129,7 +129,7 @@
                         <td>
                             <a href="javascript:void(0)" (click)="openDetail(row)">{{ row.plCode }}</a>
                         </td>
-                        <td>{{ row.plNameTha }}</td>
+                        <td>{{ row.plName }}</td>
                         <td>{{ row.plTypeName }}</td>
                         <td>{{ row.currCode }}</td>
                         <td class="text-center">{{ row.startDate | date:'dd/MM/yyyy' }}</td>
@@ -159,6 +159,11 @@
                     @if(canRevokeApprove) {
                         <button icon="pi pi-undo" severity="secondary" [label]="'label.QORT06.BulkRevokeReturn' | translate"
                             [disabled]="selectedRows.length === 0" (click)="revokeApproveSelected()">
+                        </button>
+                    }
+                    @if(canCancel) {
+                        <button icon="pi pi-ban" severity="danger" [label]="'label.QORT06.BulkCancel' | translate"
+                            [disabled]="selectedRows.length === 0" (click)="cancelSelected()">
                         </button>
                     }
                 </div>

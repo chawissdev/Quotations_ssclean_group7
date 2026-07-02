@@ -24,6 +24,7 @@ export class Qort06Component implements OnInit {
   get canApprove(): boolean { return this.currentStatus === 'W'; }
   get canReject(): boolean { return this.currentStatus === 'W'; }
   get canRevokeApprove(): boolean { return this.currentStatus === 'A'; }
+  get canCancel(): boolean { return this.currentStatus === 'W'}
 
   // p-tag สถานะ
   statusKey = (status?: string): string => priceStatusLabelKey(status, 'QORT06');
