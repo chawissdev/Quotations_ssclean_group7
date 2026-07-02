@@ -73,11 +73,23 @@ namespace Application.Features.QORT05.Query
                                   ELSE CONCAT(rs.pack_size,' (',to_char(rs.ratio,'fm999990'),')')
                              END AS ""RatioSetupName"",
                              d.exfac_price  AS ""ExfacPrice"",
+                             COALESCE(prev_d.exfac_price, d.exfac_price) AS ""OrigExfacPrice"",
                              d.line_status  AS ""LineStatus"",
                              d.revision_flag AS ""RevisionFlag"",
                              d.confirm_by   AS ""ApproveBy"",
                              d.confirm_date AS ""ApproveDate""
                       FROM qo.qo_price_detail d
+                      JOIN qo.qo_price_master m ON m.pl_id = d.pl_id
+                      LEFT JOIN qo.qo_price_master prev_m
+                             ON prev_m.ou_code = m.ou_code
+                            AND prev_m.pl_code = m.pl_code
+                            AND prev_m.rev_no = m.rev_no - 1
+                      LEFT JOIN qo.qo_price_detail prev_d
+                             ON prev_d.pl_id = prev_m.pl_id
+                            AND prev_d.product_type = d.product_type
+                            AND prev_d.item_id = d.item_id
+                            AND COALESCE(prev_d.ratio_setup_id, -1) = COALESCE(d.ratio_setup_id, -1)
+                            AND COALESCE(prev_d.unit_id, -1) = COALESCE(d.unit_id, -1)
                       LEFT JOIN ""in"".in_goods g        ON d.product_type = 'F' AND g.item_id = d.item_id
                       LEFT JOIN iv.iv_service_item s     ON d.product_type = 'S' AND s.service_item_id = d.item_id
                       LEFT JOIN ""in"".in_ratio_setup rs ON rs.ratio_setup_id = d.ratio_setup_id

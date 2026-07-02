@@ -40,6 +40,26 @@ namespace Application.Features.QORT05.Command
                 if (master.Status != "N" && master.Status != "R")
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05003");
 
+                if (master.RevNo > 0)
+                {
+                    var revisions = await _context.Set<QoPriceMaster>()
+                        .Where(x => x.OuCode == master.OuCode && x.PlCode == master.PlCode)
+                        .ToListAsync(cancellationToken);
+
+                    foreach (var revision in revisions)
+                        revision.IsMaxRev = false;
+
+                    var prevMaster = revisions
+                        .Where(x => x.RevNo < master.RevNo && x.Status == "A")
+                        .OrderByDescending(x => x.RevNo)
+                        .FirstOrDefault();
+
+                    if (prevMaster != null)
+                        prevMaster.IsMaxRev = true;
+
+                    master.IsMaxRev = false;
+                }
+
                 master.Status = "C";
                 master.Note = request.Note;
 

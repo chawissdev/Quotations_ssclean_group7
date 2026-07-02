@@ -43,6 +43,7 @@ export interface Qort05SaveCommand {
 // payload ตอนกดบันทึกในโหมดสร้าง revision (ส่งไปที่ qort07/save = CreateRevision command)
 export interface Qort07CreateRevisionCommand {
   sourcePlId: string;
+  startDate?: string;
   endDate?: string;
   remark?: string;
   customerCond?: string;

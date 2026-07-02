@@ -13,6 +13,8 @@ namespace Application.Features.QORT05.DTO
         public string? PlTypeName { get; set; }
         public string? PlNameTha { get; set; }
         public string? PlNameEng { get; set; }
+        // ชื่อแฟ้มราคาตามภาษาผู้ใช้ (EN -> PlNameEng ถ้ามี, ไม่งั้น fallback PlNameTha) — ใช้แสดงในตาราง list แทน PlNameTha ตรงๆ
+        public string? PlName { get; set; }
         public string? CurrCode { get; set; }
         public string? VatType { get; set; }
         public string? VatTypeName { get; set; }
@@ -69,6 +71,7 @@ namespace Application.Features.QORT05.DTO
         public string? RatioSetupName { get; set; }
         public long? UnitId { get; set; }
         public decimal? ExfacPrice { get; set; }
+        public decimal? OrigExfacPrice { get; set; }
         public string? LineStatus { get; set; }
         public string? RevisionFlag { get; set; }
         public string? ApproveBy { get; set; }

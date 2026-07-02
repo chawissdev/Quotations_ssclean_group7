@@ -31,11 +31,19 @@ namespace Application.Features.QORT05.Query
         public class Handler : IRequestHandler<Query, List<QoPriceListDTO>>
         {
             private readonly ICleanDbContext _context;
+            private readonly ICurrentUserAccessor _user;
 
-            public Handler(ICleanDbContext context) => _context = context;
+            public Handler(ICleanDbContext context, ICurrentUserAccessor user)
+            {
+                _context = context;
+                _user = user;
+            }
 
             public async Task<List<QoPriceListDTO>> Handle(Query request, CancellationToken cancellationToken)
             {
+                // ภาษาผู้ใช้ (normalize TH/EN) — ใช้เลือกชื่อแฟ้มราคาให้สลับภาษาได้ (pattern เดียวกับ QORT09 List.cs)
+                var isEn = string.Equals(_user.Language, "EN", StringComparison.OrdinalIgnoreCase);
+
                 var query = from m in _context.Set<QoPriceMaster>()
                             where m.OuCode == "1001"
                             select new QoPriceListDTO
@@ -47,6 +55,7 @@ namespace Application.Features.QORT05.Query
                                 PlTypeName = m.PlType == "N" ? "Standard Price" : m.PlType == "S" ? "Specific Price" : "-",
                                 PlNameTha = m.PlNameTha,
                                 PlNameEng = m.PlNameEng,
+                                PlName = isEn ? (m.PlNameEng ?? m.PlNameTha) : m.PlNameTha,
                                 CurrCode = m.CurrCode,
                                 VatType = m.VatType,
                                 VatTypeName = m.VatType == "E" ? "Exclude VAT" : m.VatType == "I" ? "Include VAT" : "-",
@@ -83,8 +92,12 @@ namespace Application.Features.QORT05.Query
                 if (request.RevNo.HasValue)
                     query = query.Where(x => x.RevNo == request.RevNo.Value);
 
+                // Latest revision uses max rev_no, not is_max_rev.
+                // Pending QORT07 revisions intentionally have no is_max_rev=true row until approval.
                 if (request.OnlyMaxRev == true)
-                    query = query.Where(x => x.IsMaxRev);
+                    query = query.Where(x => x.RevNo == _context.Set<QoPriceMaster>()
+                        .Where(m => m.OuCode == "1001" && m.PlCode == x.PlCode)
+                        .Max(m => m.RevNo));
 
                 if (request.StartDate.HasValue)
                     query = query.Where(x => x.StartDate >= request.StartDate.Value);

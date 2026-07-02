@@ -78,6 +78,21 @@ namespace Application.Features.QORT05.Command
                         throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05005");
                 }
 
+                var effectiveStartDate = request.StartDate;
+                var requiresFutureStartDate = request.PlId != Guid.Empty && master.RevNo > 0;
+                if (requiresFutureStartDate)
+                {
+                    var now = DateTimeOffset.Now;
+                    if (master.StartDate.HasValue && master.StartDate.Value <= now)
+                    {
+                        effectiveStartDate = master.StartDate;
+                    }
+                    else if (effectiveStartDate.HasValue && effectiveStartDate.Value <= now)
+                    {
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05024");
+                    }
+                }
+
                 // Map fields
                 master.PlType = request.PlType;
                 master.StdType = request.PlType == "N" ? "N" : "1";
@@ -85,7 +100,7 @@ namespace Application.Features.QORT05.Command
                 master.PlNameEng = request.PlNameEng;
                 master.CurrCode = request.CurrCode;
                 master.VatType = request.VatType;
-                master.StartDate = request.StartDate;
+                master.StartDate = effectiveStartDate;
                 master.EndDate = request.EndDate;
                 // Standard price → force all customers (0)
                 master.CustomerCond = request.PlType == "N" ? "0" : request.CustomerCond;
@@ -96,7 +111,7 @@ namespace Application.Features.QORT05.Command
 
                 await _context.SaveChangesAsync(cancellationToken);
 
-                await SaveItemsAsync(master.PlId, master.StartDate, master.EndDate, master.Status, request.Items, cancellationToken);
+                await SaveItemsAsync(master.PlId, master.RevNo, master.StartDate, master.EndDate, master.Status, request.Items, cancellationToken);
 
                 // Customers only if Specific/Exclude condition
                 if (master.CustomerCond != "0")
@@ -189,6 +204,7 @@ namespace Application.Features.QORT05.Command
                             && d.RatioSetupId == item.RatioSetupId
                             && m.PlId != master.PlId
                             && m.Status != "C"
+                            && m.IsMaxRev == true
                             && m.StartDate < master.EndDate
                             && m.EndDate > master.StartDate
                         select new { m.PlCode, m.RevNo }
@@ -201,13 +217,14 @@ namespace Application.Features.QORT05.Command
             }
 
             // บันทึกรายการสินค้าตาม RowState (Add/Edit/Delete) — line_status ตาม master
-            private async Task SaveItemsAsync(Guid plId, DateTimeOffset? startDate, DateTimeOffset? endDate,
+            private async Task SaveItemsAsync(Guid plId, int revNo, DateTimeOffset? startDate, DateTimeOffset? endDate,
                 string status, List<QoPriceItemDTO> items, CancellationToken token)
             {
                 foreach (var item in items)
                 {
                     if (item.RowState == PriceRowState.Add)
                     {
+                        var flag = NormalizeRevisionFlag(revNo > 0 ? item.RevisionFlag : "N");
                         await _context.Set<QoPriceDetail>().AddAsync(new QoPriceDetail
                         {
                             PlId = plId,
@@ -220,8 +237,8 @@ namespace Application.Features.QORT05.Command
                             StartDate = startDate,
                             EndDate = endDate,
                             MainPack = "Y",
-                            LineStatus = status,
-                            RevisionFlag = "N",
+                            LineStatus = ResolveSavedLineStatus(revNo, status, flag, null),
+                            RevisionFlag = flag,
                         }, token);
                     }
                     else if (item.RowState == PriceRowState.Edit)
@@ -230,11 +247,14 @@ namespace Application.Features.QORT05.Command
                             .FirstOrDefaultAsync(x => x.PlDetailId == item.PlDetailId, token);
                         if (entity != null)
                         {
+                            var flag = NormalizeRevisionFlag(revNo > 0 ? item.RevisionFlag : entity.RevisionFlag);
                             entity.ItemId = (int)item.ItemId;
                             entity.ProductType = item.ProductType;
                             entity.RatioSetupId = item.RatioSetupId;
                             entity.UnitId = item.UnitId;
                             entity.ExfacPrice = item.ExfacPrice;
+                            entity.RevisionFlag = flag;
+                            entity.LineStatus = ResolveSavedLineStatus(revNo, status, flag, entity.LineStatus);
                         }
                     }
                     else if (item.RowState == PriceRowState.Delete)
@@ -246,6 +266,27 @@ namespace Application.Features.QORT05.Command
                 }
             }
 
+            private static string NormalizeRevisionFlag(string? revisionFlag)
+            {
+                var flag = (revisionFlag ?? "N").Trim().ToUpperInvariant();
+                return flag == "A" || flag == "E" || flag == "D" || flag == "N" ? flag : "N";
+            }
+
+            private static string ResolveSavedLineStatus(int revNo, string masterStatus, string revisionFlag, string? currentLineStatus)
+            {
+                if (revNo > 0)
+                {
+                    return revisionFlag switch
+                    {
+                        "D" => "C",
+                        "A" => "N",
+                        "E" => "N",
+                        _ => currentLineStatus ?? "A"
+                    };
+                }
+
+                return masterStatus == "W" || masterStatus == "A" || masterStatus == "C" ? masterStatus : "N";
+            }
             private async Task SaveCustomersAsync(Guid plId, string? masterCustomerCond, List<QoPriceArDTO> customers, CancellationToken token)
             {
                 // ทั้งหน้านี้มีโหมดเดียวที่ใช้งานอยู่ ณ เวลาบันทึก (เฉพาะ/ยกเว้น) — ทุกแถวต้อง sync ตาม master เสมอ

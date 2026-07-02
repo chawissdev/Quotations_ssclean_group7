@@ -11,6 +11,7 @@ export interface QoPriceListDTO {
   plTypeName?: string;
   plNameTha?: string;
   plNameEng?: string;
+  plName?: string; // ชื่อแฟ้มราคาตามภาษาที่เลือก (backend เลือกให้แล้ว) — ใช้แสดงในตาราง list
   currCode?: string;
   vatType?: string;
   vatTypeName?: string;

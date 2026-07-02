@@ -38,6 +38,7 @@ export class Qort05DetailComponent implements OnInit {
   // ใช้ Subject + switchMap แทน subscribe ตรงๆ เพื่อ cancel request หน่วยนับของสินค้าตัวก่อนหน้า
   // ถ้าไม่ทำแบบนี้ เลือกสินค้าถี่ๆ จะมี request ค้างยิงซ้ำสะสมเรื่อยๆ (เห็นใน Network tab) และ response ที่มาทีหลังอาจทับค่าผิดตัว (race condition)
   private productChange$ = new Subject<{ itemId?: number; productType?: string }>();
+  private canEditRevisionStartDate = false;
 
   // ตัวเลือก revision_flag (การแก้ไข) ใน dropdown รายบรรทัด — แปลภาษาไว้ล่วงหน้า (กันปัญหา selectedItem template ข้ามเวอร์ชัน PrimeNG)
   // ถ้าภาษายังโหลดไม่เสร็จ instant() จะคืน key ดิบ → สร้าง options อีกครั้งหลัง onLangChange
@@ -59,6 +60,7 @@ export class Qort05DetailComponent implements OnInit {
   }
   // โหมดสร้าง revision: เข้าผ่านปุ่ม "+" ที่ QORT07 (backend ส่ง isRevision=true, plId เป็น Guid.Empty)
   get isRevision(): boolean { return !!this.detail.isRevision; }
+  get isRevisionView(): boolean { return this.isRevision || Number(this.detail.revNo ?? 0) > 0; }
   get isNew(): boolean { return !this.hasPlId && !this.isRevision; }
   // เอกสารที่บันทึกจริงแล้ว (มี plId จริง) และไม่ใช่ร่าง revision → ถึงจะโชว์ปุ่มยืนยัน/ยกเลิกได้
   get isExisting(): boolean { return this.hasPlId && !this.isRevision; }
@@ -66,22 +68,38 @@ export class Qort05DetailComponent implements OnInit {
   get isEditable(): boolean {
     return this.isRevision || !this.detail.status || this.detail.status === 'N' || this.detail.status === 'R';
   }
-  // header (ชื่อ/สกุลเงิน/ภาษี/วันที่เริ่ม/ประเภท) แก้ไม่ได้ในโหมด revision — แก้ได้เฉพาะรายการสินค้า/ลูกค้า ตาม flag
-  // start_date ห้ามแก้เด็ดขาด (requirement), end_date แก้ได้แต่ห้ามย้อนหลัง
-  get isHeaderEditable(): boolean { return this.isEditable && !this.isRevision; }
+  // header fields stay locked in revision view, except start/end date which have their own rules.
+  get isHeaderEditable(): boolean { return this.isEditable && !this.isRevisionView; }
+  get isStartDateEditable(): boolean {
+    if (!this.isEditable) return false;
+    if (!this.requiresFutureStartDate) return this.isHeaderEditable;
+    return this.canEditRevisionStartDate;
+  }
   get isEndDateEditable(): boolean { return this.isEditable; }
+  get requiresFutureStartDate(): boolean { return this.isRevisionView; }
+  private isPastOrNow(value?: string | Date): boolean {
+    if (!value) return false;
+    return new Date(value).getTime() <= Date.now();
+  }
+  private isEndDateBeforeStartDate(): boolean {
+    if (!this.detail.endDate || !this.detail.startDate) return false;
+    return new Date(this.detail.endDate).getTime() < new Date(this.detail.startDate).getTime();
+  }
 
   // === กฎการล็อกช่องรายบรรทัด ในโหมด revision (ตรงกับ backend CreateRevision) ===
   // โหมดปกติ (สร้าง/แก้เอกสาร) → แก้ราคาได้ตาม isEditable เหมือนเดิม
   // โหมด revision → ปลดล็อก exfac_price เฉพาะแถวที่ flag = E (ปรับราคา) หรือ A (เพิ่ม)
   canEditExfac(item: QoPriceItemDTO): boolean {
     if (!this.isEditable) return false;
-    if (!this.isRevision) return true;
+    if (!this.isRevisionView) return true;
+    return item.revisionFlag === 'E' || item.revisionFlag === 'A';
+  }
+  showAdjPrice(item: QoPriceItemDTO): boolean {
     return item.revisionFlag === 'E' || item.revisionFlag === 'A';
   }
   // dropdown การแก้ไข แก้ได้ทุกแถวเดิม ยกเว้นแถวที่เพิ่มใหม่ (A) ถูกล็อกเป็น "เพิ่ม"
   canEditRevisionFlag(item: QoPriceItemDTO): boolean {
-    return this.isRevision && item.revisionFlag !== 'A';
+    return this.isEditable && this.isRevisionView && item.revisionFlag !== 'A';
   }
   // เปลี่ยน flag รายบรรทัด: ถ้าเปลี่ยนออกจาก E ให้คืนราคาเดิมจาก snapshot (กันราคาที่พิมพ์ไว้ค้าง)
   onRevisionFlagChange(item: QoPriceItemDTO): void {
@@ -123,11 +141,14 @@ export class Qort05DetailComponent implements OnInit {
   private coerceDates(): void {
     if (this.detail.startDate) this.detail.startDate = new Date(this.detail.startDate) as any;
     if (this.detail.endDate) this.detail.endDate = new Date(this.detail.endDate) as any;
+    this.canEditRevisionStartDate = !this.isPastOrNow(this.detail.startDate);
   }
 
   // เก็บ snapshot ราคาเดิมของแต่ละบรรทัด เพื่อคืนค่าเมื่อผู้ใช้สลับ flag ออกจาก "ปรับราคา (E)"
   private snapshotOrigPrices(): void {
-    for (const item of this.detail.items) item.origExfacPrice = item.exfacPrice;
+    for (const item of this.detail.items) {
+      item.origExfacPrice ??= item.exfacPrice;
+    }
   }
 
   constructor(
@@ -234,6 +255,7 @@ export class Qort05DetailComponent implements OnInit {
     // ตัด origExfacPrice (frontend-only) ออกไม่จำเป็น — backend ไม่อ่าน field นี้
     this.sv.createRevision({
       sourcePlId: this.detail.sourcePlId,
+      startDate: this.detail.startDate,
       endDate: this.detail.endDate,
       remark: this.detail.remark,
       customerCond: this.detail.customerCond,
@@ -254,15 +276,15 @@ export class Qort05DetailComponent implements OnInit {
   }
 
   private validateBeforeSave(): boolean {
-    if (this.isRevision) {
-      // โหมด revision: header ถูก default มาจากต้นฉบับครบแล้ว ตรวจเฉพาะกรณีจำเป็น
-      if (this.detail.endDate && this.detail.startDate &&
-          new Date(this.detail.endDate).getTime() < new Date(this.detail.startDate).getTime()) {
-        this.ms.warning('label.QORT05.EndDateMustAfterStartDate');
-        return false;
-      }
-      return true;
+    if (this.requiresFutureStartDate && this.canEditRevisionStartDate && this.isPastOrNow(this.detail.startDate)) {
+      this.ms.warning('label.QORT05.StartDateCannotBePast');
+      return false;
     }
+    if (this.isEndDateBeforeStartDate()) {
+      this.ms.warning('label.QORT05.EndDateMustAfterStartDate');
+      return false;
+    }
+    if (this.isRevision) return true;
     if (!this.detail.plType) {
       this.ms.warning('label.QORT05.PleaseSelectPlType');
       return false;
@@ -285,10 +307,6 @@ export class Qort05DetailComponent implements OnInit {
     }
     if (!this.detail.endDate) {
       this.ms.warning('label.QORT05.PleaseEnterEndDate');
-      return false;
-    }
-    if (new Date(this.detail.endDate).getTime() < new Date(this.detail.startDate).getTime()) {
-      this.ms.warning('label.QORT05.EndDateMustAfterStartDate');
       return false;
     }
     return true;
@@ -347,14 +365,14 @@ export class Qort05DetailComponent implements OnInit {
       origExfacPrice: this.newItem.exfacPrice,
       lineStatus: 'N',
       // โหมด revision: บรรทัดเพิ่มใหม่ = "เพิ่ม (A)" (ล็อกไม่ให้เปลี่ยน flag), โหมดปกติ = N
-      revisionFlag: this.isRevision ? 'A' : 'N',
+      revisionFlag: this.isRevisionView ? 'A' : 'N',
       rowState: 1
     });
     this.newItem = { productValue: null };
   }
 
   removeItem(item: QoPriceItemDTO): void {
-    if (this.isRevision && item.plDetailId) {
+    if (this.isRevisionView && item.plDetailId) {
       // โหมด revision: ห้ามลบบรรทัดเดิม → เปลี่ยนเป็น "ยกเลิก (D)" แทน (คืนราคาเดิม)
       item.revisionFlag = 'D';
       item.exfacPrice = item.origExfacPrice;
@@ -382,7 +400,7 @@ export class Qort05DetailComponent implements OnInit {
       arCode: this.newArCode,
       arName: found?.text,
       // โหมด revision: ลูกค้าที่เพิ่มใหม่ = "เพิ่ม (A)"
-      revisionFlag: this.isRevision ? 'A' : 'N',
+      revisionFlag: this.isRevisionView ? 'A' : 'N',
       // เงื่อนไขรายแถวตามโหมดที่เลือกอยู่ขณะเพิ่ม (เฉพาะ/ยกเว้น) — เผื่อรองรับกรณีสลับโหมดในอนาคต
       custCond: this.detail.customerCond,
       rowState: 1
@@ -396,7 +414,7 @@ export class Qort05DetailComponent implements OnInit {
   onCustomerCondChange(): void {
     const cond = this.detail.customerCond;
 
-    if (!this.isRevision) return;
+    if (!this.isRevisionView) return;
 
     if (cond === '0') {
       // ทุกลูกค้า → ลูกค้าเดิม (มี plArId) = ยกเลิก (D); ลูกค้าที่เพิ่งเพิ่ม (A) = ตัดทิ้ง
@@ -425,7 +443,7 @@ export class Qort05DetailComponent implements OnInit {
   }
 
   removeCustomer(ar: QoPriceArDTO): void {
-    if (this.isRevision && ar.plArId) {
+    if (this.isRevisionView && ar.plArId) {
       // โหมด revision: ห้ามลบลูกค้าเดิม → เปลี่ยนเป็น "ยกเลิก (D)"
       ar.revisionFlag = 'D';
       ar.rowState = 2;
