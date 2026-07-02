@@ -10,6 +10,8 @@ namespace Application.Features.QORT03.DTO
         public string ArCode { get; set; }
         public string? ArNameTha { get; set; }
         public string? ArNameEng { get; set; }
+        // ชื่อลูกค้าตามภาษาผู้ใช้ (EN -> ArNameEng ถ้ามี, ไม่งั้น fallback ArNameTha) — ใช้แสดงในตาราง list แทน ArNameTha ตรงๆ
+        public string? ArName { get; set; }
         public string? RefDoctype { get; set; }
         public string? PersonalType { get; set; }
         public string? TaxId { get; set; }

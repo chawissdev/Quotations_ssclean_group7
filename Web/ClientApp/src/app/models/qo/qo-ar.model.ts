@@ -10,6 +10,7 @@ export interface QoArListDTO {
   arCode: string;
   arNameTha?: string;
   arNameEng?: string;
+  arName?: string; // ชื่อลูกค้าตามภาษาที่เลือก (backend เลือกให้แล้ว) — ใช้แสดงในตาราง list
   salesId?: string;
   salesName?: string;
   salesGroup?: string;

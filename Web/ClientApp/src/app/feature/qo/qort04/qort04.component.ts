@@ -1,17 +1,18 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NotifyService } from '@app/core/services/notify.service';
 import { ModalService } from '@app/shared/components/modal/modal.service';
+import { I18nService } from '@app/core/services/i18n.service';
 import { QoArListDTO, QoArMasterData } from '@app/models/qo/qo-ar.model';
 import { Qort04Service, Qort04ListQuery } from './qort04.service';
-import { filter, switchMap, forkJoin, of } from 'rxjs';
+import { filter, switchMap, forkJoin, of, Subscription } from 'rxjs';
 
 // หน้าอนุมัติทะเบียนลูกค้า QORT04 — ค้นหา + เลือกหลายรายการเพื่ออนุมัติ/ส่งกลับ
 @Component({
   selector: 'x-qort04',
   templateUrl: './qort04.component.html'
 })
-export class Qort04Component implements OnInit {
+export class Qort04Component implements OnInit, OnDestroy {
   arList: QoArListDTO[] = [];
   selectedRows: QoArListDTO[] = [];
   master!: QoArMasterData;
@@ -36,12 +37,15 @@ export class Qort04Component implements OnInit {
     { value: 'R', text: 'ส่งกลับ' },
   ];
 
+  private langChangeSubscription?: Subscription;
+
   constructor(
     private sv: Qort04Service,
     private router: Router,
     private activatedRoute: ActivatedRoute,
     private ms: NotifyService,
-    private md: ModalService
+    private md: ModalService,
+    private i18n: I18nService
   ) {}
 
   ngOnInit(): void {
@@ -49,6 +53,13 @@ export class Qort04Component implements OnInit {
       this.master = master;
     });
     this.search();
+
+    // เปลี่ยนภาษา → โหลดรายการใหม่ให้ชื่อลูกค้า/ชื่อพนักงานที่ join มาตรงภาษา (pattern เดียวกับ QORT03)
+    this.langChangeSubscription = this.i18n.onLangChanged.subscribe(() => this.search());
+  }
+
+  ngOnDestroy(): void {
+    this.langChangeSubscription?.unsubscribe();
   }
 
   search(): void {

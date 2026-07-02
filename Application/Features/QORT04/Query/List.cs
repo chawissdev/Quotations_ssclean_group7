@@ -25,12 +25,19 @@ namespace Application.Features.QORT04.Query
         public class Handler : IRequestHandler<Query, List<QoArListDTO>>
         {
             private readonly ICleanDbContext _context;
+            private readonly ICurrentUserAccessor _user;
 
-            public Handler(ICleanDbContext context) => _context = context;
+            public Handler(ICleanDbContext context, ICurrentUserAccessor user)
+            {
+                _context = context;
+                _user = user;
+            }
 
             public async Task<List<QoArListDTO>> Handle(Query request, CancellationToken cancellationToken)
             {
                 var status = string.IsNullOrWhiteSpace(request.ArStatus) ? "W" : request.ArStatus;
+                // ภาษาผู้ใช้ (normalize TH/EN) — ใช้เลือกชื่อลูกค้า/ชื่อพนักงานให้สลับภาษาได้ (pattern เดียวกับ QORT09 List.cs)
+                var isEn = string.Equals(_user.Language, "EN", StringComparison.OrdinalIgnoreCase);
 
                 // ลูกค้าที่ปิดใช้งานแล้ว (active = false) ไม่ควรขึ้นมาให้ผู้อนุมัติเห็น/อนุมัติ
                 var source = _context.Set<QoArMaster>()
@@ -49,6 +56,7 @@ namespace Application.Features.QORT04.Query
                                 ArCode = ar.ArCode,
                                 ArNameTha = ar.ArNameTha,
                                 ArNameEng = ar.ArNameEng,
+                                ArName = isEn ? (ar.ArNameEng ?? ar.ArNameTha) : ar.ArNameTha,
                                 RefDoctype = ar.RefDoctype,
                                 PersonalType = ar.PersonalType,
                                 TaxId = ar.TaxId,
@@ -89,12 +97,15 @@ namespace Application.Features.QORT04.Query
                 {
                     var employees = _context.Set<Employee>()
                         .Where(e => salesIds.Contains(e.EmployeeCode))
-                        .Select(e => new { e.EmployeeCode, e.EmployeeFirstnameTh, e.EmployeeSurnameTh })
+                        .Select(e => new { e.EmployeeCode, e.EmployeeFirstnameTh, e.EmployeeSurnameTh, e.EmployeeNameEn, e.EmployeeSurnameEn })
                         .ToList();
 
+                    // ชื่อพนักงานตามภาษาผู้ใช้ — EN ใช้ชื่ออังกฤษถ้ามี ไม่งั้น fallback ชื่อไทย
                     var employeeNameMap = employees.ToDictionary(
                         e => e.EmployeeCode,
-                        e => $"{e.EmployeeFirstnameTh} {e.EmployeeSurnameTh}".Trim());
+                        e => isEn && !string.IsNullOrWhiteSpace(e.EmployeeNameEn)
+                            ? $"{e.EmployeeNameEn} {e.EmployeeSurnameEn}".Trim()
+                            : $"{e.EmployeeFirstnameTh} {e.EmployeeSurnameTh}".Trim());
 
                     foreach (var item in result)
                     {

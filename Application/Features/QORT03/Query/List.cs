@@ -33,6 +33,9 @@ namespace Application.Features.QORT03.Query
 
             public async Task<List<QoArListDTO>> Handle(Query request, CancellationToken cancellationToken)
             {
+                // ภาษาผู้ใช้ (normalize TH/EN) — ใช้เลือกชื่อลูกค้า/ชื่อพนักงานให้สลับภาษาได้ (pattern เดียวกับ QORT09 List.cs)
+                var isEn = string.Equals(_user.Language, "EN", StringComparison.OrdinalIgnoreCase);
+
                 // กรองตามเงื่อนไขค้นหา (ในประเทศ/กลุ่ม/รหัส/ชื่อ/เลขภาษี/สถานะ/ใช้งาน)
                 var source = _context.Set<QoArMaster>().Where(ar => ar.OuCode == "1001");
 
@@ -49,6 +52,7 @@ namespace Application.Features.QORT03.Query
                                 ArCode = ar.ArCode,
                                 ArNameTha = ar.ArNameTha,
                                 ArNameEng = ar.ArNameEng,
+                                ArName = isEn ? (ar.ArNameEng ?? ar.ArNameTha) : ar.ArNameTha,
                                 SalesId = ar.SalesId,
                                 SalesGroup = ar.SalesGroup,
                                 ZoneCode = ar.ZoneCode,
@@ -91,12 +95,15 @@ namespace Application.Features.QORT03.Query
                 {
                     var employees = _context.Set<Employee>()
                         .Where(e => employeeCodes.Contains(e.EmployeeCode))
-                        .Select(e => new { e.EmployeeCode, e.EmployeeFirstnameTh, e.EmployeeSurnameTh })
+                        .Select(e => new { e.EmployeeCode, e.EmployeeFirstnameTh, e.EmployeeSurnameTh, e.EmployeeNameEn, e.EmployeeSurnameEn })
                         .ToList();
 
+                    // ชื่อพนักงานตามภาษาผู้ใช้ — EN ใช้ชื่ออังกฤษถ้ามี ไม่งั้น fallback ชื่อไทย
                     var employeeNameMap = employees.ToDictionary(
                         e => e.EmployeeCode,
-                        e => $"{e.EmployeeFirstnameTh} {e.EmployeeSurnameTh}".Trim());
+                        e => isEn && !string.IsNullOrWhiteSpace(e.EmployeeNameEn)
+                            ? $"{e.EmployeeNameEn} {e.EmployeeSurnameEn}".Trim()
+                            : $"{e.EmployeeFirstnameTh} {e.EmployeeSurnameTh}".Trim());
 
                     foreach (var item in result)
                     {
