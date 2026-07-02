@@ -46,7 +46,11 @@ namespace Application.Features.QORT07.Command
                     .ToListAsync(cancellationToken);
 
                 foreach (var item in items)
-                    item.LineStatus = "W";
+                {
+                    var flag = (item.RevisionFlag ?? "N").Trim().ToUpperInvariant();
+                    if (flag == "A" || flag == "E")
+                        item.LineStatus = "W";
+                }
 
                 await _context.SaveChangesAsync(cancellationToken);
                 return "W";

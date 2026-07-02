@@ -41,7 +41,7 @@ namespace Application.Features.QORT07.Query
                 var now = DateTimeOffset.UtcNow;
 
                 var query = from m in _context.Set<QoPriceMaster>()
-                            where m.OuCode == "1001" && m.RevNo > 0
+                            where m.OuCode == "1001"
                             select new QoPriceListDTO
                             {
                                 PlId = m.PlId,
@@ -85,8 +85,12 @@ namespace Application.Features.QORT07.Query
                 if (request.RevNo.HasValue)
                     query = query.Where(x => x.RevNo == request.RevNo.Value);
 
+                // Latest revision uses max rev_no, not is_max_rev.
+                // Pending QORT07 revisions intentionally have no is_max_rev=true row until approval.
                 if (request.OnlyMaxRev == true)
-                    query = query.Where(x => x.IsMaxRev);
+                    query = query.Where(x => x.RevNo == _context.Set<QoPriceMaster>()
+                        .Where(m => m.OuCode == "1001" && m.PlCode == x.PlCode)
+                        .Max(m => m.RevNo));
 
                 // เทียบแค่ "วันที่" (ตัดเวลา/timezone ออก) ป้องกัน p-calendar ส่ง local midnight
                 // ที่ถูกแปลงเป็น UTC แล้วเลื่อนวันไปก่อนหน้า/ถัดไป ทำให้กรอกวันที่ตรงเป๊ะแล้วหาไม่เจอ

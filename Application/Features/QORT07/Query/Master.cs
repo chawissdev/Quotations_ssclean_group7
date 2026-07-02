@@ -42,7 +42,7 @@ namespace Application.Features.QORT07.Query
                     @"SELECT DISTINCT pl_code AS value,
                              CONCAT(pl_code,' - ',pl_name_tha) AS text
                       FROM qo.qo_price_master
-                      WHERE ou_code = @OuCode AND rev_no > 0
+                      WHERE ou_code = @OuCode
                       ORDER BY pl_code",
                     new { OuCode = ouCode }, cancellationToken);
 

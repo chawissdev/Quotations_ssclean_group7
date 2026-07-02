@@ -42,13 +42,17 @@ namespace Application.Features.QORT07.Command
                 if (master.Status != "N" && master.Status != "R")
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05003");
 
-                // Find the source (previous max revision) and restore its is_max_rev
-                var sourceMaster = await _context.Set<QoPriceMaster>()
-                    .Where(x => x.OuCode == master.OuCode
-                             && x.PlCode == master.PlCode
-                             && x.RevNo == master.RevNo - 1
-                             && x.Status == "A")
-                    .FirstOrDefaultAsync(cancellationToken);
+                var revisions = await _context.Set<QoPriceMaster>()
+                    .Where(x => x.OuCode == master.OuCode && x.PlCode == master.PlCode)
+                    .ToListAsync(cancellationToken);
+
+                foreach (var revision in revisions)
+                    revision.IsMaxRev = false;
+
+                var sourceMaster = revisions
+                    .Where(x => x.RevNo < master.RevNo && x.Status == "A")
+                    .OrderByDescending(x => x.RevNo)
+                    .FirstOrDefault();
 
                 if (sourceMaster != null)
                     sourceMaster.IsMaxRev = true;

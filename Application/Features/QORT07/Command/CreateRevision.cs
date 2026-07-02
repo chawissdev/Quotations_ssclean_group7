@@ -23,6 +23,7 @@ namespace Application.Features.QORT07.Command
             public Guid SourcePlId { get; set; }   // แฟ้มราคาต้นฉบับ (status=A, is_max_rev=true)
 
             // Fields that can be overridden
+            public DateTimeOffset? StartDate { get; set; }
             public DateTimeOffset? EndDate { get; set; }   // แก้ได้แต่ห้ามย้อนหลัง
             public string? Remark { get; set; }
             public string? CustomerCond { get; set; }
@@ -58,8 +59,19 @@ namespace Application.Features.QORT07.Command
                 if (source.EndDate.HasValue && source.EndDate.Value <= DateTimeOffset.Now)
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05023");
 
+                var now = DateTimeOffset.Now;
+                var newStartDate = source.StartDate;
+                if (!source.StartDate.HasValue || source.StartDate.Value > now)
+                {
+                    newStartDate = request.StartDate ?? source.StartDate;
+                    if (newStartDate.HasValue && newStartDate.Value <= now)
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05024");
+                }
+
                 // Validate end_date
-                if (request.EndDate.HasValue && request.EndDate.Value < DateTimeOffset.Now)
+                if (request.EndDate.HasValue && request.EndDate.Value < now)
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05024");
+                if (request.EndDate.HasValue && newStartDate.HasValue && request.EndDate.Value < newStartDate.Value)
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05024");
 
                 // Find last rev_no for this pl_code
@@ -85,11 +97,11 @@ namespace Application.Features.QORT07.Command
                     PlNameEng = source.PlNameEng,
                     CurrCode = source.CurrCode,
                     VatType = source.VatType,
-                    StartDate = source.StartDate,   // ไม่แก้ start_date
+                    StartDate = newStartDate,
                     EndDate = request.EndDate ?? source.EndDate,
                     RevNo = lastRevNo + 1,
                     RevDate = DateTimeOffset.UtcNow,
-                    IsMaxRev = true,                 // revision ใหม่เป็น max_rev ทันทีตั้งแต่สร้าง (ไม่ต้องรอ approve)
+                    IsMaxRev = false,
                     CustomerCond = source.PlType == "N" ? "0" : (request.CustomerCond ?? source.CustomerCond),
                     Status = "N",
                     Remark = request.Remark ?? source.Remark,
