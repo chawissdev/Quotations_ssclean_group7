@@ -4,7 +4,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ModalService } from '@app/shared/components/modal/modal.service';
 import { NotifyService } from '@app/core/services/notify.service';
-import { QoProMasterListDTO, QoProType, promoStatusLabel, promoStatusSeverity, PTagSeverity } from '@app/models/qo/qo-promotion.model';
+import { QoProMasterListDTO, QoProType, promoStatusLabelKey, promoStatusSeverity, PTagSeverity } from '@app/models/qo/qo-promotion.model';
 import { Qort09Service, ListQuery } from './qort09.service';
 import { I18nService } from '@app/core/services/i18n.service';
 
@@ -20,7 +20,7 @@ export class Qort09Component implements OnInit {
   filter: ListQuery = { isMaxRev: true };
 
   // p-tag สถานะ — pattern เดียวกับ QORT05/06/07
-  statusLabel = (status?: string): string => promoStatusLabel(status);
+  statusKey = (status?: string): string => promoStatusLabelKey(status);
   statusSeverity = (status?: string): PTagSeverity => promoStatusSeverity(status);
 
   // ตัวแปรสำหรับ Autocomplete

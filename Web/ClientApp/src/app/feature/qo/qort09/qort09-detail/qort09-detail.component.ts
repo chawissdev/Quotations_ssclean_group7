@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NotifyService } from '@app/core/services/notify.service';
 import { ModalService } from '@app/shared/components/modal/modal.service';
+import { TranslateService } from '@ngx-translate/core';
 import {
   QoProMasterDetailDTO,
   QoProMasterData,
@@ -11,7 +12,7 @@ import {
   QoProDetailDTO,
   RowState,
   PromoTypeCode,
-  promoStatusLabel,
+  promoStatusLabelKey,
   promoStatusSeverity,
   PTagSeverity
 } from '@app/models/qo/qo-promotion.model';
@@ -43,15 +44,13 @@ export class Qort09DetailComponent implements OnInit {
   // pattern เดียวกับ QORT05-detail ที่ QORT07 ใช้ร่วม: isRevision คุม @if ใน template
   isRevision = false;          // true = เข้ามาในโหมดแก้ revision ของโปรที่อนุมัติแล้ว
   sourceProId: string | null = null; // ใบต้นฉบับ (status=A) ที่จะ clone จริงตอน Save
-  revisionFlagOptions = [
-    { value: 'N', text: 'คงเดิม (N)' },
-    { value: 'E', text: 'ปรับราคา (E)' },
-    { value: 'D', text: 'ยกเลิก (D)' },
-  ];
+  // กำหนดค่าจริงใน constructor (ไม่ใช่ field initializer) เพราะต้องใช้ this.translate
+  // ที่เพิ่งถูก assign ตอน constructor ทำงาน — field initializer รันก่อน constructor body ไม่ได้
+  revisionFlagOptions: { value: string; text: string }[] = [];
   prevCustomerCond = 0;        // เก็บค่า customerCond เดิม เพื่อ detect เปลี่ยนเป็น "ทุกลูกค้า"
 
   // p-tag สถานะ — pattern เดียวกับ QORT05
-  statusLabel = (status?: string): string => promoStatusLabel(status);
+  statusKey = (status?: string): string => promoStatusLabelKey(status);
   statusSeverity = (status?: string): PTagSeverity => promoStatusSeverity(status);
 
   // ประเภทโปรโมชันจาก state (แก้ไขไม่ได้ถ้าสร้างใหม่)
@@ -73,17 +72,10 @@ export class Qort09DetailComponent implements OnInit {
   get isTypePromoPrice(): boolean { return this.currentProType?.proType === PromoTypeCode.PromotionPrice; }
 
   // ส่วนลด: ประเภทส่วนลด
-  discountTypeOptions = [
-    { value: 1, text: 'จำนวนเงิน' },
-    { value: 2, text: 'Percent' },
-  ];
+  discountTypeOptions: { value: number; text: string }[] = [];
 
   // สินค้าเข้าร่วมรายการ
-  itemCondOptions = [
-    { value: 0, text: 'ทุกรายการ' },
-    { value: 1, text: 'เฉพาะรายการ' },
-    { value: 2, text: 'ยกเว้นรายการ' },
-  ];
+  itemCondOptions: { value: number; text: string }[] = [];
 
   // ผูกกับ data.itemCond โดยตรง เพื่อให้ส่งขึ้น backend และโหลดกลับมาตอนแก้ไขได้
   // (เดิมเป็น local var จึงไม่ถูก save / ไม่ถูกโหลดกลับ — บั๊กข้อมูลหาย)
@@ -93,6 +85,9 @@ export class Qort09DetailComponent implements OnInit {
   // แถม 1:1 — ผูกกับ data.freeLink โดยตรง (เดิม local var จึงไม่ถูก save)
   get freeLinkFlag(): boolean { return this.data.freeLink ?? false; }
   set freeLinkFlag(v: boolean) { this.data.freeLink = v; }
+
+  // โหมดสะสมขั้นบันได (collect_status = true) — base_every ไม่มีผล, คละได้ต้องเท่ากันทั้งโปร
+  get isCollectStep(): boolean { return this.data['collectStatus'] === true; }
 
   // รายการสินค้า/บริการ (group) สำหรับ dropdown เลือกสินค้า — แหล่งเดียวกับ QORT05
   products: any[] = [];
@@ -105,8 +100,24 @@ export class Qort09DetailComponent implements OnInit {
     private activatedRoute: ActivatedRoute,
     private router: Router,
     public ms: NotifyService,   // public — template เรียกใช้ตรง ๆ (ms.warning)
-    private md: ModalService
-  ) {}
+    private md: ModalService,
+    private translate: TranslateService
+  ) {
+    this.revisionFlagOptions = [
+      { value: 'N', text: this.translate.instant('label.QORT09.RevFlagKeep') },
+      { value: 'E', text: this.translate.instant('label.QORT09.RevFlagAdjust') },
+      { value: 'D', text: this.translate.instant('label.QORT09.RevFlagCancel') },
+    ];
+    this.discountTypeOptions = [
+      { value: 1, text: this.translate.instant('label.QORT09.DiscTypeAmount') },
+      { value: 2, text: this.translate.instant('label.QORT09.DiscTypePercent') },
+    ];
+    this.itemCondOptions = [
+      { value: 0, text: this.translate.instant('label.QORT09.ItemCondAll') },
+      { value: 1, text: this.translate.instant('label.QORT09.ItemCondSpecific') },
+      { value: 2, text: this.translate.instant('label.QORT09.ItemCondExcept') },
+    ];
+  }
 
   ngOnInit(): void {
     this.activatedRoute.data.subscribe(({ proDetail, master, template }) => {
@@ -184,7 +195,7 @@ export class Qort09DetailComponent implements OnInit {
   // เพิ่มสินค้าที่เข้าร่วม (proItemType=1) จาก dropdown
   addBuyItemFromDropdown(): void {
     const product = this.findProduct(this.newBuyItem.productValue);
-    if (!product) { this.ms.warning('กรุณาเลือกสินค้า'); return; }
+    if (!product) { this.ms.warning(this.translate.instant('label.QORT09.PleaseSelectItem')); return; }
     this.data.details.push({
       proDetId: '', proItemType: 1,
       itemId: product.itemId,
@@ -201,7 +212,7 @@ export class Qort09DetailComponent implements OnInit {
   // เพิ่มสินค้าแถม (proItemType=2) จาก dropdown
   addFreeItemFromDropdown(): void {
     const product = this.findProduct(this.newFreeItem.productValue);
-    if (!product) { this.ms.warning('กรุณาเลือกสินค้าแถม'); return; }
+    if (!product) { this.ms.warning(this.translate.instant('label.QORT09.PleaseSelectFreeItem')); return; }
     this.data.details.push({
       proDetId: '', proItemType: 2,
       itemId: product.itemId,
@@ -265,7 +276,7 @@ export class Qort09DetailComponent implements OnInit {
 
   addCustomer(): void {
     if (!this.newArCode) {
-      this.ms.warning('กรุณาเลือกลูกค้า');
+      this.ms.warning(this.translate.instant('label.QORT05.PleaseSelectCustomer'));
       return;
     }
 
@@ -280,7 +291,7 @@ export class Qort09DetailComponent implements OnInit {
     // 🌟 2. ค้นหาซ้ำ จะไม่ Error แล้วเพราะเราการันตีว่า this.data.customers เป็น Array แน่นอน
     const isDup = this.data.customers.some(c => c.arCode === arCodeStr && c.rowState !== RowState.Delete);
     if (isDup) {
-      this.ms.warning('ลูกค้ารายนี้ถูกเพิ่มไว้แล้ว');
+      this.ms.warning(this.translate.instant('label.QORT05.CustomerAlreadyAdded'));
       return;
     }
 
@@ -323,10 +334,15 @@ export class Qort09DetailComponent implements OnInit {
   }
 
   addCondition(): void {
+    // โหมดขั้นบันได: base_every ไม่มีผล ตั้ง 1 ให้เลย + คละได้ต้องเท่ากันทั้งโปร → sync ตามแถวเดิม
+    const step = this.isCollectStep;
+    const others = this.data.conditions.filter(c => c.rowState !== RowState.Delete);
     this.data.conditions.push({
       proCondId: '',
       fromQty: 0,
       toQty: 0,
+      baseEvery: step ? 1 : undefined,
+      baseMultiple: step && others.length ? others[0].baseMultiple : undefined,
       discAmt: 0,
       discType: 1,
       revisionFlag: this.isRevision ? 'A' : undefined,
@@ -355,6 +371,32 @@ export class Qort09DetailComponent implements OnInit {
     } else {
       this.data.conditions.splice(i, 1);
     }
+  }
+
+  // สลับประเภทการลด → เข้าโหมดขั้นบันได: base_every ไม่มีผล set 1 ทุกแถว + คละได้ต้องเท่ากันทั้งโปร (sync ตามแถวแรก)
+  onCollectStatusChange(): void {
+    if (!this.isCollectStep) return;
+    const conds = this.data.conditions.filter(c => c.rowState !== RowState.Delete);
+    if (conds.length === 0) return;
+    const mix = conds[0].baseMultiple;
+    conds.forEach(c => {
+      c.baseEvery = 1;
+      c.baseMultiple = mix;
+      this.markConditionChanged(c);
+    });
+  }
+
+  // ติ๊กคละได้: โหมดขั้นบันได = ติ๊กอันเดียวให้เท่ากันทุกแถว (กันฐาน consumed ข้ามขั้นไม่ตรงกัน)
+  onBaseMultipleChange(row: QoProCondDTO): void {
+    this.markConditionChanged(row);
+    if (!this.isCollectStep) return;
+    const v = row.baseMultiple;
+    this.data.conditions.forEach(c => {
+      if (c !== row && c.rowState !== RowState.Delete) {
+        c.baseMultiple = v;
+        this.markConditionChanged(c);
+      }
+    });
   }
 
   // สินค้า (qo_pro_detail)
@@ -389,15 +431,30 @@ export class Qort09DetailComponent implements OnInit {
     }
   }
 
-  // ยกเว้นรายการ → disable แถมสินค้าที่ซื้อ
+  // disable ลิงค์ 1:1 เมื่อ "ทุกรายการ" (0 - ไม่มีตารางสินค้าซื้อให้ผูก) หรือ "ยกเว้นรายการ" (2)
   get disableFreeLink(): boolean {
-    return this.itemCond === 2;
+    return this.itemCond === 0 || this.itemCond === 2;
   }
 
   // ติ๊ก/เอาออก ลิงค์ของแถม 1:1 — ถ้าไม่ติ๊ก Link# ต้องเป็นค่าว่าง (ตาม requirement QORT09)
   onFreeLinkChange(): void {
     if (!this.freeLinkFlag) {
       this.data.details.forEach(d => d.freeLinkSeq = undefined);
+    }
+  }
+
+  // สลับ itemCond ในแท็บแถม
+  onItemCondChange(): void {
+    // เข้าโหมดที่ disable 1:1 → เอาติ๊ก 1:1 ออก + ล้าง Link#
+    if (this.disableFreeLink && this.freeLinkFlag) {
+      this.freeLinkFlag = false;
+      this.onFreeLinkChange();
+    }
+    // "ทุกรายการ" (0) → ไม่มีตารางสินค้าเข้าร่วม ลบแถว proItemType===1 ที่ค้างออก
+    // ใช้ semantics เดียวกับ removeDetail: แถวเดิม(มี proDetId) mark ลบ, แถวใหม่ splice ทิ้ง
+    if (this.itemCond === 0) {
+      const buyRows = this.data.details.filter(d => d.proItemType === 1);
+      buyRows.forEach(r => this.removeDetail(r));
     }
   }
 
@@ -432,7 +489,7 @@ export class Qort09DetailComponent implements OnInit {
       // โหมด revision: รอบแรกแนบ sourceProId → backend clone ใบใหม่ (qort11/save) แล้วคืน proId จริง
       const payload: any = { ...this.data, sourceProId: this.sourceProId };
       this.sv.reviseSave(payload).subscribe(id => {
-        this.ms.success('บันทึกสำเร็จ');
+        this.ms.success(this.translate.instant('label.QORT09.SaveSuccess'));
         // clone แล้ว → ใบมีอยู่จริง ปิดโหมด revision ให้ save รอบถัดไปแก้ใบเดิม + เปิดปุ่มยืนยัน
         this.data.proId = id;
         this.data.status = 'N';
@@ -442,7 +499,7 @@ export class Qort09DetailComponent implements OnInit {
       return;
     }
     this.sv.save(this.data).subscribe(id => {
-      this.ms.success('บันทึกสำเร็จ');
+      this.ms.success(this.translate.instant('label.QORT09.SaveSuccess'));
       if (this.isNew) {
         this.data.proId = id;
         this.isNew = false;
@@ -452,11 +509,11 @@ export class Qort09DetailComponent implements OnInit {
   }
 
   submit(): void {
-    this.md.confirm('ต้องการส่งอนุมัติโปรโมชันนี้หรือไม่?').subscribe(confirmed => {
+    this.md.confirm(this.translate.instant('label.QORT09.ConfirmSubmit')).subscribe(confirmed => {
       if (!confirmed) return;
       const submit$ = this.isRevision ? this.sv.reviseSubmit(this.data.proId) : this.sv.submit(this.data.proId);
       submit$.subscribe(() => {
-        this.ms.success('ส่งอนุมัติสำเร็จ');
+        this.ms.success(this.translate.instant('label.QORT09.SubmitSuccess'));
         this.data.status = 'W';
       });
     });
@@ -474,10 +531,10 @@ export class Qort09DetailComponent implements OnInit {
   }
 
   cancel(): void {
-    this.md.confirm('ต้องการยกเลิกโปรโมชันนี้หรือไม่?').subscribe(confirmed => {
+    this.md.confirm(this.translate.instant('label.QORT09.ConfirmCancel')).subscribe(confirmed => {
       if (!confirmed) return;
       this.sv.cancel(this.data.proId).subscribe(() => {
-        this.ms.success('ยกเลิกเอกสารสำเร็จ');
+        this.ms.success(this.translate.instant('label.QORT09.CancelSuccess'));
         this.data.status = 'C';
       });
     });

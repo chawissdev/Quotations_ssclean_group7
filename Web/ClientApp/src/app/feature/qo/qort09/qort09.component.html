@@ -98,7 +98,7 @@
             <td class="text-center">{{ row.approveDate | date:'dd/MM/yyyy' }}</td>
             <td>{{ row.proTypeName }}</td>
             <td class="text-center">
-              <p-tag [value]="statusLabel(row.status)" [severity]="statusSeverity(row.status)"
+              <p-tag [value]="statusKey(row.status) | translate" [severity]="statusSeverity(row.status)"
                 styleClass="text-xs whitespace-nowrap" [ngStyle]="{'padding': '0.25rem 0.5rem'}"></p-tag>
             </td>
           </tr>

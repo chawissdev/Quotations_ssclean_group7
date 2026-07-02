@@ -168,6 +168,8 @@ namespace Application.Features.QORT09.Command
                 master.FreeLink = request.FreeLink;
                 master.Remark = request.Remark;
 
+                await ValidatePromotionOverlapAsync(request, proType.Value, cancellationToken);
+
                 // ===== SECTION 5: VALIDATE BUSINESS RULES =====
                 PromotionValidationRules.ValidateBusinessRules(request, master);
 
@@ -187,6 +189,203 @@ namespace Application.Features.QORT09.Command
 
             private static DateTime AsUnspecified(DateTime value)
                 => DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
+
+            private sealed class PromotionRange
+            {
+                public decimal From { get; init; }
+                public decimal To { get; init; }
+            }
+
+            private sealed class PromotionOverlapScope
+            {
+                public Guid ProId { get; init; }
+                public string ProNo { get; init; } = string.Empty;
+                public int ProType { get; init; }
+                public string? BaseOn { get; init; }
+                public int ItemCond { get; init; }
+                public int CustomerCond { get; init; }
+                public HashSet<int> ItemIds { get; init; } = new();
+                public HashSet<string> ArCodes { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+                public List<PromotionRange> Ranges { get; init; } = new();
+            }
+
+            private async Task ValidatePromotionOverlapAsync(Command request, int proType, CancellationToken token)
+            {
+                if (!request.StartDate.HasValue || !request.EndDate.HasValue)
+                    return;
+
+                var current = BuildRequestOverlapScope(request, proType);
+                var startDate = AsTimestamp(request.StartDate.Value);
+                var endDate = AsTimestamp(request.EndDate.Value);
+
+                var candidates = await (
+                    from master in _context.Set<QoProMaster>()
+                    join type in _context.Set<QoProType>() on master.ProTypeId equals type.ProTypeId
+                    where master.OuCode == "1001"
+                        && master.IsMaxRev
+                        && master.Active
+                        && master.Status != "C"
+                        && master.ProId != request.ProId
+                        && master.StartDate <= endDate
+                        && master.EndDate >= startDate
+                    select new
+                    {
+                        master.ProId,
+                        master.ProNo,
+                        master.BaseOn,
+                        master.ItemCond,
+                        master.CustomerCond,
+                        type.ProType
+                    })
+                    .ToListAsync(token);
+
+                if (!candidates.Any())
+                    return;
+
+                var candidateIds = candidates.Select(x => x.ProId).ToList();
+
+                var details = await _context.Set<QoProDetail>()
+                    .Where(x => candidateIds.Contains(x.ProId)
+                        && x.Active
+                        && x.ProItemType == 1
+                        && x.ItemId.HasValue)
+                    .Select(x => new { x.ProId, ItemId = x.ItemId!.Value })
+                    .ToListAsync(token);
+
+                var conds = await _context.Set<QoProCond>()
+                    .Where(x => candidateIds.Contains(x.ProId))
+                    .Select(x => new { x.ProId, x.FromQty, x.ToQty })
+                    .ToListAsync(token);
+
+                var ars = await _context.Set<QoProAr>()
+                    .Where(x => candidateIds.Contains(x.ProId) && !string.IsNullOrWhiteSpace(x.ArCode))
+                    .Select(x => new { x.ProId, x.ArCode })
+                    .ToListAsync(token);
+
+                foreach (var candidate in candidates)
+                {
+                    var candidateType = Convert.ToInt32(candidate.ProType ?? 0);
+                    var existing = new PromotionOverlapScope
+                    {
+                        ProId = candidate.ProId,
+                        ProNo = candidate.ProNo,
+                        ProType = candidateType,
+                        BaseOn = candidate.BaseOn,
+                        ItemCond = candidateType == PromotionValidationRules.PROMO_PRICE
+                            ? 1
+                            : candidate.ItemCond ?? 0,
+                        CustomerCond = candidate.CustomerCond ?? 0,
+                        ItemIds = details
+                            .Where(x => x.ProId == candidate.ProId)
+                            .Select(x => x.ItemId)
+                            .ToHashSet(),
+                        ArCodes = ars
+                            .Where(x => x.ProId == candidate.ProId)
+                            .Select(x => x.ArCode.Trim())
+                            .ToHashSet(StringComparer.OrdinalIgnoreCase),
+                        Ranges = conds
+                            .Where(x => x.ProId == candidate.ProId)
+                            .Select(x => ToPromotionRange(x.FromQty, x.ToQty))
+                            .ToList(),
+                    };
+
+                    if (!ItemScopesOverlap(current, existing))
+                        continue;
+
+                    if (!CustomerScopesOverlap(current, existing))
+                        continue;
+
+                    if (!ConditionScopesOverlap(current, existing))
+                        continue;
+
+                    throw new RestException(
+                        HttpStatusCode.BadRequest,
+                        $"Promotion overlaps with active promotion {existing.ProNo}.");
+                }
+            }
+
+            private static PromotionOverlapScope BuildRequestOverlapScope(Command request, int proType)
+            {
+                return new PromotionOverlapScope
+                {
+                    ProId = request.ProId,
+                    ProType = proType,
+                    BaseOn = request.BaseOn,
+                    ItemCond = proType == PromotionValidationRules.PROMO_PRICE
+                        ? 1
+                        : request.ItemCond ?? 0,
+                    CustomerCond = request.CustomerCond ?? 0,
+                    ItemIds = (request.Details ?? new List<QoProDetailItemDTO>())
+                        .Where(x => x.RowState != RowState.Delete
+                            && x.Active
+                            && x.ProItemType == 1
+                            && x.ItemId.HasValue)
+                        .Select(x => x.ItemId!.Value)
+                        .ToHashSet(),
+                    ArCodes = (request.Ars ?? new List<QoProArItemDTO>())
+                        .Where(x => x.RowState != RowState.Delete && !string.IsNullOrWhiteSpace(x.ArCode))
+                        .Select(x => x.ArCode.Trim())
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase),
+                    Ranges = (request.Conds ?? new List<QoProCondItemDTO>())
+                        .Where(x => x.RowState != RowState.Delete)
+                        .Select(x => ToPromotionRange(x.FromQty, x.ToQty))
+                        .ToList(),
+                };
+            }
+
+            private static PromotionRange ToPromotionRange(decimal? fromQty, decimal? toQty)
+                => new()
+                {
+                    From = fromQty ?? decimal.MinValue,
+                    To = toQty ?? decimal.MaxValue,
+                };
+
+            private static bool ItemScopesOverlap(PromotionOverlapScope current, PromotionOverlapScope existing)
+                => ScopeSetsOverlap(
+                    current.ItemCond,
+                    current.ItemIds,
+                    existing.ItemCond,
+                    existing.ItemIds);
+
+            private static bool CustomerScopesOverlap(PromotionOverlapScope current, PromotionOverlapScope existing)
+                => ScopeSetsOverlap(
+                    current.CustomerCond,
+                    current.ArCodes,
+                    existing.CustomerCond,
+                    existing.ArCodes);
+
+            private static bool ScopeSetsOverlap<T>(int currentCond, HashSet<T> currentValues, int existingCond, HashSet<T> existingValues)
+            {
+                if (currentCond == 0 || existingCond == 0)
+                    return true;
+
+                if (currentCond == 1 && existingCond == 1)
+                    return currentValues.Overlaps(existingValues);
+
+                if (currentCond == 1 && existingCond == 2)
+                    return currentValues.Any(x => !existingValues.Contains(x));
+
+                if (currentCond == 2 && existingCond == 1)
+                    return existingValues.Any(x => !currentValues.Contains(x));
+
+                return true;
+            }
+
+            private static bool ConditionScopesOverlap(PromotionOverlapScope current, PromotionOverlapScope existing)
+            {
+                if (current.ProType == PromotionValidationRules.PROMO_PRICE
+                    || existing.ProType == PromotionValidationRules.PROMO_PRICE)
+                    return true;
+
+                if (!string.Equals(current.BaseOn, existing.BaseOn, StringComparison.OrdinalIgnoreCase))
+                    return false;
+
+                if (!current.Ranges.Any() || !existing.Ranges.Any())
+                    return false;
+
+                return current.Ranges.Any(currentRange => existing.Ranges.Any(existingRange =>
+                    currentRange.From <= existingRange.To && existingRange.From <= currentRange.To));
+            }
 
             private async Task<string> GenerateProNoAsync(Guid? proTypeId, CancellationToken token)
             {

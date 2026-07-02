@@ -16,7 +16,7 @@
             ></p-tag>
           } @else if (!isNew) {
             <p-tag
-              [value]="statusLabel(data.status)"
+              [value]="statusKey(data.status) | translate"
               [severity]="statusSeverity(data.status)"
               styleClass="text-xs whitespace-nowrap"
               [ngStyle]="{'padding': '0.25rem 0.5rem'}"
@@ -75,7 +75,7 @@
             [value]="data.proNo"
             [disabled]="true"
             class="w-full"
-            placeholder="(Auto Generate)"
+            [placeholder]="'label.QORT05.AutoGenerate' | translate"
           />
         </div>
         <div class="field col-6 md:col-2 lg:col-1">
@@ -189,7 +189,7 @@
         </div>
 
         <div class="col-12 lg:col-4" *ngIf="isTypeDiscount || isTypeFree">
-          <label class="block mb-1 font-medium">ฐานการคำนวณส่วนลด</label>
+          <label class="block mb-1 font-medium">{{ 'label.QORT09.BaseOn' | translate }}</label>
           <div class="flex gap-4 mt-1">
             <div class="flex align-items-center gap-2">
               <p-radioButton
@@ -199,7 +199,7 @@
                 [disabled]="isReadonly"
                 inputId="baseQ"
               ></p-radioButton>
-              <label for="baseQ">(Q) ปริมาณ</label>
+              <label for="baseQ">{{ 'label.QORT09.BaseOnQty' | translate }}</label>
             </div>
             <div class="flex align-items-center gap-2">
               <p-radioButton
@@ -209,7 +209,7 @@
                 [disabled]="isReadonly"
                 inputId="baseA"
               ></p-radioButton>
-              <label for="baseA">(A) มูลค่าสินค้า</label>
+              <label for="baseA">{{ 'label.QORT09.BaseOnAmount' | translate }}</label>
             </div>
           </div>
         </div>
@@ -219,7 +219,7 @@
           <p-checkbox
             [(ngModel)]="data.allFg"
             [binary]="true"
-            label="ส่วนลดท้ายบิล"
+            [label]="'label.QORT09.AllFg' | translate"
             [disabled]="isReadonly"
           ></p-checkbox>
         </div>
@@ -227,12 +227,10 @@
     </div>
 
     <p-tabView>
-      <p-tabPanel header="ลูกค้า">
+      <p-tabPanel [header]="'label.QORT09.Customers' | translate">
         <div class="card">
-          <p-tabView>
-            <p-tabPanel header="ส่วนลด">
               <div class="mb-3">
-                <label class="block mb-2 font-medium">เงื่อนไขใบลูกค้า</label>
+                <label class="block mb-2 font-medium">{{ 'label.QORT09.CustomerCond' | translate }}</label>
                 <div class="flex gap-4">
                   <div class="flex align-items-center gap-2">
                     <p-radioButton
@@ -243,7 +241,7 @@
                       [disabled]="isReadonly"
                       inputId="cust0"
                     ></p-radioButton>
-                    <label for="cust0">ทุกลูกค้า (0)</label>
+                    <label for="cust0">{{ 'label.QORT09.CustCondAll' | translate }}</label>
                   </div>
                   <div class="flex align-items-center gap-2">
                     <p-radioButton
@@ -254,7 +252,7 @@
                       [disabled]="isReadonly"
                       inputId="cust1"
                     ></p-radioButton>
-                    <label for="cust1">เฉพาะบางลูกค้า (1)</label>
+                    <label for="cust1">{{ 'label.QORT09.CustCondSpecific' | translate }}</label>
                   </div>
                   <div class="flex align-items-center gap-2">
                     <p-radioButton
@@ -265,12 +263,13 @@
                       [disabled]="isReadonly"
                       inputId="cust2"
                     ></p-radioButton>
-                    <label for="cust2">ยกเว้นลูกค้า (2)</label>
+                    <label for="cust2">{{ 'label.QORT09.CustCondExcept' | translate }}</label>
                   </div>
                 </div>
               </div>
 
               <div *ngIf="showCustomerTable" class="mt-3">
+                <div class="grid"><div class="col-12 lg:col-8">
                 <div class="flex gap-2 mb-3 align-items-end" *ngIf="!isReadonly">
                   <div class="w-20rem">
                     <p-autoComplete
@@ -278,7 +277,7 @@
                       [suggestions]="filteredCustomers"
                       (completeMethod)="searchCustomer($event)"
                       field="label"
-                      placeholder="พิมพ์รหัส หรือ ชื่อลูกค้า"
+                      [placeholder]="'label.QORT09.SearchCustomerPlaceholder' | translate"
                       [dropdown]="true"
                       styleClass="w-full"
                       appendTo="body">
@@ -287,7 +286,7 @@
                   <button
                     pButton
                     icon="pi pi-plus"
-                    label="เพิ่ม"
+                    [label]="'label.ALL.Add' | translate"
                     severity="success"
                     (click)="addCustomer()">
                   </button>
@@ -296,9 +295,9 @@
                 <p-table [value]="visibleCustomers" styleClass="p-datatable-sm" [rowHover]="true">
                   <ng-template pTemplate="header">
                     <tr>
-                      @if(isRevision) { <th style="width:12rem">การแก้ไข</th> }
-                      <th>ลูกค้า</th>
-                      <th class="w-1 text-center" *ngIf="!isReadonly">ลบ</th>
+                      @if(isRevision) { <th style="width:12rem">{{ 'label.QORT06.RevisionFlag' | translate }}</th> }
+                      <th>{{ 'label.QORT09.Customers' | translate }}</th>
+                      <th class="w-1 text-center" *ngIf="!isReadonly">{{ 'label.ALL.Delete' | translate }}</th>
                     </tr>
                   </ng-template>
                   <ng-template pTemplate="body" let-row>
@@ -306,7 +305,7 @@
                       @if(isRevision) {
                         <td>
                           <!-- แถวเพิ่มใหม่ (A) ล็อกเป็น เพิ่ม แก้ไม่ได้; แถวเดิมเลือก N/E/D ได้ -->
-                          <span *ngIf="row.revisionFlag === 'A'">เพิ่ม (A)</span>
+                          <span *ngIf="row.revisionFlag === 'A'">{{ 'label.QORT09.RevFlagAdd' | translate }}</span>
                           <p-dropdown *ngIf="row.revisionFlag !== 'A'"
                             [(ngModel)]="row.revisionFlag"
                             [options]="revisionFlagOptions"
@@ -330,14 +329,13 @@
                   <ng-template pTemplate="emptymessage">
                     <tr>
                       <td [attr.colspan]="isRevision ? 3 : 2" class="text-center text-red-500">
-                        * ต้องมีรายการลูกค้าอย่างน้อย 1 รายการ
+                        {{ 'label.QORT09.CustomerRequiredMin1' | translate }}
                       </td>
                     </tr>
                   </ng-template>
                 </p-table>
+                </div></div>
               </div>
-            </p-tabPanel>
-          </p-tabView>
         </div>
       </p-tabPanel>
 
@@ -350,7 +348,7 @@
 
             <div class="grid p-fluid mb-3">
               <div class="col-12 lg:col-4">
-                <label class="block mb-1">มูลค่าการซื้อขั้นต่ำ</label>
+                <label class="block mb-1">{{ 'label.QORT09.MinBuyAmt' | translate }}</label>
                 <p-inputNumber
                   [(ngModel)]="data['minBuyAmt']"
                   [disabled]="isReadonly"
@@ -358,7 +356,7 @@
                 ></p-inputNumber>
               </div>
               <div class="col-12 lg:col-4">
-                <label class="block mb-1">มูลค่าการซื้อสูงสุด</label>
+                <label class="block mb-1">{{ 'label.QORT09.MaxBuyAmt' | translate }}</label>
                 <p-inputNumber
                   [(ngModel)]="data['maxBuyAmt']"
                   [disabled]="isReadonly"
@@ -367,7 +365,7 @@
               </div>
               <div class="col-12 lg:col-4">
                 <label class="block mb-1"
-                  >จำกัดสิทธิ์มูลค่าส่วนลดสูงสุดต่อคำสั่งซื้อ</label
+                  >{{ 'label.QORT09.MaxProAmt' | translate }}</label
                 >
                 <p-inputNumber
                   [(ngModel)]="data['maxProAmt']"
@@ -378,7 +376,7 @@
 
               <div class="col-12">
                 <label class="block mb-2 font-medium"
-                  >สินค้าเข้าร่วมรายการ</label
+                  >{{ 'label.QORT09.ItemCond' | translate }}</label
                 >
                 <div class="flex gap-4">
                   @for (opt of itemCondOptions; track opt.value) {
@@ -397,38 +395,40 @@
               </div>
 
               <div class="col-12">
-                <label class="block mb-2 font-medium">ประเภทการลด</label>
+                <label class="block mb-2 font-medium">{{ 'label.QORT09.DiscType' | translate }}</label>
                 <div class="flex gap-4">
                   <div class="flex align-items-center gap-2">
                     <p-radioButton
                       name="collectStatus"
                       [value]="false"
                       [(ngModel)]="data['collectStatus']"
+                      (ngModelChange)="onCollectStatusChange()"
                       [disabled]="isReadonly"
                       inputId="collectSingle"
                     ></p-radioButton>
-                    <label for="collectSingle">ส่วนลดชั้นเดียว</label>
+                    <label for="collectSingle">{{ 'label.QORT09.CollectSingle' | translate }}</label>
                   </div>
                   <div class="flex align-items-center gap-2">
                     <p-radioButton
                       name="collectStatus"
                       [value]="true"
                       [(ngModel)]="data['collectStatus']"
+                      (ngModelChange)="onCollectStatusChange()"
                       [disabled]="isReadonly"
                       inputId="collectStep"
                     ></p-radioButton>
-                    <label for="collectStep">สะสมลดขั้นบันได (เฉพาะส่วนลดจำนวนเงิน)</label>
+                    <label for="collectStep">{{ 'label.QORT09.CollectStep' | translate }}</label>
                   </div>
                 </div>
               </div>
             </div>
 
             <div class="flex justify-content-between align-items-center mb-2">
-              <label class="font-medium">เงื่อนไขการคำนวณโปรโมชัน</label>
+              <label class="font-medium">{{ 'label.QORT09.Conditions' | translate }}</label>
               <button
                 icon="pi pi-plus"
                 severity="success"
-                label="+ เพิ่ม"
+                [label]="'label.ALL.Add' | translate"
                 *ngIf="!isReadonly"
                 (click)="addCondition()"
               ></button>
@@ -436,22 +436,22 @@
             <p-table [value]="visibleConditions" styleClass="p-datatable-sm">
               <ng-template pTemplate="header">
                 <tr>
-                  @if(isRevision) { <th style="width:11rem">การแก้ไข</th> }
-                  <th style="width:8rem">ตั้งแต่ยอดซื้อ *</th>
-                  <th style="width:8rem">ถึงยอดซื้อ *</th>
-                  <th style="width:8rem">ทุกยอดซื้อ *</th>
-                  <th style="width:8rem">มูลค่าส่วนลด *</th>
-                  <th style="width:9rem">ประเภทส่วนลด</th>
-                  <th style="width:5rem" class="text-center">คละได้</th>
-                  <th>รายละเอียด</th>
-                  <th style="width:4rem" *ngIf="!isReadonly">ลบ</th>
+                  @if(isRevision) { <th style="width:11rem">{{ 'label.QORT06.RevisionFlag' | translate }}</th> }
+                  <th style="width:8rem">{{ 'label.QORT09.FromQty' | translate }} *</th>
+                  <th style="width:8rem">{{ 'label.QORT09.ToQty' | translate }} *</th>
+                  <th style="width:8rem">{{ 'label.QORT09.BaseEvery' | translate }} *</th>
+                  <th style="width:8rem">{{ 'label.QORT09.DiscAmt' | translate }} *</th>
+                  <th style="width:9rem">{{ 'label.QORT09.DiscType' | translate }}</th>
+                  <th style="width:5rem" class="text-center">{{ 'label.QORT09.BaseMultiple' | translate }}</th>
+                  <th>{{ 'label.QORT09.CondDescription' | translate }}</th>
+                  <th style="width:4rem" *ngIf="!isReadonly">{{ 'label.ALL.Delete' | translate }}</th>
                 </tr>
               </ng-template>
               <ng-template pTemplate="body" let-row>
                 <tr>
                   @if(isRevision) {
                     <td>
-                      <span *ngIf="row.revisionFlag === 'A'">เพิ่ม (A)</span>
+                      <span *ngIf="row.revisionFlag === 'A'">{{ 'label.QORT09.RevFlagAdd' | translate }}</span>
                       <p-dropdown *ngIf="row.revisionFlag !== 'A'"
                         [(ngModel)]="row.revisionFlag"
                         [options]="revisionFlagOptions"
@@ -478,7 +478,7 @@
                   <td>
                     <p-inputNumber
                       [(ngModel)]="row.baseEvery" (ngModelChange)="markConditionChanged(row)"
-                      [disabled]="isReadonly"
+                      [disabled]="isReadonly || isCollectStep"
                       styleClass="w-full" inputStyleClass="w-full"
                     ></p-inputNumber>
                   </td>
@@ -503,7 +503,7 @@
                   </td>
                   <td class="text-center">
                     <p-checkbox
-                      [(ngModel)]="row.baseMultiple" (ngModelChange)="markConditionChanged(row)"
+                      [(ngModel)]="row.baseMultiple" (ngModelChange)="onBaseMultipleChange(row)"
                       [binary]="true"
                       [disabled]="isReadonly"
                     ></p-checkbox>
@@ -527,14 +527,14 @@
               </ng-template>
               <ng-template pTemplate="emptymessage">
                 <tr>
-                  <td [attr.colspan]="isRevision ? 9 : 8" class="text-center">ไม่มีรายการ</td>
+                  <td [attr.colspan]="isRevision ? 9 : 8" class="text-center">{{ 'label.QORT09.NoData' | translate }}</td>
                 </tr>
               </ng-template>
             </p-table>
 
             <div class="mt-3" *ngIf="showItemTable">
               <label class="font-medium block mb-2"
-                >รายการสินค้า / บริการที่เข้าร่วมรายการ</label
+                >{{ 'label.QORT09.ProItems' | translate }}</label
               >
               <div class="grid p-fluid mb-2 align-items-end" *ngIf="!isReadonly">
                 <div class="col-12 lg:col-6">
@@ -560,9 +560,9 @@
               <p-table [value]="buyItems" styleClass="p-datatable-sm">
                 <ng-template pTemplate="header">
                   <tr>
-                    <th>สินค้า</th>
-                    <th class="text-center" style="width:6rem">ใช้งาน</th>
-                    <th style="width:4rem" *ngIf="!isReadonly">ลบ</th>
+                    <th>{{ 'label.QORT09.Item' | translate }}</th>
+                    <th class="text-center" style="width:6rem">{{ 'label.ALL.Active' | translate }}</th>
+                    <th style="width:4rem" *ngIf="!isReadonly">{{ 'label.ALL.Delete' | translate }}</th>
                   </tr>
                 </ng-template>
                 <ng-template pTemplate="body" let-row>
@@ -585,7 +585,7 @@
                   </tr>
                 </ng-template>
                 <ng-template pTemplate="emptymessage">
-                  <tr><td [attr.colspan]="isReadonly ? 2 : 3" class="text-center">ไม่มีรายการ</td></tr>
+                  <tr><td [attr.colspan]="isReadonly ? 2 : 3" class="text-center">{{ 'label.QORT09.NoData' | translate }}</td></tr>
                 </ng-template>
               </p-table>
             </div>
@@ -595,7 +595,7 @@
 
             <div class="grid p-fluid mb-3">
               <div class="col-12 lg:col-4">
-                <label class="block mb-1">มูลค่าการซื้อขั้นต่ำ</label>
+                <label class="block mb-1">{{ 'label.QORT09.MinBuyAmt' | translate }}</label>
                 <p-inputNumber
                   [(ngModel)]="data['minBuyAmt']"
                   [disabled]="isReadonly"
@@ -603,7 +603,7 @@
                 ></p-inputNumber>
               </div>
               <div class="col-12 lg:col-4">
-                <label class="block mb-1">มูลค่าการซื้อสูงสุด</label>
+                <label class="block mb-1">{{ 'label.QORT09.MaxBuyAmt' | translate }}</label>
                 <p-inputNumber
                   [(ngModel)]="data['maxBuyAmt']"
                   [disabled]="isReadonly"
@@ -612,7 +612,7 @@
               </div>
               <div class="col-12">
                 <label class="block mb-2 font-medium"
-                  >สินค้าเข้าร่วมรายการ</label
+                  >{{ 'label.QORT09.ItemCond' | translate }}</label
                 >
                 <div class="flex gap-4">
                   @for (opt of itemCondOptions; track opt.value) {
@@ -622,6 +622,7 @@
                         [value]="opt.value"
                         [(ngModel)]="itemCond"
                         [disabled]="isReadonly"
+                        (ngModelChange)="onItemCondChange()"
                         [inputId]="'icf' + opt.value"
                       ></p-radioButton>
                       <label [for]="'icf' + opt.value">{{ opt.text }}</label>
@@ -634,7 +635,7 @@
                 <p-checkbox
                   [(ngModel)]="data['excceptProitem']"
                   [binary]="true"
-                  label="เฉพาะสินค้าราคาปกติ"
+                  [label]="'label.QORT09.ExceptProItem' | translate"
                   [disabled]="isReadonly"
                 ></p-checkbox>
               </div>
@@ -643,7 +644,7 @@
                 <p-checkbox
                   [(ngModel)]="freeLinkFlag"
                   [binary]="true"
-                  label="ติ๊ก ลิงค์ของแถม 1:1"
+                  [label]="'label.QORT09.FreeLink' | translate"
                   [disabled]="isReadonly || disableFreeLink"
                   (onChange)="onFreeLinkChange()"
                 ></p-checkbox>
@@ -651,11 +652,11 @@
             </div>
 
             <div class="flex justify-content-between align-items-center mb-2">
-              <label class="font-medium">เงื่อนไขการคำนวณโปรโมชัน</label>
+              <label class="font-medium">{{ 'label.QORT09.Conditions' | translate }}</label>
               <button
                 icon="pi pi-plus"
                 severity="success"
-                label="+ เพิ่ม"
+                [label]="'label.ALL.Add' | translate"
                 *ngIf="!isReadonly"
                 (click)="addCondition()"
               ></button>
@@ -663,14 +664,14 @@
             <p-table [value]="visibleConditions" styleClass="p-datatable-sm">
               <ng-template pTemplate="header">
                 <tr>
-                  <th style="width:8rem">ตั้งแต่การซื้อ *</th>
-                  <th style="width:8rem">ถึงการซื้อ *</th>
-                  <th style="width:6rem" class="text-center">ทุก ๆ การซื้อ</th>
-                  <th style="width:8rem">ยอดซื้อ</th>
-                  <th style="width:8rem">จำนวนแถม (ชิ้น) *</th>
-                  <th style="width:5rem" class="text-center">คละได้</th>
-                  <th>คำอธิบาย</th>
-                  <th style="width:4rem" *ngIf="!isReadonly">ลบ</th>
+                  <th style="width:8rem">{{ 'label.QORT09.FromQty' | translate }} *</th>
+                  <th style="width:8rem">{{ 'label.QORT09.ToQty' | translate }} *</th>
+                  <th style="width:6rem" class="text-center">{{ 'label.QORT09.FlagEvery' | translate }}</th>
+                  <th style="width:8rem">{{ 'label.QORT09.BaseEvery' | translate }}</th>
+                  <th style="width:8rem">{{ 'label.QORT09.FreeQty' | translate }} *</th>
+                  <th style="width:5rem" class="text-center">{{ 'label.QORT09.BaseMultiple' | translate }}</th>
+                  <th>{{ 'label.QORT09.CondDescription' | translate }}</th>
+                  <th style="width:4rem" *ngIf="!isReadonly">{{ 'label.ALL.Delete' | translate }}</th>
                 </tr>
               </ng-template>
               <ng-template pTemplate="body" let-row>
@@ -736,16 +737,16 @@
                 </tr>
               </ng-template>
               <ng-template pTemplate="emptymessage">
-                <tr><td [attr.colspan]="isReadonly ? 7 : 8" class="text-center">ไม่มีรายการ</td></tr>
+                <tr><td [attr.colspan]="isReadonly ? 7 : 8" class="text-center">{{ 'label.QORT09.NoData' | translate }}</td></tr>
               </ng-template>
             </p-table>
 
-            <!-- รวม 2 ตาราง (สินค้าเข้าร่วม + สินค้าแถม) ในกล่องเดียว กว้างเต็มจอ + เลื่อนแนวนอนได้ -->
-            <div class="mt-3" *ngIf="showItemTable" style="overflow-x:auto;">
-              <div class="flex gap-4" style="min-width:900px;">
-              <div class="flex-1" style="min-width:430px;">
+            <!-- รวม 2 ตาราง (สินค้าเข้าร่วม + สินค้าแถม) แบบ grid พอดีกล่อง -->
+            <div class="mt-3">
+              <div class="grid">
+              <div class="col-12 lg:col-6" *ngIf="showItemTable">
                 <label class="font-medium block mb-2"
-                  >รายการสินค้า / บริการที่เข้าร่วมรายการ</label
+                  >{{ 'label.QORT09.ProItems' | translate }}</label
                 >
                 <div class="grid p-fluid mb-2 align-items-end" *ngIf="!isReadonly">
                   <div class="col-8">
@@ -768,11 +769,11 @@
                 <p-table [value]="buyItems" styleClass="p-datatable-sm">
                   <ng-template pTemplate="header">
                     <tr>
-                      <th *ngIf="freeLinkFlag" style="width:5rem">Link#</th>
-                      <th>สินค้า</th>
-                      <th class="text-center" style="width:6rem">จำนวน</th>
-                      <th class="text-center" style="width:5rem">ใช้งาน</th>
-                      <th style="width:4rem" *ngIf="!isReadonly">ลบ</th>
+                      <th *ngIf="freeLinkFlag" style="width:5rem">{{ 'label.QORT09.FreeLinkSeq' | translate }}</th>
+                      <th>{{ 'label.QORT09.Item' | translate }}</th>
+                      <th class="text-center" style="width:6rem">{{ 'label.QORT09.Qty' | translate }}</th>
+                      <th class="text-center" style="width:5rem">{{ 'label.ALL.Active' | translate }}</th>
+                      <th style="width:4rem" *ngIf="!isReadonly">{{ 'label.ALL.Delete' | translate }}</th>
                     </tr>
                   </ng-template>
                   <ng-template pTemplate="body" let-row>
@@ -809,15 +810,15 @@
                     </tr>
                   </ng-template>
                   <ng-template pTemplate="emptymessage">
-                    <tr><td colspan="5" class="text-center">ไม่มีรายการ</td></tr>
+                    <tr><td colspan="5" class="text-center">{{ 'label.QORT09.NoData' | translate }}</td></tr>
                   </ng-template>
                 </p-table>
               </div>
 
-              <div class="flex-1" style="min-width:430px;">
-                <label class="font-medium block mb-2">รายการสินค้าแถม</label>
+              <div class="col-12" [ngClass]="showItemTable ? 'lg:col-6' : 'lg:col-6 lg:col-offset-3'">
+                <label class="font-medium block mb-2">{{ 'label.QORT09.FreeItems' | translate }}</label>
                 <div class="grid p-fluid mb-2 align-items-end"
-                  *ngIf="!isReadonly && !disableFreeLink">
+                  *ngIf="!isReadonly">
                   <div class="col-8">
                     <p-dropdown
                       [(ngModel)]="newFreeItem.productValue"
@@ -838,11 +839,11 @@
                 <p-table [value]="freeItems" styleClass="p-datatable-sm">
                   <ng-template pTemplate="header">
                     <tr>
-                      <th *ngIf="freeLinkFlag" style="width:5rem">Link#</th>
-                      <th>สินค้า</th>
-                      <th class="text-center" style="width:6rem">จำนวน</th>
-                      <th class="text-center" style="width:5rem">ใช้งาน</th>
-                      <th style="width:4rem" *ngIf="!isReadonly">ลบ</th>
+                      <th *ngIf="freeLinkFlag" style="width:5rem">{{ 'label.QORT09.FreeLinkSeq' | translate }}</th>
+                      <th>{{ 'label.QORT09.Item' | translate }}</th>
+                      <th class="text-center" style="width:6rem">{{ 'label.QORT09.Qty' | translate }}</th>
+                      <th class="text-center" style="width:5rem">{{ 'label.ALL.Active' | translate }}</th>
+                      <th style="width:4rem" *ngIf="!isReadonly">{{ 'label.ALL.Delete' | translate }}</th>
                     </tr>
                   </ng-template>
                   <ng-template pTemplate="body" let-row>
@@ -879,7 +880,7 @@
                     </tr>
                   </ng-template>
                   <ng-template pTemplate="emptymessage">
-                    <tr><td colspan="5" class="text-center">ไม่มีรายการ</td></tr>
+                    <tr><td colspan="5" class="text-center">{{ 'label.QORT09.NoData' | translate }}</td></tr>
                   </ng-template>
                 </p-table>
               </div>
@@ -909,12 +910,12 @@
             <p-table [value]="buyItems" styleClass="p-datatable-sm" [tableStyle]="{'table-layout':'fixed','min-width':'60rem'}">
               <ng-template pTemplate="header">
                 <tr>
-                  <th>สินค้า / บริการ *</th>
-                  <th style="width:9rem">หน่วยนับ *</th>
-                  <th style="width:9rem" class="text-right">ราคาขาย</th>
-                  <th style="width:10rem">จำกัดจำนวน</th>
-                  <th style="width:12rem">ราคาโปรโมชัน *</th>
-                  <th style="width:4rem" *ngIf="!isReadonly">ลบ</th>
+                  <th>{{ 'label.QORT09.Item' | translate }} *</th>
+                  <th style="width:9rem">{{ 'label.QORT09.Unit' | translate }} *</th>
+                  <th style="width:9rem" class="text-right">{{ 'label.QORT09.FobPrice' | translate }}</th>
+                  <th style="width:10rem">{{ 'label.QORT09.MaxQty' | translate }}</th>
+                  <th style="width:12rem">{{ 'label.QORT09.ExwPrice' | translate }} *</th>
+                  <th style="width:4rem" *ngIf="!isReadonly">{{ 'label.ALL.Delete' | translate }}</th>
                 </tr>
               </ng-template>
               <ng-template pTemplate="body" let-row>
@@ -948,7 +949,7 @@
               </ng-template>
               <ng-template pTemplate="emptymessage">
                 <tr>
-                  <td colspan="6" class="text-center">ไม่มีรายการสินค้า</td>
+                  <td colspan="6" class="text-center">{{ 'label.QORT09.NoItemData' | translate }}</td>
                 </tr>
               </ng-template>
             </p-table>
@@ -960,21 +961,21 @@
     <div class="flex gap-2 mt-3">
       <button
         icon="pi pi-save"
-        label="บันทึก (N)"
+        [label]="'label.QORT05.Save' | translate"
         *ngIf="canSave"
         (click)="save()"
       ></button>
       <button
         icon="pi pi-check"
         severity="warning"
-        label="ยืนยัน (W)"
+        [label]="'label.QORT05.Submit' | translate"
         *ngIf="canSubmit"
         (click)="submit()"
       ></button>
       <button
         icon="pi pi-arrow-left"
         severity="secondary"
-        label="ย้อนกลับ"
+        [label]="'label.ALL.Back' | translate"
         (click)="back()"
       ></button>
     </div>

@@ -23,6 +23,9 @@ namespace Application.Features.QORT09.Query
             public string? ProDescTh { get; set; }
             public string? Status { get; set; }
             public string? CurrCode { get; set; }
+            // ค้นหาลูกค้า — FE ส่ง arCode จาก autocomplete (qo_pro_ar.ar_code) มาแล้วแต่ไม่เคยมี field/filter
+            // นี้รับ ทำให้ช่องค้นหาลูกค้าไม่ทำงานเงียบๆ (เจอ pattern เดียวกับที่ QORT10 เคยแก้ไปแล้ว)
+            public string? ArCode { get; set; }
             public DateTime? StartDateFrom { get; set; }
             public DateTime? StartDateTo { get; set; }
             [JsonPropertyName("isMaxRev")]
@@ -51,8 +54,14 @@ namespace Application.Features.QORT09.Query
                 if (!string.IsNullOrEmpty(request.ProDescTh)) query = query.Where(x => x.ProDescTh.Contains(request.ProDescTh));
                 if (!string.IsNullOrEmpty(request.Status)) query = query.Where(x => x.Status == request.Status);
                 if (!string.IsNullOrEmpty(request.CurrCode)) query = query.Where(x => x.CurrCode == request.CurrCode);
+                // กรองตามลูกค้า: เลือกเฉพาะโปรที่มี ar_code นี้ใน qo_pro_ar
+                if (!string.IsNullOrEmpty(request.ArCode))
+                    query = query.Where(x => _context.Set<QoProAr>()
+                        .Any(a => a.ProId == x.ProId && a.ArCode == request.ArCode));
+                // "วันที่มีผลจาก-ถึง" = ช่วงของโปรต้องอยู่ในช่วงที่เลือกทั้งหมด (รวมขอบ):
+                // start_date ต้องไม่เร็วกว่า "จาก" และ end_date ต้องไม่ช้ากว่า "ถึง" (ไม่ใช่ overlap)
                 if (request.StartDateFrom.HasValue) query = query.Where(x => x.StartDate >= request.StartDateFrom);
-                if (request.StartDateTo.HasValue) query = query.Where(x => x.StartDate <= request.StartDateTo);
+                if (request.StartDateTo.HasValue) query = query.Where(x => x.EndDate <= request.StartDateTo);
                 if (request.MaxRevOnly) query = query.Where(x => x.IsMaxRev);
 
                 return await (from m in query
