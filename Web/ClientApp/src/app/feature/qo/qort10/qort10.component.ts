@@ -3,11 +3,12 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { NotifyService } from '@app/core/services/notify.service';
 import { ModalService } from '@app/shared/components/modal/modal.service';
-import { QoProMasterListDTO, QoProType, promoStatusLabel, promoStatusSeverity, PTagSeverity } from '@app/models/qo/qo-promotion.model';
+import { QoProMasterListDTO, QoProType, promoStatusLabelKey, promoStatusSeverity, PTagSeverity } from '@app/models/qo/qo-promotion.model';
 import { Qort10Service, Qort10ListQuery } from './qort10.service';
 import { Qort09Service } from '../qort09/qort09.service'; // ใช้สำหรับดึงข้อมูลลูกค้าร่วมกัน
 import { filter, switchMap } from 'rxjs';
 import { I18nService } from '@app/core/services/i18n.service';
+import { TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'x-qort10',
@@ -35,14 +36,8 @@ export class Qort10Component implements OnInit {
   expiredRemark = '';
 
   // p-tag สถานะ — pattern เดียวกับ QORT06
-  statusLabel = (status?: string): string => promoStatusLabel(status);
+  statusKey = (status?: string): string => promoStatusLabelKey(status);
   statusSeverity = (status?: string): PTagSeverity => promoStatusSeverity(status);
-
-  statusOptions = [
-    { value: 'W', text: 'รออนุมัติ' },
-    { value: 'A', text: 'อนุมัติ' },
-    { value: 'C', text: 'ยกเลิกการใช้งาน' },
-  ];
 
   constructor(
     private sv: Qort10Service,
@@ -50,7 +45,8 @@ export class Qort10Component implements OnInit {
     private router: Router,
     private md: ModalService,
     private ms: NotifyService,
-    private i18n: I18nService
+    private i18n: I18nService,
+    private translate: TranslateService
   ) {}
 
   ngOnInit(): void {
@@ -145,14 +141,14 @@ export class Qort10Component implements OnInit {
   approveSelected(): void {
     if (!this.hasSelected) return;
     const ids = this.selectedRows.map(r => r.proId);
-    this.md.confirm(`ต้องการอนุมัติ ${ids.length} รายการหรือไม่?`).pipe(
+    this.md.confirm(this.translate.instant('label.QORT06.ConfirmApprove', { 0: ids.length })).pipe(
       filter(c => c),
       switchMap(() => this.sv.approve(ids))
     ).subscribe({
-      next: () => { 
-        this.ms.success('อนุมัติเรียบร้อยแล้ว'); 
+      next: () => {
+        this.ms.success(this.translate.instant('label.QORT10.ApproveSuccess'));
         this.selectedRows = [];
-        this.search(); 
+        this.search();
       },
       error: (err) => {
         // ดัก Error 'CONFIRM:' กรณีโปรเริ่มมีผลไปแล้ว
@@ -164,7 +160,7 @@ export class Qort10Component implements OnInit {
             filter(c => c),
             switchMap(() => this.sv.approve(ids, true)) // forceEarlyStart = true
           ).subscribe(() => {
-            this.ms.success('อนุมัติเรียบร้อยแล้ว');
+            this.ms.success(this.translate.instant('label.QORT10.ApproveSuccess'));
             this.selectedRows = [];
             this.search();
           });
@@ -176,18 +172,18 @@ export class Qort10Component implements OnInit {
   }
 
   private getErrorMessage(err: any): string {
-    return err?.code ?? err?.message ?? 'เกิดข้อผิดพลาด';
+    return err?.code ?? err?.message ?? this.translate.instant('label.ALL.GenericError');
   }
 
   rejectSelected(): void {
     if (!this.hasSelected) return;
     const ids = this.selectedRows.map(r => r.proId);
-    this.md.confirm(`ต้องการส่งกลับ ${ids.length} รายการหรือไม่?`).pipe(
+    this.md.confirm(this.translate.instant('label.QORT06.ConfirmReject', { 0: ids.length })).pipe(
       filter(c => c),
       switchMap(() => this.sv.reject(ids))
     ).subscribe({
       next: () => {
-        this.ms.success('ส่งกลับเรียบร้อยแล้ว');
+        this.ms.success(this.translate.instant('label.QORT10.RejectSuccess'));
         this.selectedRows = [];
         this.search();
       },
@@ -206,7 +202,7 @@ export class Qort10Component implements OnInit {
 
   confirmCancel(): void {
     if (!this.expiredReason) {
-      this.ms.warning('กรุณาระบุเหตุผลการยกเลิก');
+      this.ms.warning(this.translate.instant('label.QORT10.PleaseEnterCancelReason'));
       return;
     }
     const note = this.expiredRemark
@@ -221,19 +217,19 @@ export class Qort10Component implements OnInit {
       this.proList = list;
       this.selectedRows = [];
       this.cancelDialogVisible = false;
-      this.ms.success('ยกเลิกการใช้งานเอกสารเรียบร้อยแล้ว');
+      this.ms.success(this.translate.instant('label.QORT10.CancelSuccess'));
     });
   }
 
   cancelApproveAndReject(): void {
     if (!this.hasSelected) return;
     const ids = this.selectedRows.map(r => r.proId);
-    this.md.confirm('ต้องการยกเลิกการอนุมัติและส่งกลับรายการที่เลือกใช่หรือไม่?').pipe(
+    this.md.confirm(this.translate.instant('label.QORT10.ConfirmRevokeApprove')).pipe(
       filter(c => c),
       switchMap(() => this.sv.revokeApprove(ids))
     ).subscribe({
       next: () => {
-        this.ms.success('เพิกถอนการอนุมัติและส่งกลับเรียบร้อยแล้ว');
+        this.ms.success(this.translate.instant('label.QORT10.RevokeApproveSuccess'));
         this.selectedRows = [];
         this.search();
       },

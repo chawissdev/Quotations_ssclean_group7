@@ -3,15 +3,16 @@
     <div class="card">
       <h5>{{ 'label.QORT10.ProgramName' | translate }}</h5>
 
+      <!-- แถว 1: ประเภทโปรโมชั่น / ลูกค้า / สถานะ (เรียงตามผังหน้าค้นหา requirement QORT10) -->
       <div class="grid p-fluid mb-2">
-        <div class="col-12 md:col-6 lg:col-3">
+        <div class="col-12 md:col-6 lg:col-4">
           <p-dropdown [(ngModel)]="filterQuery.proTypeId" [options]="proTypes"
             optionLabel="proTypeName" optionValue="proTypeId"
             [placeholder]="'label.QORT10.ProTypeName' | translate" [showClear]="true" styleClass="w-full">
           </p-dropdown>
         </div>
 
-        <div class="col-12 md:col-6 lg:col-3">
+        <div class="col-12 md:col-6 lg:col-4">
           <p-autoComplete [(ngModel)]="selectedCustomer" [suggestions]="filteredCustomers"
             (completeMethod)="searchCustomer($event)" field="label"
             [placeholder]="'label.QORT09.ArCode' | translate" [dropdown]="true" styleClass="w-full"
@@ -20,7 +21,38 @@
           </p-autoComplete>
         </div>
 
-        <div class="col-12 md:col-6 lg:col-3">
+        <div class="col-12 lg:col-4" style="margin-top: -0.7rem;">
+          <label class="font-semibold block mb-1">{{ 'label.ALL.Status' | translate }}</label>
+          <div class="flex flex-wrap gap-4 align-items-center" style="min-height: 2.5rem;">
+              <div class="flex align-items-center gap-2">
+                  <p-radioButton name="status10" [value]="'W'" [(ngModel)]="filterQuery.status" inputId="status10W"></p-radioButton>
+                  <label for="status10W" class="cursor-pointer">{{ 'label.QORT10.StatusW' | translate }}</label>
+              </div>
+              <div class="flex align-items-center gap-2">
+                  <p-radioButton name="status10" [value]="'A'" [(ngModel)]="filterQuery.status" inputId="status10A"></p-radioButton>
+                  <label for="status10A" class="cursor-pointer">{{ 'label.QORT10.StatusA' | translate }}</label>
+              </div>
+              <div class="flex align-items-center gap-2">
+                  <p-radioButton name="status10" [value]="'C'" [(ngModel)]="filterQuery.status" inputId="status10C"></p-radioButton>
+                  <label for="status10C" class="cursor-pointer">{{ 'label.QORT10.StatusC' | translate }}</label>
+              </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- แถว 2: วันที่มีผล / วันที่สิ้นสุด / สกุลเงิน -->
+      <div class="grid p-fluid mb-2">
+        <div class="col-12 md:col-6 lg:col-4">
+          <p-calendar [(ngModel)]="filterQuery.startDateFrom" [placeholder]="'label.QORT09.StartDateFrom' | translate"
+            dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true"></p-calendar>
+        </div>
+
+        <div class="col-12 md:col-6 lg:col-4">
+          <p-calendar [(ngModel)]="filterQuery.startDateTo" [placeholder]="'label.QORT09.StartDateTo' | translate"
+            dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true"></p-calendar>
+        </div>
+
+        <div class="col-12 md:col-6 lg:col-4">
           <p-autoComplete [(ngModel)]="selectedCurrency" [suggestions]="filteredCurrencies"
             (completeMethod)="searchCurrency($event)" field="label"
             [placeholder]="'label.QORT09.CurrCode' | translate" [dropdown]="true" styleClass="w-full"
@@ -28,34 +60,19 @@
             (onClear)="filterQuery.currCode = undefined">
           </p-autoComplete>
         </div>
+      </div>
 
-        <div class="col-12 md:col-6 lg:col-3">
-          <!-- สถานะค้นหา (W/A/C) ต้องเลือกเสมอ — ไม่ให้ clear เป็นค่าว่าง (กันคืนทุกสถานะ N/R หลุดเข้ามา) -->
-          <p-dropdown [(ngModel)]="filterQuery.status" [options]="statusOptions"
-            optionLabel="text" optionValue="value"
-            [placeholder]="'label.ALL.Status' | translate" styleClass="w-full">
-          </p-dropdown>
-        </div>
-
-        <div class="col-12 md:col-6 lg:col-3">
+      <!-- แถว 3: โปรโมชั่น / Revision (ดึงเฉพาะ Revision ล่าสุด) -->
+      <div class="grid p-fluid mb-2">
+        <div class="col-12 md:col-6">
           <textbox [(ngModel)]="filterQuery.proNo" [hasLabel]="false"
             [placeholder]="'label.QORT10.ProNo' | translate"></textbox>
         </div>
 
-        <div class="col-12 md:col-6 lg:col-3">
-          <p-calendar [(ngModel)]="filterQuery.startDateFrom" [placeholder]="'label.QORT09.StartDateFrom' | translate"
-            dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true"></p-calendar>
+        <div class="col-12 md:col-6 flex align-items-center">
+          <p-checkbox [binary]="true" [(ngModel)]="filterQuery.isMaxRev" inputId="isMaxRev"></p-checkbox>
+          <label for="isMaxRev" class="ml-2">{{ 'label.QORT05.LatestRevOnly' | translate }}</label>
         </div>
-
-        <div class="col-12 md:col-6 lg:col-3">
-          <p-calendar [(ngModel)]="filterQuery.startDateTo" [placeholder]="'label.QORT09.StartDateTo' | translate"
-            dateFormat="dd/mm/yy" styleClass="w-full" [showIcon]="true"></p-calendar>
-        </div>
-      </div>
-
-      <div class="flex align-items-center mb-3">
-        <p-checkbox [binary]="true" [(ngModel)]="filterQuery.isMaxRev" inputId="isMaxRev"></p-checkbox>
-        <label for="isMaxRev" class="ml-2">{{ 'label.QORT05.LatestRevOnly' | translate }}</label>
       </div>
 
       <div class="flex gap-2 mb-3">
@@ -89,7 +106,7 @@
               </p-checkbox>
             </td>
             <td class="text-center">
-              <p-tag [value]="statusLabel(row.status)" [severity]="statusSeverity(row.status)"
+              <p-tag [value]="statusKey(row.status) | translate" [severity]="statusSeverity(row.status)"
                 styleClass="text-xs whitespace-nowrap" [ngStyle]="{'padding': '0.25rem 0.5rem'}"></p-tag>
             </td>
             <td>

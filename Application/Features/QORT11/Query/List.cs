@@ -49,8 +49,10 @@ namespace Application.Features.QORT11.Query
                 if (!string.IsNullOrEmpty(request.ProNo)) query = query.Where(x => x.ProNo.Contains(request.ProNo));
                 if (!string.IsNullOrEmpty(request.ProDescTh)) query = query.Where(x => x.ProDescTh.Contains(request.ProDescTh));
                 if (!string.IsNullOrEmpty(request.CurrCode)) query = query.Where(x => x.CurrCode == request.CurrCode);
+                // "วันที่มีผลจาก-ถึง" = ช่วงของโปรต้องอยู่ในช่วงที่เลือกทั้งหมด (รวมขอบ):
+                // start_date ต้องไม่เร็วกว่า "จาก" และ end_date ต้องไม่ช้ากว่า "ถึง" (ไม่ใช่ overlap)
                 if (request.StartDateFrom.HasValue) query = query.Where(x => x.StartDate >= request.StartDateFrom);
-                if (request.StartDateTo.HasValue) query = query.Where(x => x.StartDate <= request.StartDateTo);
+                if (request.StartDateTo.HasValue) query = query.Where(x => x.EndDate <= request.StartDateTo);
                 if (request.MaxRevOnly) query = query.Where(x => x.IsMaxRev);
 
                 // req หน้า detail: ดึงเฉพาะโปรที่ "ยังไม่สิ้นสุด" (end_date >= วันนี้) เพื่อให้ revise ได้

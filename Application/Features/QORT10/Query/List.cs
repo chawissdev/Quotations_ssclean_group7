@@ -70,8 +70,10 @@ namespace Application.Features.QORT10.Query
                 if (!string.IsNullOrEmpty(request.ArCode))
                     query = query.Where(x => _context.Set<QoProAr>()
                         .Any(a => a.ProId == x.ProId && a.ArCode == request.ArCode));
+                // "วันที่มีผลจาก-ถึง" = ช่วงของโปรต้องอยู่ในช่วงที่เลือกทั้งหมด (รวมขอบ):
+                // start_date ต้องไม่เร็วกว่า "จาก" และ end_date ต้องไม่ช้ากว่า "ถึง" (ไม่ใช่ overlap)
                 if (request.StartDateFrom.HasValue) query = query.Where(x => x.StartDate >= request.StartDateFrom);
-                if (request.StartDateTo.HasValue) query = query.Where(x => x.StartDate <= request.StartDateTo);
+                if (request.StartDateTo.HasValue) query = query.Where(x => x.EndDate <= request.StartDateTo);
                 if (request.MaxRevOnly) query = query.Where(x => x.IsMaxRev);
 
                 return await (from m in query

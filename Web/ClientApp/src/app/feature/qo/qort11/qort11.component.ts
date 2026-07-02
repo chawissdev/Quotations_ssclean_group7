@@ -1,7 +1,7 @@
 // feature/qo/qort11/qort11.component.ts
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { QoProMasterListDTO, QoProType, promoStatusLabel, promoStatusSeverity, PTagSeverity } from '@app/models/qo/qo-promotion.model';
+import { QoProMasterListDTO, QoProType, promoStatusLabelKey, promoStatusSeverity, PTagSeverity } from '@app/models/qo/qo-promotion.model';
 import { Qort11Service } from './qort11.service';
 import { I18nService } from '@app/core/services/i18n.service';
 
@@ -23,7 +23,7 @@ export class Qort11Component implements OnInit {
   filter: any = { maxRevOnly: true };
 
   // p-tag สถานะ — pattern เดียวกับ QORT05/06/07
-  statusLabel = (status?: string): string => promoStatusLabel(status);
+  statusKey = (status?: string): string => promoStatusLabelKey(status);
   statusSeverity = (status?: string): PTagSeverity => promoStatusSeverity(status);
 
   constructor(
