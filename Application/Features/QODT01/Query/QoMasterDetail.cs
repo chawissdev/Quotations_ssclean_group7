@@ -25,15 +25,23 @@ namespace Application.Features.QODT01.Query
         public class Handler : IRequestHandler<Query, QoMasterDetailDTO>
         {
             private readonly ICleanDbContext _context;
+            private readonly ICurrentUserAccessor _user;
 
-            public Handler(ICleanDbContext context) => _context = context;
+            public Handler(ICleanDbContext context, ICurrentUserAccessor user)
+            {
+                _context = context;
+                _user = user;
+            }
 
             public async Task<QoMasterDetailDTO> Handle(Query request, CancellationToken cancellationToken)
             {
+                // ภาษาผู้ใช้ (normalize TH/EN) — ใช้เลือกชื่อลูกค้า/ชื่อพนักงาน/สถานะให้สลับภาษาได้ (pattern เดียวกับ QORT09 List.cs)
+                var isEn = string.Equals(_user.Language, "EN", StringComparison.OrdinalIgnoreCase);
+
                 // 1. Fetch AR Master info
                 var arMaster = await _context.Set<QoArMaster>()
                     .Where(x => x.OuCode == "1001" && x.ArMasterId == request.ArMasterId)
-                    .Select(ar => new { ar.ArMasterId, ar.ArCode, ar.ArNameTha, ar.SalesId })
+                    .Select(ar => new { ar.ArMasterId, ar.ArCode, ar.ArNameTha, ar.ArNameEng, ar.SalesId, ar.PaymentCode, ar.SoSubtypeId })
                     .FirstOrDefaultAsync(cancellationToken);
 
                 if (arMaster == null)
@@ -43,7 +51,8 @@ namespace Application.Features.QODT01.Query
                 {
                     ArMasterId = arMaster.ArMasterId,
                     ArCode = arMaster.ArCode,
-                    ArNameTha = arMaster.ArNameTha
+                    ArNameTha = arMaster.ArNameTha,
+                    ArName = isEn ? (arMaster.ArNameEng ?? arMaster.ArNameTha) : arMaster.ArNameTha
                 };
 
                 // 2. Find the latest (active) QoMaster for this customer (where is_max_rev = true)
@@ -61,14 +70,21 @@ namespace Application.Features.QODT01.Query
                     dto.QoId = qoMaster.QoId;
                     dto.QoNo = qoMaster.QoNo;
                     dto.RevNo = qoMaster.RevNo;
-                    dto.QoSubType = qoMaster.QoSubType;
+                    dto.QoSubType = FirstRealValue(arMaster.SoSubtypeId, qoMaster.QoSubType);
                     dto.Status = qoMaster.Status;
-                    dto.StatusName = qoMaster.Status == "N" ? "บันทึก" :
-                                     qoMaster.Status == "W" ? "รออนุมัติ" :
-                                     qoMaster.Status == "A" ? "อนุมัติ" :
-                                     qoMaster.Status == "R" ? "ส่งกลับ" :
-                                     qoMaster.Status == "O" ? "อ้างอิงใบสั่งขาย" :
-                                     qoMaster.Status == "C" ? "ยกเลิก" : "-";
+                    dto.StatusName = isEn ?
+                                     (qoMaster.Status == "N" ? "Normal" :
+                                      qoMaster.Status == "W" ? "Pending Approval" :
+                                      qoMaster.Status == "A" ? "Approved" :
+                                      qoMaster.Status == "R" ? "Rejected" :
+                                      qoMaster.Status == "O" ? "Order Referenced" :
+                                      qoMaster.Status == "C" ? "Cancelled" : "-") :
+                                     (qoMaster.Status == "N" ? "บันทึก" :
+                                      qoMaster.Status == "W" ? "รออนุมัติ" :
+                                      qoMaster.Status == "A" ? "อนุมัติ" :
+                                      qoMaster.Status == "R" ? "ส่งกลับ" :
+                                      qoMaster.Status == "O" ? "อ้างอิงใบสั่งขาย" :
+                                      qoMaster.Status == "C" ? "ยกเลิก" : "-");
                     dto.Note = qoMaster.Note;
                     dto.QoRemark = qoMaster.QoRemark;
                     dto.RevisionRemark = qoMaster.RevisionRemark;
@@ -114,7 +130,7 @@ namespace Application.Features.QODT01.Query
                     // Fallback defaults for a blank form (ใบใหม่ ยังไม่เคยมี qo_master)
                     dto.RevNo = 0;
                     dto.Status = "N";
-                    dto.StatusName = "บันทึก";
+                    dto.StatusName = isEn ? "Normal" : "บันทึก";
                     dto.CurrCode = "THB";
                     dto.ShowVat = true;
                     dto.VatType = "I"; // default to Include VAT
@@ -127,18 +143,38 @@ namespace Application.Features.QODT01.Query
                     // auto-fill ค่าเริ่มต้น (B119/B120): พนักงานขาย default = sales_id ของลูกค้า,
                     // แฟ้มราคา default = แฟ้มหลักที่ resolve ตาม customer_cond
                     dto.StaffCode = arMaster.SalesId;
+                    dto.QoSubType = FirstRealValue(arMaster.SoSubtypeId);
+                    dto.PaymentCode = arMaster.PaymentCode;
                     dto.PlId = await PriceListResolver.ResolvePrimaryPlIdAsync(
                         _context, arMaster.ArCode, DateTime.Today, cancellationToken);
                 }
 
                 // ── resolve ชื่อประกอบสำหรับแสดง (auto-fill display) ──
                 // พนักงานขาย: code -> "code - ชื่อ"
+                if (!string.IsNullOrEmpty(dto.QoSubType))
+                {
+                    var subTypeRows = await _context.QueryAsync<SubTypeRow>(
+                        @"SELECT sub_type_name AS ""SubTypeName""
+                          FROM qo.qo_sub_type
+                          WHERE sub_type_code = @SubTypeCode
+                          LIMIT 1",
+                        new { SubTypeCode = dto.QoSubType }, cancellationToken);
+                    dto.QoSubTypeName = subTypeRows.FirstOrDefault()?.SubTypeName;
+                }
+
                 if (!string.IsNullOrEmpty(dto.StaffCode))
                 {
-                    dto.StaffName = await _context.Set<Domain.Entities.TM.Employee>()
+                    // ชื่อพนักงานขายตามภาษาผู้ใช้ (EN ใช้ชื่ออังกฤษถ้ามี ไม่งั้น fallback ชื่อไทย) — เดิมใช้แค่ EmployeeFirstnameTh ตัวเดียว ไม่มีนามสกุลและไม่สลับภาษา
+                    var staff = await _context.Set<Domain.Entities.TM.Employee>()
                         .Where(e => e.EmployeeCode == dto.StaffCode)
-                        .Select(e => e.EmployeeFirstnameTh)
+                        .Select(e => new { e.EmployeeFirstnameTh, e.EmployeeSurnameTh, e.EmployeeNameEn, e.EmployeeSurnameEn })
                         .FirstOrDefaultAsync(cancellationToken);
+                    if (staff != null)
+                    {
+                        dto.StaffName = isEn && !string.IsNullOrWhiteSpace(staff.EmployeeNameEn)
+                            ? $"{staff.EmployeeNameEn} {staff.EmployeeSurnameEn}".Trim()
+                            : $"{staff.EmployeeFirstnameTh} {staff.EmployeeSurnameTh}".Trim();
+                    }
                 }
                 // แฟ้มราคา: pl_id -> pl_code / pl_name แทนการโชว์ GUID ดิบ
                 if (dto.PlId.HasValue && dto.PlId.Value != Guid.Empty)
@@ -272,8 +308,9 @@ namespace Application.Features.QODT01.Query
                             EndDate = p.EndDate,
                             CurrCode = p.CurrCode,
                             Status = p.Status,
-                            StatusName = p.Status == "A" ? "\u0E2D\u0E19\u0E38\u0E21\u0E31\u0E15\u0E34" : p.Status,
+                            StatusName = p.Status == "A" ? (isEn ? "Approved" : "\u0E2D\u0E19\u0E38\u0E21\u0E31\u0E15\u0E34") : p.Status,
                             ProType = proType,
+                            DiscAmt = savedPro.DiscAmt,
                             Selected = true,
                             RevisionFlag = savedPro.RevisionFlag ?? false
                         });
@@ -309,6 +346,15 @@ namespace Application.Features.QODT01.Query
             }
 
             // อัตราบรรจุ/หน่วย (in.in_ratio_setup) ไม่มี EF entity ของตารางนี้ — ใช้ raw SQL แบบเดียวกับ QORT05
+            private static string? FirstRealValue(params string?[] values)
+            {
+                return values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v) && !string.Equals(v, "NULL", StringComparison.OrdinalIgnoreCase) && !string.Equals(v, "EMPTY", StringComparison.OrdinalIgnoreCase));
+            }
+
+            private class SubTypeRow
+            {
+                public string? SubTypeName { get; set; }
+            }
             private async Task<Dictionary<long, string?>> FetchRatioSetupNamesAsync(
                 List<long> ratioSetupIds, CancellationToken cancellationToken)
             {

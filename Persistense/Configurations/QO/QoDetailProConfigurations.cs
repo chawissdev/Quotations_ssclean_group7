@@ -18,6 +18,7 @@ namespace Persistense.Configurations.QO
             builder.Property(a => a.EffectiveDate).HasColumnName("effective_date");
             builder.Property(a => a.ProType).HasColumnName("pro_type");
             builder.Property(a => a.RevisionFlag).HasColumnName("revision_flag");
+            builder.Property(a => a.DiscAmt).HasColumnName("disc_amt");
 
             builder.Property(a => a.CreatedBy).HasColumnName("created_by");
             builder.Property(a => a.CreatedDate).HasColumnName("created_date");

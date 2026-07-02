@@ -125,7 +125,7 @@ namespace Application.Features.QODT01.Command
                 {
                     // สร้างเลขที่ใบเสนอราคาใหม่: prefix "Q" + running 4 หลัก (Q0001, Q0002, ...)
                     // หมายเหตุ: requirement ไม่ได้ระบุรูปแบบเลขชัด (qo_setup ที่มีเป็น config
-                    // ของแฟ้มราคา ไม่ใช่ใบเสนอราคา) จึงใช้ "Q" ไปก่อน รอ config QO จากทีม
+                    // ของแฟ้มราคา ไม่ใช่ใบเสนอราคา) จึงใช้ "Q" ไปก่อน
                     const string prefix = "Q";
                     const int digit = 4;
 
@@ -263,6 +263,9 @@ namespace Application.Features.QODT01.Command
                 var selectedProIds = request.Promotions.Where(x => x.Selected)
                     .Select(x => x.ProId).Distinct().ToList();
 
+                // ตรวจโปรโมชันซ้ำซ้อน: สินค้าตัวเดียวห้ามเข้า >1 โปร (block save ตาม requirement QORT09 B45)
+                await PromotionOverlapValidator.ValidateAsync(_context, request.Items, selectedProIds, cancellationToken);
+
                 var proTypeByProId = new Dictionary<Guid, string?>();
                 if (selectedProIds.Any())
                 {
@@ -321,6 +324,13 @@ namespace Application.Features.QODT01.Command
                 decimal totDiscAmtTotal = discountResult.TotDiscAmt;
                 decimal discRateTotal = discountResult.DiscRate;
 
+                // map ส่วนลดรายโปร → qo_detail_pro.disc_amt (จับคู่ด้วย ProId; โปรแถม/ราคาโปรไม่มีใน ProDiscounts → null)
+                foreach (var dp in detailProsToAdd)
+                {
+                    var pd = discountResult.ProDiscounts.FirstOrDefault(x => x.ProId == dp.ProId);
+                    if (pd != null) dp.DiscAmt = pd.DiscAmt;
+                }
+
                 // ── ของแถม (PROFREE): append เป็น qo_detail บรรทัดใหม่ ราคาสุทธิ 0 ──
                 // ไม่นับรวม gross/ยอดรวม (แสดงเฉย ๆ ว่าลูกค้าได้ของแถม) + ใส่ "(ของแถม)" กำกับ
                 foreach (var fg in discountResult.FreeGoods)
@@ -330,7 +340,7 @@ namespace Application.Features.QODT01.Command
                         QoDetId = Guid.NewGuid(),
                         QoId = newMaster.QoId,
                         ItemId = fg.ItemId,
-                        ItemDesc = "(ของแถม)",
+                        ItemDesc = "(Free)",
                         UnitId = fg.UnitId,
                         UPriceList = fg.UPriceList,   // ราคาปกติ (แสดงให้เห็นมูลค่าของแถม)
                         UPriceEx = 0,                 // ราคาเสนอ 0 = ฟรี

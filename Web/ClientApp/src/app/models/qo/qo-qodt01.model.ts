@@ -27,6 +27,7 @@ export interface QoQodt01ListDTO {
   arMasterId: string;
   arCode: string;
   arNameTha?: string;
+  arName?: string; // ชื่อลูกค้าตามภาษาที่เลือก (backend เลือกให้แล้ว) — ใช้แสดงในตาราง list
   salesId?: string;
   paymentCode?: string;
   soSubtypeId?: string;
@@ -260,10 +261,12 @@ export interface QoMasterDetailDTO {
   arMasterId: string;
   arCode: string;
   arNameTha?: string;
+  arName?: string; // ชื่อลูกค้าตามภาษาที่เลือก (backend เลือกให้แล้ว) — ใช้แสดงในหน้ารายละเอียด
   qoId?: string;
   qoNo?: string;
   revNo: number;
   qoSubType?: string;
+  qoSubTypeName?: string;
   status?: string;
   statusName?: string;
   note?: string;
@@ -351,6 +354,24 @@ export interface PreviewDiscountResult {
   discRate: number;
   discAmt: number;
   totDiscAmt: number;
+  promoPrices?: PromoPriceItem[];
+  freeGoods?: FreeGoodItem[];
+}
+
+export interface PromoPriceItem {
+  itemId: number;
+  promoQty: number;
+  promoPrice: number;
+}
+
+export interface FreeGoodItem {
+  itemId: number;
+  itemCode?: string;
+  itemName?: string;
+  qty: number;
+  unitId: number;
+  uPriceList: number;
+  ratioSetupName?: string;
 }
 
 export interface CustomerForNewQuote {

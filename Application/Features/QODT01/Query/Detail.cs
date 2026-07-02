@@ -206,13 +206,22 @@ namespace Application.Features.QODT01.Query
                 // (รวม customer_cond=0 แฟ้มกลาง) ผ่าน PriceListResolver มาตรฐานเดียว
                 // กับ QoMasterDetail/SaveQoRevision เดิม query qo_price_ar ตรง ๆ
                 // เห็นแค่ cond=1 → Tab ราคาขายว่างสำหรับลูกค้าที่ใช้แฟ้มมาตรฐานกลาง
-                var plIds = await PriceListResolver.GetAccessiblePlIdsAsync(
-                    _context, detail.ArCode, cancellationToken, DateTime.Today);
+                var selectedPlId = await _context.Set<QoMaster>()
+                    .Where(x => x.OuCode == "1001" && x.ArCode == detail.ArCode && x.IsMaxRev)
+                    .Select(x => (Guid?)x.PlId)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                selectedPlId ??= await PriceListResolver.ResolvePrimaryPlIdAsync(
+                    _context, detail.ArCode, DateTime.Today, cancellationToken);
+
+                var plIds = selectedPlId.HasValue && selectedPlId.Value != Guid.Empty
+                    ? new List<Guid> { selectedPlId.Value }
+                    : new List<Guid>();
 
                 if (plIds.Any())
                 {
                     var priceMasters = await _context.Set<QoPriceMaster>()
-                        .Where(x => plIds.Contains(x.PlId) && x.OuCode == "1001" && x.IsMaxRev)
+                        .Where(x => plIds.Contains(x.PlId) && x.OuCode == "1001" && x.Status == "A")
                         .ToDictionaryAsync(x => x.PlId, cancellationToken);
 
                     // แสดงเฉพาะรายการที่ active (line_status = 'A') — ตัดรายการที่ถูก
@@ -405,6 +414,7 @@ namespace Application.Features.QODT01.Query
                                     StatusName = p.Status == "A" ? "อนุมัติ" : p.Status,
                                     CurrCode = p.CurrCode,
                                     ProType = proTypeName,
+                                    DiscAmt = selectedPros.FirstOrDefault(sp => sp.ProId == p.ProId)?.DiscAmt,
                                     Items = proDetails
                                         .Where(d => d.ProId == p.ProId && d.ItemId.HasValue)
                                         .OrderBy(d => d.ProItemType)

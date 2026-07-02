@@ -1,5 +1,6 @@
 import { AfterViewInit, Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { LoadingService } from '@app/pages/loading/loading.service';
 
 interface PrintItemRow {
   name: string;
@@ -7,6 +8,7 @@ interface PrintItemRow {
   qtyText: string;
   totalText: string;
   freeItem: boolean;
+  promoPriceText?: string;   // ราคาโปร (บรรทัด PROPRICE) หรือ "-" / undefined
 }
 
 interface PrintPromotionRow {
@@ -51,9 +53,13 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
   promotionRows: PrintPromotionRow[] = [];
   totalRows: PrintTotalRow[] = [];
 
-  constructor(private route: ActivatedRoute) {}
+  constructor(private route: ActivatedRoute, private loading: LoadingService) {}
 
   ngOnInit(): void {
+    // เคลียร์ spinner ค้าง: LoadingService เป็น stack, app.component ไม่ pop ตอน NavigationError
+    // → บาง navigation ใน popup ทำ stack ไม่ balance สปินเนอร์เลยค้างทับเนื้อหา
+    this.loading.forceHide();
+
     const key = this.route.snapshot.queryParamMap.get('key');
     const raw = key ? sessionStorage.getItem(key) : null;
     if (!raw) return;
@@ -65,9 +71,35 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
     this.buildViewModel();
   }
 
+  private printed = false;
+
   ngAfterViewInit(): void {
     if (!this.printData) return;
-    setTimeout(() => window.print(), 500);
+    this.printWhenReady();
+  }
+
+  // รอให้ render + รูป (โลโก้) โหลดเสร็จก่อนค่อยสั่งพิมพ์ กันพิมพ์ตอนหน้ายังไม่เสร็จ
+  private printWhenReady(): void {
+    const imgs = Array.from(document.images ?? []);
+    const pending = imgs.filter(img => !img.complete);
+    if (pending.length === 0) {
+      setTimeout(() => this.triggerPrint(), 150);
+    } else {
+      let remaining = pending.length;
+      const done = () => { if (--remaining <= 0) setTimeout(() => this.triggerPrint(), 100); };
+      pending.forEach(img => {
+        img.addEventListener('load', done, { once: true });
+        img.addEventListener('error', done, { once: true });
+      });
+    }
+    // safety: กันรูปค้างไม่ยอมโหลด — พิมพ์ภายใน 3 วิ อย่างช้าสุด
+    setTimeout(() => this.triggerPrint(), 3000);
+  }
+
+  private triggerPrint(): void {
+    if (this.printed) return;   // กันสั่งพิมพ์ซ้ำ (รูปโหลดเสร็จ + safety timeout)
+    this.printed = true;
+    window.print();
   }
 
   hideBrokenImage(event: Event): void {
@@ -125,7 +157,8 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
             unitPriceText: this.money(unitPrice),
             qtyText: this.qty(it.qty),
             totalText: this.money(displayLineTotal),
-            freeItem
+            freeItem,
+            promoPriceText: (it.itemDesc ?? '').includes('(Promotion Price)') ? this.money(it.uPriceEx ?? 0) : '-'
           } as PrintItemRow
         };
       });
@@ -210,6 +243,7 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
 
     const rows = promotions.map((p: any) => {
       const items = p.items ?? [];
+      const discAmt = Number(p.discAmt ?? 0);   // ส่วนลดรายโปร (โปรส่วนลด) จาก qo_detail_pro.disc_amt
       return {
         code: p.proNo,
         name: p.proDescTh || p.proDescEn || p.proType || '-',
@@ -221,7 +255,8 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
         freeItemNames: items
           .filter((x: any) => x.proItemType === 2 && actualFreeItemIds.has(x.itemId))
           .map((x: any) => x.itemName || x.itemCode)
-          .filter(Boolean)
+          .filter(Boolean),
+        amountText: discAmt > 0 ? `-${this.money(discAmt)}` : undefined
       } as PrintPromotionRow;
     });
 
@@ -286,6 +321,11 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
   }
 
   private isFreeItem(itemDesc?: string | null, unitPrice?: number | null, lineTotal?: number | null): boolean {
-    return ((itemDesc ?? '').includes('ของแถม')) || ((unitPrice ?? 0) === 0 && (lineTotal ?? 0) === 0);
+    return ((itemDesc ?? '').includes('(Free)')) || ((unitPrice ?? 0) === 0 && (lineTotal ?? 0) === 0);
+  }
+
+  // มีบรรทัดราคาโปร (PROPRICE) ในใบเสนอราคาไหม → ใช้คุมการโชว์คอลัมน์ "ราคาโปรโมชัน"
+  get hasPromotionPrice(): boolean {
+    return this.itemRows.some(r => !!r.promoPriceText && r.promoPriceText !== '-');
   }
 }

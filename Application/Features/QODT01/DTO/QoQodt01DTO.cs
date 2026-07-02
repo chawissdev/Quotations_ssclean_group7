@@ -21,6 +21,7 @@ namespace Application.Features.QODT01.DTO
         public Guid ArMasterId { get; set; }
         public string ArCode { get; set; } = null!;     // ลูกค้า (F18)
         public string? ArNameTha { get; set; }
+        public string? ArName { get; set; }              // ชื่อลูกค้าตามภาษาผู้ใช้ — ใช้แสดงในตาราง list แทน ArNameTha ตรงๆ
         public string? SalesId { get; set; }            // พนักงานขาย (J18)
         public string? PaymentCode { get; set; }
         public string? SoSubtypeId { get; set; }
@@ -241,6 +242,7 @@ namespace Application.Features.QODT01.DTO
         public string? StatusName { get; set; }
         public string? CurrCode { get; set; }
         public string? ProType { get; set; }
+        public decimal? DiscAmt { get; set; }    // disc_amt — ส่วนลดที่โปรนี้ให้ (โปรส่วนลด) แสดงในใบเสนอราคา
         public List<QoQodt01PromotionItemDTO> Items { get; set; } = new();
     }
 
@@ -272,12 +274,14 @@ namespace Application.Features.QODT01.DTO
         public Guid ArMasterId { get; set; }
         public string ArCode { get; set; } = null!;
         public string? ArNameTha { get; set; }
+        public string? ArName { get; set; }          // ชื่อลูกค้าตามภาษาผู้ใช้ — ใช้แสดงในหน้ารายละเอียดแทน ArNameTha ตรงๆ
 
         // Latest quotation master (null if no qo_master exists yet)
         public Guid? QoId { get; set; }
         public string? QoNo { get; set; }
         public int RevNo { get; set; }
         public string? QoSubType { get; set; }
+        public string? QoSubTypeName { get; set; }
         public string? Status { get; set; }
         public string? StatusName { get; set; }
         public string? Note { get; set; }
@@ -355,6 +359,7 @@ namespace Application.Features.QODT01.DTO
         public string? Status { get; set; }
         public string? StatusName { get; set; }
         public string? ProType { get; set; }     // ประเภทโปรโมชั่น — สำหรับแสดงคอลัมน์ตาม requirement
+        public decimal? DiscAmt { get; set; }    // disc_amt — ส่วนลดที่โปรนี้ให้ (โปรส่วนลด) แสดงในใบเสนอราคา
         public bool Selected { get; set; }       // true = user has selected this promotion
         public bool? RevisionFlag { get; set; }
     }

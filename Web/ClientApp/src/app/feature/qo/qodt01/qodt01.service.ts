@@ -45,9 +45,10 @@ export class Qodt01Service {
   cancelQo = (qoId: string, note: string): Observable<string> =>
     this.http.post('qodt01/cancel', { qoId, note }, { responseType: 'text' });
 
-  availableGoods = (arCode?: string, activeOn?: Date | string): Observable<AvailableGood[]> => {
+  availableGoods = (arCode?: string, activeOn?: Date | string, plId?: string): Observable<AvailableGood[]> => {
     const params: string[] = [];
     if (arCode) params.push(`arCode=${encodeURIComponent(arCode)}`);
+    if (plId) params.push(`plId=${encodeURIComponent(plId)}`);
     if (activeOn) {
       const value = activeOn instanceof Date ? activeOn.toISOString() : activeOn;
       params.push(`activeOn=${encodeURIComponent(value)}`);

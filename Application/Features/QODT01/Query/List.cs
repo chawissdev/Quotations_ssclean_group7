@@ -30,11 +30,19 @@ namespace Application.Features.QODT01.Query
         public class Handler : IRequestHandler<Query, List<QoQodt01ListDTO>>
         {
             private readonly ICleanDbContext _context;
+            private readonly ICurrentUserAccessor _user;
 
-            public Handler(ICleanDbContext context) => _context = context;
+            public Handler(ICleanDbContext context, ICurrentUserAccessor user)
+            {
+                _context = context;
+                _user = user;
+            }
 
             public async Task<List<QoQodt01ListDTO>> Handle(Query request, CancellationToken cancellationToken)
             {
+                // ภาษาผู้ใช้ (normalize TH/EN) — ใช้เลือกชื่อลูกค้า/สถานะให้สลับภาษาได้ (pattern เดียวกับ QORT09 List.cs)
+                var isEn = string.Equals(_user.Language, "EN", StringComparison.OrdinalIgnoreCase);
+
                 // หน้าสอบถาม QODT01: รายแถว = ใบเสนอราคา revision ล่าสุด (is_max_rev)
                 // ของลูกค้าในประเทศ (country_flag = 'D'). ลูกค้าที่ยังไม่มีใบเสนอราคา
                 // ก็แสดงด้วย (qo_* เป็น null) เพื่อให้กดปุ่ม "New Revision/สร้างใหม่" ได้
@@ -59,16 +67,24 @@ namespace Application.Features.QODT01.Query
                                 ApprovedBy = qo.ApprovedBy,
                                 ApprovedDate = qo.ApprovedDate,
                                 Status = qo.Status,
-                                StatusName = qo.Status == "N" ? "ปกติ" :
-                                             qo.Status == "W" ? "รออนุมัติ" :
-                                             qo.Status == "A" ? "อนุมัติ" :
-                                             qo.Status == "R" ? "ส่งกลับ" :
-                                             qo.Status == "O" ? "อ้างอิงใบสั่งขาย" :
-                                             qo.Status == "C" ? "ยกเลิก" : "-",
+                                StatusName = isEn ?
+                                             (qo.Status == "N" ? "Normal" :
+                                              qo.Status == "W" ? "Pending Approval" :
+                                              qo.Status == "A" ? "Approved" :
+                                              qo.Status == "R" ? "Rejected" :
+                                              qo.Status == "O" ? "Order Referenced" :
+                                              qo.Status == "C" ? "Cancelled" : "-") :
+                                             (qo.Status == "N" ? "ปกติ" :
+                                              qo.Status == "W" ? "รออนุมัติ" :
+                                              qo.Status == "A" ? "อนุมัติ" :
+                                              qo.Status == "R" ? "ส่งกลับ" :
+                                              qo.Status == "O" ? "อ้างอิงใบสั่งขาย" :
+                                              qo.Status == "C" ? "ยกเลิก" : "-"),
                                 IsRevision = qo.RevNo > 0,
                                 ArMasterId = ar.ArMasterId,
                                 ArCode = ar.ArCode,
                                 ArNameTha = ar.ArNameTha,
+                                ArName = isEn ? (ar.ArNameEng ?? ar.ArNameTha) : ar.ArNameTha,
                                 SalesId = ar.SalesId,
                                 PaymentCode = ar.PaymentCode,
                                 SoSubtypeId = ar.SoSubtypeId,

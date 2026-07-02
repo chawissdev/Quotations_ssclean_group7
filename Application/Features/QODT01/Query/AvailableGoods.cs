@@ -42,6 +42,7 @@ namespace Application.Features.QODT01.Query
         {
             public string? ArCode { get; set; }
             public DateTime? ActiveOn { get; set; }
+            public Guid? PlId { get; set; }
         }
 
         public class Handler : IRequestHandler<Query, List<Item>>
@@ -56,16 +57,23 @@ namespace Application.Features.QODT01.Query
                     return new List<Item>();
 
                 var activeOn = request.ActiveOn?.Date ?? DateTime.Today;
-                var plIds = await PriceListResolver.GetAccessiblePlIdsAsync(
-                    _context, request.ArCode.Trim(), cancellationToken, activeOn);
+                var resolvedPlId = request.PlId.HasValue && request.PlId.Value != Guid.Empty
+                    ? request.PlId.Value
+                    : await PriceListResolver.ResolvePrimaryPlIdAsync(
+                        _context, request.ArCode.Trim(), activeOn, cancellationToken);
 
-                if (!plIds.Any())
+                if (!resolvedPlId.HasValue || resolvedPlId.Value == Guid.Empty)
                     return new List<Item>();
 
+                var plIds = new List<Guid> { resolvedPlId.Value };
+
                 var priceMastersList = await _context.Set<QoPriceMaster>()
-                    .Where(x => x.OuCode == "1001" && plIds.Contains(x.PlId) && x.IsMaxRev && x.Status == "A")
+                    .Where(x => x.OuCode == "1001" && plIds.Contains(x.PlId) && x.Status == "A")
                     .ToListAsync(cancellationToken);
                 var priceMasters = priceMastersList.GroupBy(x => x.PlId).ToDictionary(g => g.Key, g => g.First());
+
+                if (!priceMasters.Any())
+                    return new List<Item>();
 
                 var priceDetails = await _context.Set<QoPriceDetail>()
                     .Where(x => x.OuCode == "1001" && x.LineStatus == "A" && plIds.Contains(x.PlId))

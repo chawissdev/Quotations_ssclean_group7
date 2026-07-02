@@ -1,13 +1,16 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
+import { I18nService } from '@app/core/services/i18n.service';
 import { QoQodt01ListDTO, Qodt01ListQuery, CustomerForNewQuote } from '@app/models/qo/qo-qodt01.model';
 import { Qodt01Service } from './qodt01.service';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'x-qodt01',
   templateUrl: './qodt01.component.html'
 })
-export class Qodt01Component implements OnInit {
+export class Qodt01Component implements OnInit, OnDestroy {
   list: QoQodt01ListDTO[] = [];
   filter: Qodt01ListQuery = {};
   allList: QoQodt01ListDTO[] = [];
@@ -19,15 +22,9 @@ export class Qodt01Component implements OnInit {
   statusFromSuggestions: any[] = [];
   statusToSuggestions: any[] = [];
   paymentSuggestions: any[] = [];
-  statusOptions = [
-    { label: 'ทั้งหมด', value: '' },
-    { label: 'ปกติ', value: 'N' },
-    { label: 'รออนุมัติ', value: 'W' },
-    { label: 'อนุมัติ', value: 'A' },
-    { label: 'ส่งกลับ', value: 'R' },
-    { label: 'อ้างอิงใบสั่งขาย', value: 'O' },
-    { label: 'ยกเลิก', value: 'C' }
-  ];
+  // ป้ายสถานะ (ใช้เป็น suggestion ของ autocomplete From/To Status) — populate ใน constructor ไม่ใช่ field initializer
+  // เพราะ this.translate ยังไม่ถูก inject ตอน field initializer รัน (เจอ bug นี้มาแล้วที่ qort09-detail.component.ts)
+  statusOptions: { label: string; value: string }[] = [];
   soSubtypeOptions: { label: string; value: any }[] = [];
   paymentOptions: { label: string; value: any }[] = [];
 
@@ -55,12 +52,46 @@ export class Qodt01Component implements OnInit {
     }
   };
 
+  private langChangeSubscription?: Subscription;
+
   constructor(
     private sv: Qodt01Service,
-    private router: Router
-  ) {}
+    private router: Router,
+    private translate: TranslateService,
+    private i18n: I18nService
+  ) {
+    this.statusOptions = [
+      { label: this.translate.instant('label.ALL.All'), value: '' },
+      { label: this.translate.instant('label.QODT01.StatusN'), value: 'N' },
+      { label: this.translate.instant('label.QODT01.StatusW'), value: 'W' },
+      { label: this.translate.instant('label.QODT01.StatusA'), value: 'A' },
+      { label: this.translate.instant('label.QODT01.StatusR'), value: 'R' },
+      { label: this.translate.instant('label.QODT01.StatusO'), value: 'O' },
+      { label: this.translate.instant('label.QODT01.StatusC'), value: 'C' }
+    ];
+  }
+
+  ngOnDestroy(): void {
+    this.langChangeSubscription?.unsubscribe();
+  }
 
   ngOnInit(): void {
+    // เปลี่ยนภาษา → โหลด master+list ใหม่ (ชื่อลูกค้า/สถานะที่ backend ส่งมาต้องตรงภาษา) + รีเฟรช status options
+    this.langChangeSubscription = this.i18n.onLangChanged.subscribe(() => {
+      this.statusOptions = [
+        { label: this.translate.instant('label.ALL.All'), value: '' },
+        { label: this.translate.instant('label.QODT01.StatusN'), value: 'N' },
+        { label: this.translate.instant('label.QODT01.StatusW'), value: 'W' },
+        { label: this.translate.instant('label.QODT01.StatusA'), value: 'A' },
+        { label: this.translate.instant('label.QODT01.StatusR'), value: 'R' },
+        { label: this.translate.instant('label.QODT01.StatusO'), value: 'O' },
+        { label: this.translate.instant('label.QODT01.StatusC'), value: 'C' }
+      ];
+      this.statusFromSuggestions = [...this.statusOptions];
+      this.statusToSuggestions = [...this.statusOptions];
+      this.search();
+    });
+
     this.sv.master().subscribe(m => {
       this.soSubtypeOptions = (m.ddlSoSubtype ?? []).map(x => ({ label: x.text ?? x.value, value: x.value?.toString() ?? null }));
       this.paymentOptions = (m.ddlPaymentCode ?? []).map(x => ({ label: x.text ?? x.value, value: x.value }));

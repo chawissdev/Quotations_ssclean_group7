@@ -156,6 +156,9 @@ namespace Application.Features.QODT01.Command
                 var selectedProIds = request.Promotions.Where(x => x.Selected)
                     .Select(x => x.ProId).Distinct().ToList();
 
+                // ตรวจโปรโมชันซ้ำซ้อน: สินค้าตัวเดียวห้ามเข้า >1 โปร (block save ตาม requirement QORT09 B45)
+                await PromotionOverlapValidator.ValidateAsync(_context, request.Items, selectedProIds, cancellationToken);
+
                 var proTypeByProId = new Dictionary<Guid, string?>();
                 if (selectedProIds.Any())
                 {
@@ -207,6 +210,13 @@ namespace Application.Features.QODT01.Command
                 decimal totDiscAmtTotal = discountResult.TotDiscAmt;
                 decimal discRateTotal = discountResult.DiscRate;
 
+                // map ส่วนลดรายโปร → qo_detail_pro.disc_amt (จับคู่ด้วย ProId; โปรแถม/ราคาโปรไม่มีใน ProDiscounts → null)
+                foreach (var dp in detailProsToAdd)
+                {
+                    var pd = discountResult.ProDiscounts.FirstOrDefault(x => x.ProId == dp.ProId);
+                    if (pd != null) dp.DiscAmt = pd.DiscAmt;
+                }
+
                 // ── ของแถม (PROFREE): append qo_detail บรรทัดใหม่ net 0 + "(ของแถม)" — ไม่นับรวม gross ──
                 foreach (var fg in discountResult.FreeGoods)
                 {
@@ -215,7 +225,7 @@ namespace Application.Features.QODT01.Command
                         QoDetId = Guid.NewGuid(),
                         QoId = master.QoId,
                         ItemId = fg.ItemId,
-                        ItemDesc = "(ของแถม)",
+                        ItemDesc = "(Free)",
                         UnitId = fg.UnitId,
                         UPriceList = fg.UPriceList,
                         UPriceEx = 0,

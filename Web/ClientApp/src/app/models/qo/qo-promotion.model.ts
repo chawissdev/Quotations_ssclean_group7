@@ -147,7 +147,23 @@ export enum RowState {
 // ===== สถานะโปรโมชัน (p-tag) — pattern เดียวกับ qo-price.model =====
 export type PTagSeverity = 'success' | 'info' | 'warning' | 'danger' | 'secondary' | 'contrast';
 
-// คืน label สถานะโปรโมชัน (N/W/A/C/R)
+// คืน translate key ของสถานะโปรโมชัน ตาม su.program_label (field_name = StatusN/W/A/C/R)
+// ใน DB ตอนนี้ StatusN/W/A/C/R มีครบเฉพาะ QORT10 — โปรโมชันทุกหน้า (QORT09/10/11) ใช้ status
+// ตัวเดียวกัน (qo_pro_master.status) จึงใช้ key ของ QORT10 ร่วมกันได้เลย (pattern เดียวกับที่
+// QORT07 ใช้ label.QORT05.StatusX ใน priceStatusLabelKey)
+export function promoStatusLabelKey(status: string | undefined | null): string {
+  switch (status) {
+    case 'N': return 'label.QORT10.StatusN';
+    case 'W': return 'label.QORT10.StatusW';
+    case 'A': return 'label.QORT10.StatusA';
+    case 'C': return 'label.QORT10.StatusC';
+    case 'R': return 'label.QORT10.StatusR';
+    default:  return '';
+  }
+}
+
+// @deprecated ใช้ promoStatusLabelKey ร่วมกับ | translate แทน — ฟังก์ชันนี้คืนข้อความไทย hardcode
+// ตรงๆ ไม่ผ่าน i18n เก็บไว้เผื่อโค้ดที่อื่นยังอ้างอิงอยู่ แต่ไม่ควรใช้เพิ่มแล้ว
 export function promoStatusLabel(status: string | undefined | null): string {
   switch (status) {
     case 'N': return 'บันทึก';
