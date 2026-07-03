@@ -11,7 +11,8 @@ import { filter, switchMap, forkJoin, of, Subscription } from 'rxjs';
 // หน้าอนุมัติทะเบียนลูกค้า QORT04 — ค้นหา + เลือกหลายรายการเพื่ออนุมัติ/ส่งกลับ
 @Component({
   selector: 'x-qort04',
-  templateUrl: './qort04.component.html'
+  templateUrl: './qort04.component.html',
+  styleUrls: ['./qort04.component.scss']
 })
 export class Qort04Component implements OnInit, OnDestroy {
   arList: QoArListDTO[] = [];
@@ -37,6 +38,14 @@ export class Qort04Component implements OnInit, OnDestroy {
     { value: 'A', text: 'อนุมัติแล้ว' },
     { value: 'R', text: 'ส่งกลับ' },
   ];
+
+  // ป้ายที่ยังไม่มีใน DB — แปลฝั่ง UI ตามภาษาปัจจุบัน (pattern เดียวกับ QORT03)
+  private get isEn(): boolean {
+    return this.i18n.language === 'en';
+  }
+
+  get headSalesLabel(): string { return this.isEn ? 'Head of Sales' : 'หัวหน้าพนักงานขาย'; }
+  get billingLabel(): string { return this.isEn ? 'Billing Staff' : 'พนักงานวางบิล'; }
 
   private langChangeSubscription?: Subscription;
 

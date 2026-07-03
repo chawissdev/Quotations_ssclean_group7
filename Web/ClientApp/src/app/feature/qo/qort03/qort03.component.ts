@@ -5,13 +5,15 @@ import { NotifyService } from '@app/core/services/notify.service';
 import { I18nService } from '@app/core/services/i18n.service';
 import { TranslateService } from '@ngx-translate/core';
 import { QoArListDTO, QoArMasterData } from '@app/models/qo/qo-ar.model';
+import { PTagSeverity } from '@app/models/qo/qo-price.model';
 import { Qort03Service, ListQuery } from './qort03.service';
 import { filter, switchMap, Subscription } from 'rxjs';
 
 // หน้าค้นหาทะเบียนลูกค้า QORT03 — ตาราง + ตัวกรอง + ปุ่มเข้า detail/ลบ
 @Component({
   selector: 'x-qort03',
-  templateUrl: './qort03.component.html'
+  templateUrl: './qort03.component.html',
+  styleUrls: ['./qort03.component.scss']
 })
 export class Qort03Component implements OnInit, OnDestroy {
   arList: QoArListDTO[] = [];
@@ -39,6 +41,18 @@ export class Qort03Component implements OnInit, OnDestroy {
     return this.translate.instant(key);
   };
 
+  // สี p-tag ตามสถานะ — pattern เดียวกับ priceStatusSeverity ของ QORT05 (แฟ้มราคา)
+  statusSeverity = (status?: string): PTagSeverity => {
+    switch (status) {
+      case 'N': return 'secondary';  // บันทึก (Draft)
+      case 'S': return 'info';       // ยืนยันแล้ว รอตรวจสอบ
+      case 'W': return 'warning';    // รออนุมัติ
+      case 'A': return 'success';    // อนุมัติ
+      case 'R': return 'danger';     // ส่งกลับ
+      default:  return 'secondary';
+    }
+  };
+
   // ป้ายที่ยังไม่มีใน DB — แปลฝั่ง UI ตามภาษาปัจจุบัน
   private get isEn(): boolean {
     return this.i18n.language === 'en';
@@ -46,6 +60,8 @@ export class Qort03Component implements OnInit, OnDestroy {
 
   get salesTypeLabel(): string { return this.isEn ? 'Sales Type' : 'ประเภทการขาย'; }
   get collectorLabel(): string { return this.isEn ? 'Collector' : 'พนักงานเก็บเงิน'; }
+  get headSalesLabel(): string { return this.isEn ? 'Head of Sales' : 'หัวหน้าพนักงานขาย'; }
+  get billingLabel(): string { return this.isEn ? 'Billing Staff' : 'พนักงานวางบิล'; }
 
   // ตัวกรอง — Location
   get locationLabel(): string { return this.isEn ? 'Location' : 'สถานที่ตั้ง'; }

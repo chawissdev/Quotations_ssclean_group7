@@ -19,12 +19,16 @@ namespace Application.Features.QORT03.DTO
         public string? PhoneNo { get; set; }
         public string? SalesId { get; set; }
         public string? SalesName { get; set; }
+        public string? HeadSalesId { get; set; }
+        public string? HeadSalesName { get; set; }
         public string? SalesGroup { get; set; }
         public string? SalesGroupName { get; set; }
         public string? ZoneCode { get; set; }
         public string? ZoneName { get; set; }
         public string? EmpId { get; set; }
         public string? EmpName { get; set; }
+        public string? Billing { get; set; }
+        public string? BillingName { get; set; }
         public string? BillingMethod { get; set; }
         public string? SoMaintypeId { get; set; }
         public string? SoMaintypeName { get; set; }

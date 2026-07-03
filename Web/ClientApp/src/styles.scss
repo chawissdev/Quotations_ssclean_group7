@@ -47,6 +47,16 @@ $gutter: 1rem; //for primeflex grid system
     text-wrap: wrap !important;
 }
 
+// หัวตาราง (คอลัมน์สีฟ้า) ให้ข้อความอยู่กึ่งกลางช่องเสมอ — ใช้ทุกหน้า list (QORT03/04/05/06/07/09/10/11, QODT01 ฯลฯ)
+// ต้อง !important เพราะ theme ของ PrimeNG กำหนด text-align: left ไว้ที่ .p-datatable-thead>tr>th
+.p-datatable .p-datatable-thead > tr > th {
+    text-align: center !important;
+
+    .p-column-header-content {
+        justify-content: center;
+    }
+}
+
 ::-webkit-scrollbar {
     width: 5px;
     height: 5px;

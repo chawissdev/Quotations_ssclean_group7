@@ -13,12 +13,16 @@ export interface QoArListDTO {
   arName?: string; // ชื่อลูกค้าตามภาษาที่เลือก (backend เลือกให้แล้ว) — ใช้แสดงในตาราง list
   salesId?: string;
   salesName?: string;
+  headSalesId?: string;
+  headSalesName?: string;
   salesGroup?: string;
   salesGroupName?: string;
   zoneCode?: string;
   zoneName?: string;
   empId?: string;
   empName?: string;
+  billing?: string;
+  billingName?: string;
   billingMethod?: string;
   arStatus?: ArStatus;
   salesApprovedDate?: string;

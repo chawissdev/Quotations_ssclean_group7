@@ -76,10 +76,12 @@
                         <th>{{ 'label.QORT04.IdCard' | translate }}</th>
                         <th>{{ 'label.QORT04.Phone' | translate }}</th>
                         <th>{{ 'label.QORT04.SalesName' | translate }}</th>
+                        <th>{{ headSalesLabel }}</th>
                         <th>{{ 'label.QORT04.SoMaintypeId' | translate }}</th>
                         <th>{{ 'label.QORT04.SalesGroup' | translate }}</th>
                         <th>{{ 'label.QORT04.ZoneCode' | translate }}</th>
                         <th>{{ 'label.QORT04.EmpId' | translate }}</th>
+                        <th>{{ billingLabel }}</th>
                     </tr>
                 </ng-template>
                 <ng-template pTemplate="body" let-row>
@@ -99,10 +101,12 @@
                         <td>{{ row.idCard }}</td>
                         <td>{{ row.phoneNo }}</td>
                         <td>{{ row.salesName }}</td>
+                        <td>{{ row.headSalesName }}</td>
                         <td>{{ row.soMaintypeName }}</td>
                         <td>{{ row.salesGroup }}</td>
                         <td>{{ row.zoneCode }}</td>
-                        <td>{{ row.empId }}</td>
+                        <td>{{ row.empName }}</td>
+                        <td>{{ row.billingName }}</td>
                     </tr>
                 </ng-template>
             </datatable>

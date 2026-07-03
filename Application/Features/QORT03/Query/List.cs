@@ -54,9 +54,11 @@ namespace Application.Features.QORT03.Query
                                 ArNameEng = ar.ArNameEng,
                                 ArName = isEn ? (ar.ArNameEng ?? ar.ArNameTha) : ar.ArNameTha,
                                 SalesId = ar.SalesId,
+                                HeadSalesId = ar.HeadSalesId,
                                 SalesGroup = ar.SalesGroup,
                                 ZoneCode = ar.ZoneCode,
                                 EmpId = ar.EmpId,
+                                Billing = ar.Billing,
                                 TaxId = ar.TaxId,
                                 IdCard = ar.IdCard,
                                 SoMaintypeId = ar.SoMaintypeId,
@@ -82,14 +84,20 @@ namespace Application.Features.QORT03.Query
 
                 var result = query.OrderBy(x => x.ArCode).ToList();
 
-                // เติมชื่อพนักงานขาย/เก็บเงิน — join tm.employee ด้วย employee_code (ไม่มี FK)
+                // เติมชื่อพนักงานขาย/หัวหน้าพนักงานขาย/เก็บเงิน/วางบิล — join tm.employee ด้วย employee_code (มี FK แล้ว)
                 var salesIds = result.Where(x => !string.IsNullOrWhiteSpace(x.SalesId))
                                       .Select(x => x.SalesId!)
                                       .ToList();
+                var headSalesIds = result.Where(x => !string.IsNullOrWhiteSpace(x.HeadSalesId))
+                                          .Select(x => x.HeadSalesId!)
+                                          .ToList();
                 var empIds = result.Where(x => !string.IsNullOrWhiteSpace(x.EmpId))
                                     .Select(x => x.EmpId!)
                                     .ToList();
-                var employeeCodes = salesIds.Concat(empIds).Distinct().ToList();
+                var billingIds = result.Where(x => !string.IsNullOrWhiteSpace(x.Billing))
+                                        .Select(x => x.Billing!)
+                                        .ToList();
+                var employeeCodes = salesIds.Concat(headSalesIds).Concat(empIds).Concat(billingIds).Distinct().ToList();
 
                 if (employeeCodes.Count > 0)
                 {
@@ -114,11 +122,25 @@ namespace Application.Features.QORT03.Query
                                 : item.SalesId; // หาชื่อไม่เจอ → แสดงรหัสแทน
                         }
 
+                        if (!string.IsNullOrWhiteSpace(item.HeadSalesId))
+                        {
+                            item.HeadSalesName = employeeNameMap.TryGetValue(item.HeadSalesId, out var headSalesName) && !string.IsNullOrWhiteSpace(headSalesName)
+                                ? headSalesName
+                                : item.HeadSalesId;
+                        }
+
                         if (!string.IsNullOrWhiteSpace(item.EmpId))
                         {
                             item.EmpName = employeeNameMap.TryGetValue(item.EmpId, out var empName) && !string.IsNullOrWhiteSpace(empName)
                                 ? empName
                                 : item.EmpId; // fallback: หาชื่อไม่เจอ แสดงรหัสตรงๆ แทน
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(item.Billing))
+                        {
+                            item.BillingName = employeeNameMap.TryGetValue(item.Billing, out var billingName) && !string.IsNullOrWhiteSpace(billingName)
+                                ? billingName
+                                : item.Billing;
                         }
                     }
                 }

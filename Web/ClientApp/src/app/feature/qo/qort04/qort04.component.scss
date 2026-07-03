@@ -1,0 +1,17 @@
+// ตารางคอลัมน์เยอะ (checkbox + 12 คอลัมน์) — เดิมหัวตาราง/ข้อความถูกบีบจนขึ้นหลายบรรทัดเพราะตารางถูกบังคับให้แคบเท่า card
+// แก้โดยบังคับความกว้างขั้นต่ำให้ตาราง แล้วให้ wrapper เลื่อนแนวนอนแทน (responsiveLayout="scroll" ของ p-table รองรับอยู่แล้ว)
+// ใช้ !important เพราะ theme.css ของ PrimeNG มี selector specificity สูงกว่า (.p-datatable.p-datatable-gridlines .p-datatable-thead>tr>th ฯลฯ)
+:host ::ng-deep {
+    .p-datatable-wrapper {
+        overflow-x: auto !important;
+    }
+
+    .p-datatable-table {
+        min-width: 1600px !important;
+    }
+
+    .p-datatable-thead > tr > th,
+    .p-datatable-tbody > tr > td {
+        white-space: nowrap !important;
+    }
+}

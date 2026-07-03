@@ -63,9 +63,11 @@ namespace Application.Features.QORT04.Query
                                 IdCard = ar.IdCard,
                                 PhoneNo = ar.PhoneNo,
                                 SalesId = ar.SalesId,
+                                HeadSalesId = ar.HeadSalesId,
                                 SalesGroup = ar.SalesGroup,
                                 ZoneCode = ar.ZoneCode,
                                 EmpId = ar.EmpId,
+                                Billing = ar.Billing,
                                 SoMaintypeId = ar.SoMaintypeId,
                                 ArStatus = ar.ArStatus,
                                 SalesApprovedDate = ar.SalesApprovedDate,
@@ -87,16 +89,25 @@ namespace Application.Features.QORT04.Query
                 // เรียงตามรหัสลูกค้า (ar_code) น้อยไปมาก — pattern เดียวกับ QORT05 ที่เรียงด้วย pl_code
                 var result = query.OrderBy(x => x.ArCode).ToList();
 
-                // เติมชื่อพนักงานขาย (SalesName) — join ตาราง tm.employee ด้วย SalesId = employee_code
+                // เติมชื่อพนักงานขาย/หัวหน้าพนักงานขาย/เก็บเงิน/วางบิล — join ตาราง tm.employee ด้วย employee_code (มี FK แล้ว)
                 var salesIds = result.Where(x => !string.IsNullOrWhiteSpace(x.SalesId))
                                       .Select(x => x.SalesId!)
-                                      .Distinct()
                                       .ToList();
+                var headSalesIds = result.Where(x => !string.IsNullOrWhiteSpace(x.HeadSalesId))
+                                          .Select(x => x.HeadSalesId!)
+                                          .ToList();
+                var empIds = result.Where(x => !string.IsNullOrWhiteSpace(x.EmpId))
+                                    .Select(x => x.EmpId!)
+                                    .ToList();
+                var billingIds = result.Where(x => !string.IsNullOrWhiteSpace(x.Billing))
+                                        .Select(x => x.Billing!)
+                                        .ToList();
+                var employeeCodes = salesIds.Concat(headSalesIds).Concat(empIds).Concat(billingIds).Distinct().ToList();
 
-                if (salesIds.Count > 0)
+                if (employeeCodes.Count > 0)
                 {
                     var employees = _context.Set<Employee>()
-                        .Where(e => salesIds.Contains(e.EmployeeCode))
+                        .Where(e => employeeCodes.Contains(e.EmployeeCode))
                         .Select(e => new { e.EmployeeCode, e.EmployeeFirstnameTh, e.EmployeeSurnameTh, e.EmployeeNameEn, e.EmployeeSurnameEn })
                         .ToList();
 
@@ -109,13 +120,33 @@ namespace Application.Features.QORT04.Query
 
                     foreach (var item in result)
                     {
-                        if (string.IsNullOrWhiteSpace(item.SalesId))
-                            continue;
+                        if (!string.IsNullOrWhiteSpace(item.SalesId))
+                        {
+                            item.SalesName = employeeNameMap.TryGetValue(item.SalesId, out var salesName) && !string.IsNullOrWhiteSpace(salesName)
+                                ? salesName
+                                : item.SalesId; // หาชื่อไม่เจอ → แสดงรหัสแทน
+                        }
 
-                        if (employeeNameMap.TryGetValue(item.SalesId, out var salesName) && !string.IsNullOrWhiteSpace(salesName))
-                            item.SalesName = salesName;
-                        else
-                            item.SalesName = item.SalesId; // fallback: หาชื่อจาก tm.employee ไม่เจอ (sales_id ไม่มี FK, อาจไม่ตรงกับ employee_code) แสดงรหัสตรงๆ แทน
+                        if (!string.IsNullOrWhiteSpace(item.HeadSalesId))
+                        {
+                            item.HeadSalesName = employeeNameMap.TryGetValue(item.HeadSalesId, out var headSalesName) && !string.IsNullOrWhiteSpace(headSalesName)
+                                ? headSalesName
+                                : item.HeadSalesId;
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(item.EmpId))
+                        {
+                            item.EmpName = employeeNameMap.TryGetValue(item.EmpId, out var empName) && !string.IsNullOrWhiteSpace(empName)
+                                ? empName
+                                : item.EmpId;
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(item.Billing))
+                        {
+                            item.BillingName = employeeNameMap.TryGetValue(item.Billing, out var billingName) && !string.IsNullOrWhiteSpace(billingName)
+                                ? billingName
+                                : item.Billing;
+                        }
                     }
                 }
 
