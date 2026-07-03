@@ -213,7 +213,10 @@ public class ErrorHandlingMiddleware
     private async Task<string> GetErrorMessageDetail(ICleanDbContext db, ErrorMessage errorMessage)
     {
         string message = await db.ExecuteScalarAsync<string>(@"select message_desc from su.message where message_code = @messageCode and language_code = 'EN' limit 1", new { messageCode = errorMessage.Code.Replace("message.", "") }, default);
-        
+
+        // ไม่มี template ใน su.message (ยังไม่เติม translation) → fallback เป็น code ตรงๆ กัน string.Format(null,...) พังทั้ง request
+        if (string.IsNullOrEmpty(message)) return errorMessage.Code;
+
         return string.Format(message, errorMessage.Parameters);
     }
 
@@ -223,7 +226,8 @@ public class ErrorHandlingMiddleware
 
         foreach (ErrorMessage error in errorMessages)
         {
-            message += string.Format(await db.ExecuteScalarAsync<string>(@"select message_desc from su.message where message_code = @messageCode and language_code = 'EN' limit 1", new { messageCode = error.Code.Replace("message.", "") }, default), error.Parameters);
+            string template = await db.ExecuteScalarAsync<string>(@"select message_desc from su.message where message_code = @messageCode and language_code = 'EN' limit 1", new { messageCode = error.Code.Replace("message.", "") }, default);
+            message += string.IsNullOrEmpty(template) ? error.Code : string.Format(template, error.Parameters);
             message += "\n";
         }
 
