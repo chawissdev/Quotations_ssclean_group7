@@ -291,7 +291,11 @@ export class QoDetailComponent implements OnInit {
   }
 
   private refreshAvailableGoodsToAdd(): void {
-    const usedItemIds = new Set((this.detail?.items ?? []).map(i => i.itemId));
+    // นับเฉพาะสินค้าที่ "ซื้อ" (ไม่ใช่ของแถม) เป็นตัวใช้แล้ว — สินค้าที่อยู่ในรายการของแถม
+    // ต้องยังเลือกเพิ่มเข้ารายการที่จะซื้อได้ (ของแถมกับของที่ซื้อเป็นคนละบรรทัดกัน)
+    const usedItemIds = new Set(
+      (this.detail?.items ?? []).filter(i => !this.isFreeItem(i)).map(i => i.itemId)
+    );
     this.availableGoodsToAdd = this.availableGoodsList.filter(g => !usedItemIds.has(g.itemId));
   }
 
@@ -464,6 +468,14 @@ export class QoDetailComponent implements OnInit {
         this.ms.warning(this.translate.instant('label.QODT01.EndDateAfterQoDate'));
         return false;
       }
+
+      // ราคามีผลถึง ต้องไม่น้อยกว่าวันที่ปัจจุบัน
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (endDate < today) {
+        this.ms.warning(this.translate.instant('label.QODT01.EndDateNotBeforeToday'));
+        return false;
+      }
     }
 
     return true;
@@ -555,7 +567,8 @@ export class QoDetailComponent implements OnInit {
   addProduct(): void {
     if (!this.selectedProductToAdd || !this.detail) return;
 
-    const existing = this.detail.items.find(item => item.itemId === this.selectedProductToAdd.itemId);
+    // จับคู่เฉพาะบรรทัดที่ "ซื้อ" (ไม่ใช่ของแถม) — กันไปเพิ่ม qty ให้บรรทัดของแถมโดยไม่ตั้งใจ
+    const existing = this.detail.items.find(item => item.itemId === this.selectedProductToAdd.itemId && !this.isFreeItem(item));
     if (existing) {
       if (existing.qty === 0) {
         existing.qty = 1;

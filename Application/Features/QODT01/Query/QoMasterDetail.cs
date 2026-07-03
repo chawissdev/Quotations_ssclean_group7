@@ -55,10 +55,17 @@ namespace Application.Features.QODT01.Query
                     ArName = isEn ? (arMaster.ArNameEng ?? arMaster.ArNameTha) : arMaster.ArNameTha
                 };
 
-                // 2. Find the latest (active) QoMaster for this customer (where is_max_rev = true)
+                // 2. หา QoMaster ที่กำลัง "ใช้งานอยู่" ของลูกค้านี้:
+                //    ก่อนอื่นหา revision ที่อนุมัติและ active (is_max_rev=true);
+                //    ถ้าไม่มี (ช่วงที่ revision ใหม่ยังไม่ approve/cancel — is_max_rev=false ทั้งหมด)
+                //    ให้ fallback เป็น revision ล่าสุด (rev_no สูงสุด) เพื่อโหลดใบที่กำลังแก้ไขอยู่
                 var qoMaster = await _context.Set<QoMaster>()
-                    .Where(x => x.OuCode == "1001" && x.ArCode == arMaster.ArCode && x.IsMaxRev)
-                    .FirstOrDefaultAsync(cancellationToken);
+                        .Where(x => x.OuCode == "1001" && x.ArCode == arMaster.ArCode && x.IsMaxRev)
+                        .FirstOrDefaultAsync(cancellationToken)
+                    ?? await _context.Set<QoMaster>()
+                        .Where(x => x.OuCode == "1001" && x.ArCode == arMaster.ArCode)
+                        .OrderByDescending(x => x.RevNo)
+                        .FirstOrDefaultAsync(cancellationToken);
 
                 // Initialize collections
                 var savedItems = new List<QoDetailItem>();

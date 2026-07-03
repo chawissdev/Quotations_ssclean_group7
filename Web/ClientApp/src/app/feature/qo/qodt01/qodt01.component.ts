@@ -12,7 +12,9 @@ import { Subscription } from 'rxjs';
 })
 export class Qodt01Component implements OnInit, OnDestroy {
   list: QoQodt01ListDTO[] = [];
-  filter: Qodt01ListQuery = {};
+  // default ติ๊ก "Latest Revision Only" = แสดงเฉพาะ revision ล่าสุด (requirement N14)
+  // ผู้ใช้เอาติ๊กออก = เห็นทุก revision (ใบเก่าที่ถูก revise ไปแล้วด้วย)
+  filter: Qodt01ListQuery = { onlyRevision: true };
   allList: QoQodt01ListDTO[] = [];
   allArCodes: string[] = [];
   allSalesIds: { label: string; value: string }[] = [];
@@ -107,7 +109,7 @@ export class Qodt01Component implements OnInit, OnDestroy {
       this.statusToSuggestions = [...this.statusOptions];
       this.paymentSuggestions = [...this.paymentOptions];
 
-      this.sv.list().subscribe(list => {
+      this.sv.list(this.filter).subscribe(list => {
         this.allList = list;
         this.list = list;
       });
@@ -119,7 +121,7 @@ export class Qodt01Component implements OnInit, OnDestroy {
   }
 
   clearFilter(): void {
-    this.filter = {};
+    this.filter = { onlyRevision: true };
     this.search();
   }
 

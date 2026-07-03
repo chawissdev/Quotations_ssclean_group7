@@ -16,6 +16,7 @@ namespace Application.Features.QODT01.DTO
         public string? Status { get; set; }             // สถานะใบเสนอราคา (S18) — N/W/A/R/O/C
         public string? StatusName { get; set; }
         public bool IsRevision { get; set; }            // มีการทำ revision (rev_no > 0)
+        public bool IsMaxRev { get; set; }              // revision ล่าสุดของใบนี้ (is_max_rev) — ใช้ filter "Latest Revision Only"
 
         // ── ข้อมูลลูกค้า (qo_ar_master) ──
         public Guid ArMasterId { get; set; }

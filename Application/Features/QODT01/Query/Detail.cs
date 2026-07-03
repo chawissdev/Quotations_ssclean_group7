@@ -206,8 +206,15 @@ namespace Application.Features.QODT01.Query
                 // (รวม customer_cond=0 แฟ้มกลาง) ผ่าน PriceListResolver มาตรฐานเดียว
                 // กับ QoMasterDetail/SaveQoRevision เดิม query qo_price_ar ตรง ๆ
                 // เห็นแค่ cond=1 → Tab ราคาขายว่างสำหรับลูกค้าที่ใช้แฟ้มมาตรฐานกลาง
+                // is_max_rev ก่อน; ถ้าไม่มี (ช่วง revision ค้าง) fallback เป็น rev ล่าสุด
                 var selectedPlId = await _context.Set<QoMaster>()
                     .Where(x => x.OuCode == "1001" && x.ArCode == detail.ArCode && x.IsMaxRev)
+                    .Select(x => (Guid?)x.PlId)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                selectedPlId ??= await _context.Set<QoMaster>()
+                    .Where(x => x.OuCode == "1001" && x.ArCode == detail.ArCode)
+                    .OrderByDescending(x => x.RevNo)
                     .Select(x => (Guid?)x.PlId)
                     .FirstOrDefaultAsync(cancellationToken);
 
@@ -306,9 +313,15 @@ namespace Application.Features.QODT01.Query
 
                 // ── ใบเสนอราคา revision ล่าสุด (qo_master) + รายการที่ save จริง (qo_detail) ──
                 // ใช้สำหรับพิมพ์รายงานให้ตรงกับที่ผู้ใช้กรอก ไม่ใช่ราคาตั้งจากแฟ้มราคา
+                // is_max_rev ก่อน; ถ้าไม่มี (ช่วง revision ยังไม่ approve/cancel) fallback เป็น rev ล่าสุด
+                // เพื่อให้พิมพ์ใบที่กำลังแก้ไขอยู่ได้
                 var qoMaster = await _context.Set<QoMaster>()
-                    .Where(x => x.OuCode == "1001" && x.ArCode == detail.ArCode && x.IsMaxRev)
-                    .FirstOrDefaultAsync(cancellationToken);
+                        .Where(x => x.OuCode == "1001" && x.ArCode == detail.ArCode && x.IsMaxRev)
+                        .FirstOrDefaultAsync(cancellationToken)
+                    ?? await _context.Set<QoMaster>()
+                        .Where(x => x.OuCode == "1001" && x.ArCode == detail.ArCode)
+                        .OrderByDescending(x => x.RevNo)
+                        .FirstOrDefaultAsync(cancellationToken);
 
                 if (qoMaster != null)
                 {
@@ -337,14 +350,21 @@ namespace Application.Features.QODT01.Query
                         .Where(x => qoItemIds.Contains(x.ItemId) && x.OuCode == "1001")
                         .ToDictionaryAsync(x => x.ItemId, cancellationToken);
 
+                    // บริการ (SV*) ไม่ได้อยู่ใน in_goods — ต้อง fallback ไปหาใน iv_service_item
+                    // ไม่งั้นชื่อรายการบริการจะว่างและใบพิมพ์แสดงเป็น "-"
+                    var qoServices = await _context.Set<IvServiceItem>()
+                        .Where(x => qoItemIds.Contains(x.ItemId) && x.OuCode == "1001")
+                        .ToDictionaryAsync(x => x.ItemId, cancellationToken);
+
                     detail.QoItems = qoDetails.Select(d =>
                     {
                         qoGoods.TryGetValue(d.ItemId, out var g);
+                        qoServices.TryGetValue(d.ItemId, out var svc);
                         return new QoQodt01QoItemDTO
                         {
                             ItemId = d.ItemId,
-                            ItemCode = g?.ItemCode,
-                            ItemName = g?.ItemName ?? g?.ItemCode,
+                            ItemCode = g?.ItemCode ?? svc?.ItemCode,
+                            ItemName = g?.ItemName ?? svc?.ItemName ?? g?.ItemCode ?? svc?.ItemCode,
                             ItemDesc = d.ItemDesc,
                             UPriceEx = d.UPriceEx,
                             UPriceList = d.UPriceList,

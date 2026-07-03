@@ -186,44 +186,13 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
     return { rows, sumPrice, freeDeduction };
   }
 
-  private orderItemRows(rowSources: { itemId: any; sourceIndex: number; row: PrintItemRow }[], promotions: any[]): PrintItemRow[] {
-    const purchased = rowSources.filter(x => !x.row.freeItem);
-    const freebies = rowSources.filter(x => x.row.freeItem);
-    if (freebies.length === 0) return rowSources.map(x => x.row);
-
-    const usedFreeIndexes = new Set<number>();
-    const result: PrintItemRow[] = [];
-
-    purchased.forEach(buy => {
-      result.push(buy.row);
-
-      const relatedFreeIndexes = freebies
-        .filter(free => !usedFreeIndexes.has(free.sourceIndex) && this.isFreeRelatedToPurchase(buy.itemId, free.itemId, promotions))
-        .map(free => free.sourceIndex);
-
-      relatedFreeIndexes.forEach(index => {
-        const free = freebies.find(x => x.sourceIndex === index);
-        if (free) {
-          result.push(free.row);
-          usedFreeIndexes.add(index);
-        }
-      });
-    });
-
-    freebies
-      .filter(free => !usedFreeIndexes.has(free.sourceIndex))
-      .forEach(free => result.push(free.row));
-
-    return result;
-  }
-
-  private isFreeRelatedToPurchase(purchasedItemId: any, freeItemId: any, promotions: any[]): boolean {
-    return promotions.some((promotion: any) => {
-      const items = promotion.items ?? [];
-      const hasPurchased = items.some((x: any) => x.proItemType !== 2 && x.itemId === purchasedItemId);
-      const hasFree = items.some((x: any) => x.proItemType === 2 && x.itemId === freeItemId);
-      return hasPurchased && hasFree;
-    });
+  // จัดลำดับรายการในใบพิมพ์:
+  //  - รายการที่ซื้อเรียงตามลำดับที่บันทึกไว้ (ลำดับที่เพิ่มเข้าไป)
+  //  - ของแถมทั้งหมดยกไปแสดงต่อท้ายตารางเสมอ (คงลำดับเดิมของของแถม)
+  private orderItemRows(rowSources: { itemId: any; sourceIndex: number; row: PrintItemRow }[], _promotions: any[]): PrintItemRow[] {
+    const purchased = rowSources.filter(x => !x.row.freeItem).map(x => x.row);
+    const freebies = rowSources.filter(x => x.row.freeItem).map(x => x.row);
+    return [...purchased, ...freebies];
   }
 
   private buildPromotionRows(promotions: any[], freeDeduction: number, qoItems: any[]): PrintPromotionRow[] {

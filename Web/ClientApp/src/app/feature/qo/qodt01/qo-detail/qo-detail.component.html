@@ -270,16 +270,16 @@
                 <tr>
                   <td class="font-semibold">{{ item.itemCode }} - {{ item.itemName }}</td>
                   <td>
-                    <input pInputText type="text" [(ngModel)]="item.itemDesc" class="p-inputtext-sm" [placeholder]="'label.QODT01.ItemDescPlaceholder' | translate" />
+                    <input pInputText type="text" [(ngModel)]="item.itemDesc" class="p-inputtext-sm" [placeholder]="'label.QODT01.ItemDescPlaceholder' | translate" [readonly]="true" [disabled]="true" />
                   </td>
                   <td>{{ unitDisplay(item) }}</td>
                   <td class="text-right font-semibold text-secondary">{{ item.uPriceList | number:'1.2-2' }}</td>
                   <td>
-                    <p-inputNumber [(ngModel)]="item.qty" mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="2" (ngModelChange)="onItemAmountChange()" (onBlur)="onQtyChange()" [inputStyleClass]="'text-center p-inputtext-sm font-bold'"></p-inputNumber>
+                    <p-inputNumber [(ngModel)]="item.qty" mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="2" [disabled]="true" [inputStyleClass]="'text-center p-inputtext-sm font-bold'"></p-inputNumber>
                   </td>
                   <td class="text-right font-semibold">{{ 0 | number:'1.2-2' }}</td>
                   <td class="text-center">
-                    <button pButton icon="pi pi-trash" class="p-button-danger p-button-text p-button-sm m-0 p-1" (click)="deleteItem(item)"></button>
+                    <button pButton icon="pi pi-trash" class="p-button-danger p-button-text p-button-sm m-0 p-1" [disabled]="true"></button>
                   </td>
                 </tr>
               </ng-template>

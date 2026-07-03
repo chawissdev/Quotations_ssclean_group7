@@ -106,7 +106,7 @@ export class MenuService {
                         label: 'Make Quotation',
                         icon: "pi pi-file-edit",
                         items: [
-                            { label: 'QODT01 Quote Domestic', icon: 'pi pi-fw pi-file', routerLink: ['/qo/qodt01'] }
+                            { label: 'Domestic Quotation', icon: 'pi pi-fw pi-file', routerLink: ['/qo/qodt01'] }
                         ]
                     }
                 ]

@@ -80,6 +80,10 @@ namespace Application.Features.QODT01.Command
                     var qoDateVal = (request.QoDate ?? DateTime.Today).Date;
                     if (request.EndDate!.Value.Date <= qoDateVal)
                         throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01006");
+
+                    // ราคามีผลถึง ต้องไม่น้อยกว่าวันที่ปัจจุบัน (ทั้งตอนบันทึก/แก้ไขปกติ และตอนสร้าง revision ใหม่)
+                    if (request.EndDate!.Value.Date < DateTime.Today)
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01014");
                 }
 
                 // Resolve a valid PlId. qo_master.pl_id is NOT NULL and has FK
@@ -97,35 +101,25 @@ namespace Application.Features.QODT01.Command
                         _context, ar.ArCode, request.QoDate ?? DateTime.Today, cancellationToken);
                 }
 
-                // 2. Find the active (is_max_rev = true) QoMaster for this customer
-                var oldMaster = await _context.Set<QoMaster>()
+                // 2. ต้นฉบับสำหรับทำ revision ใหม่ = revision ที่ "อนุมัติและ active" (is_max_rev=true)
+                //    logic เดียวกับแฟ้มราคา (QORT07): สร้าง revision ใหม่ได้จากตัวที่อนุมัติแล้วเท่านั้น
+                var sourceMaster = await _context.Set<QoMaster>()
                     .Where(x => x.OuCode == "1001" && x.ArCode == ar.ArCode && x.IsMaxRev)
                     .FirstOrDefaultAsync(cancellationToken);
 
-                // ทำ revision ใหม่ได้เฉพาะเมื่อใบล่าสุดอยู่สถานะ "อนุมัติ" (A) เท่านั้น
-                // (ตาม pattern เดียวกับ QORT07/QORT11 — ดู requirement: ดึงรายการที่
-                // "อนุมัติแล้ว" + is_max_rev = true เท่านั้น) — ถ้าไม่มี oldMaster
-                // (ลูกค้าใหม่ ยังไม่มีใบเสนอราคา) ถือเป็นการสร้างใบแรก อนุญาตได้ตามปกติ
-                if (oldMaster != null && oldMaster.Status != "A")
-                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01009", oldMaster.QoNo);
+                // revision ล่าสุด (rev_no สูงสุด) ของลูกค้านี้ — ใช้ตรวจว่ามีใบแล้วหรือยัง + เดินเลข rev
+                var latestMaster = await _context.Set<QoMaster>()
+                    .Where(x => x.OuCode == "1001" && x.ArCode == ar.ArCode)
+                    .OrderByDescending(x => x.RevNo)
+                    .FirstOrDefaultAsync(cancellationToken);
 
                 string qoNo;
-                int newRevNo = 0;
+                int newRevNo;
 
-                if (oldMaster != null)
+                if (latestMaster == null)
                 {
-                    // Update old master to no longer be the max revision
-                    oldMaster.IsMaxRev = false;
-                    _context.Set<QoMaster>().Update(oldMaster);
-
-                    qoNo = oldMaster.QoNo;
-                    newRevNo = oldMaster.RevNo + 1;
-                }
-                else
-                {
-                    // สร้างเลขที่ใบเสนอราคาใหม่: prefix "Q" + running 4 หลัก (Q0001, Q0002, ...)
-                    // หมายเหตุ: requirement ไม่ได้ระบุรูปแบบเลขชัด (qo_setup ที่มีเป็น config
-                    // ของแฟ้มราคา ไม่ใช่ใบเสนอราคา) จึงใช้ "Q" ไปก่อน
+                    // ── ลูกค้าใหม่ ยังไม่เคยมีใบเสนอราคา → สร้างใบแรก (rev 0) ──
+                    // เลขที่ใบเสนอราคา: prefix "Q" + running 4 หลัก (Q0001, Q0002, ...)
                     const string prefix = "Q";
                     const int digit = 4;
 
@@ -145,11 +139,27 @@ namespace Application.Features.QODT01.Command
                     qoNo = $"{prefix}{running.ToString().PadLeft(digit, '0')}";
                     newRevNo = 0;
                 }
+                else
+                {
+                    // ── ทำ revision ใหม่ ──
+                    // ต้องมี revision ที่อนุมัติและ active (is_max_rev) เป็นต้นฉบับ; ถ้าไม่มี แปลว่า
+                    // มี revision ค้างที่ยังไม่ approve/cancel อยู่ → ห้ามสร้างซ้อน (message.QODT01009)
+                    if (sourceMaster == null)
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01009", latestMaster.QoNo);
+
+                    // ปลด is_max_rev ของต้นฉบับ — ระหว่างรอ approve จะไม่มี revision ไหน is_max_rev=true เลย
+                    // (คืนค่าให้ตอน approve/cancel — pattern เดียวกับแฟ้มราคา QORT07)
+                    sourceMaster.IsMaxRev = false;
+                    _context.Set<QoMaster>().Update(sourceMaster);
+
+                    qoNo = sourceMaster.QoNo;
+                    newRevNo = latestMaster.RevNo + 1;   // เดินเลขจาก rev สูงสุด (กันชนกับ revision ที่ถูกยกเลิกไปแล้ว)
+                }
 
                 // Final PlId for the new master (request -> resolved -> old master).
                 Guid finalPlId = (resolvedPlId.HasValue && resolvedPlId != Guid.Empty)
                     ? resolvedPlId.Value
-                    : (oldMaster?.PlId ?? Guid.Empty);
+                    : (sourceMaster?.PlId ?? Guid.Empty);
 
                 if (finalPlId == Guid.Empty)
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01012");
@@ -162,31 +172,32 @@ namespace Application.Features.QODT01.Command
                     DivCode = "1001",
                     QoNo = qoNo,
                     RevNo = newRevNo,
-                    IsMaxRev = true,
-                    // ประเภทเอกสารย่อย (B106): ถ้าเป็น new revision (มี oldMaster) ห้ามแก้
-                    // → สืบทอดจาก oldMaster เสมอ; ถ้าเป็นใบใหม่ใช้ค่าที่ผู้ใช้กรอก (request.QoSubType)
-                    // fallback ตามลำดับ: oldMaster -> ผู้ใช้กรอก -> so_subtype ของลูกค้า -> "1"
-                    QoSubType = oldMaster?.QoSubType ?? request.QoSubType ?? ar.SoSubtypeId?.ToString() ?? "1",
+                    // ใบแรก (rev 0) = active ทันที (is_max_rev=true); revision ใหม่ = false จนกว่าจะ approve
+                    IsMaxRev = latestMaster == null,
+                    // ประเภทเอกสารย่อย (B106): ถ้าเป็น new revision (มี sourceMaster) ห้ามแก้
+                    // → สืบทอดจาก sourceMaster เสมอ; ถ้าเป็นใบใหม่ใช้ค่าที่ผู้ใช้กรอก (request.QoSubType)
+                    // fallback ตามลำดับ: sourceMaster -> ผู้ใช้กรอก -> so_subtype ของลูกค้า -> "1"
+                    QoSubType = sourceMaster?.QoSubType ?? request.QoSubType ?? ar.SoSubtypeId?.ToString() ?? "1",
                     // วันที่เสนอราคา: ใช้ค่าที่ผู้ใช้ระบุ ถ้าไม่ระบุ default = วันนี้
                     QoDate = AsUnspecified(request.QoDate ?? DateTime.Today),
                     EndDate = AsUnspecified(request.EndDate), // ราคามีผลถึง (B115)
                     LeadTime = request.LeadTime,               // จำนวนวัน (B115)
                     ArCode = ar.ArCode,
                     PlId = finalPlId,
-                    StaffCode = request.StaffCode ?? oldMaster?.StaffCode ?? ar.SalesId ?? "",
-                    PaymentCode = request.PaymentCode ?? oldMaster?.PaymentCode ?? ar.PaymentCode,
-                    PaymentDetail = request.PaymentDetail ?? oldMaster?.PaymentDetail,   // M63
-                    DeliveryDetail = request.DeliveryDetail ?? oldMaster?.DeliveryDetail, // M61
-                    ContactName = request.ContactName ?? oldMaster?.ContactName,         // C71
-                    QoTitle = request.QoTitle ?? oldMaster?.QoTitle,                     // C73
-                    LetterClosing = request.LetterClosing ?? oldMaster?.LetterClosing,   // C79
+                    StaffCode = request.StaffCode ?? sourceMaster?.StaffCode ?? ar.SalesId ?? "",
+                    PaymentCode = request.PaymentCode ?? sourceMaster?.PaymentCode ?? ar.PaymentCode,
+                    PaymentDetail = request.PaymentDetail ?? sourceMaster?.PaymentDetail,   // M63
+                    DeliveryDetail = request.DeliveryDetail ?? sourceMaster?.DeliveryDetail, // M61
+                    ContactName = request.ContactName ?? sourceMaster?.ContactName,         // C71
+                    QoTitle = request.QoTitle ?? sourceMaster?.QoTitle,                     // C73
+                    LetterClosing = request.LetterClosing ?? sourceMaster?.LetterClosing,   // C79
                     Note = request.Note,
                     QoRemark = request.QoRemark,
                     RevisionRemark = request.RevisionRemark,
-                    CurrCode = request.CurrCode ?? oldMaster?.CurrCode ?? "THB",
+                    CurrCode = request.CurrCode ?? sourceMaster?.CurrCode ?? "THB",
                     ExRate = 1.0m,
-                    ShowVat = request.ShowVat ?? oldMaster?.ShowVat ?? true,
-                    VatType = request.VatType ?? oldMaster?.VatType ?? "I",
+                    ShowVat = request.ShowVat ?? sourceMaster?.ShowVat ?? true,
+                    VatType = request.VatType ?? sourceMaster?.VatType ?? "I",
                     Status = "N", // Default saved status is "N"
                     CloseStatus = false
                 };

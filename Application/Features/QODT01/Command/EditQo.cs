@@ -60,7 +60,13 @@ namespace Application.Features.QODT01.Command
                     ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01001");
 
                 // กันพลาด: ถ้าใบนี้ถูกทำ revision ใหม่ไปแล้ว (ไม่ใช่ revision ล่าสุด) ห้ามแก้ไขทับ
-                if (!master.IsMaxRev)
+                // ใช้ rev_no สูงสุดต่อ QoNo แทน is_max_rev เพราะช่วงที่ revision ใหม่ยังไม่ approve/cancel
+                // จะไม่มี revision ไหน is_max_rev=true (แต่ตัว draft ล่าสุดต้องแก้ไขได้)
+                var maxRevNo = await _context.Set<QoMaster>()
+                    .Where(x => x.OuCode == "1001" && x.QoNo == master.QoNo)
+                    .MaxAsync(x => x.RevNo, cancellationToken);
+
+                if (master.RevNo != maxRevNo)
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01008");
 
                 // requirement B115: ราคามีผลถึง (end_date) กับจำนวนวัน (lead_time)
@@ -78,6 +84,10 @@ namespace Application.Features.QODT01.Command
                     var qoDateVal = (request.QoDate ?? master.QoDate ?? DateTime.Today).Date;
                     if (request.EndDate!.Value.Date <= qoDateVal)
                         throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01006");
+
+                    // ราคามีผลถึง ต้องไม่น้อยกว่าวันที่ปัจจุบัน
+                    if (request.EndDate!.Value.Date < DateTime.Today)
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01014");
                 }
 
                 // อัปเดตฟิลด์หลัก (ไม่แตะ QoNo/RevNo/IsMaxRev/RevisionRemark/Status)

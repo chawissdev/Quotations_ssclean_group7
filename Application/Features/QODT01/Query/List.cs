@@ -53,7 +53,7 @@ namespace Application.Features.QODT01.Query
                 // เงื่อนไขลูกค้า: ou=1001, country_flag='D' (ในประเทศ, req D105),
                 // ar_status='A' (อนุมัติแล้ว — กันกรณีลูกค้าถูก reject ภายหลัง)
                 var query = from qo in _context.Set<QoMaster>()
-                            where qo.OuCode == "1001" && qo.IsMaxRev
+                            where qo.OuCode == "1001"
                             join ar in _context.Set<QoArMaster>()
                                 on qo.ArCode equals ar.ArCode
                             where ar.OuCode == "1001" && ar.CountryFlag == "D" && ar.ArStatus == "A"
@@ -81,6 +81,7 @@ namespace Application.Features.QODT01.Query
                                               qo.Status == "O" ? "อ้างอิงใบสั่งขาย" :
                                               qo.Status == "C" ? "ยกเลิก" : "-"),
                                 IsRevision = qo.RevNo > 0,
+                                IsMaxRev = qo.IsMaxRev,
                                 ArMasterId = ar.ArMasterId,
                                 ArCode = ar.ArCode,
                                 ArNameTha = ar.ArNameTha,
@@ -145,11 +146,16 @@ namespace Application.Features.QODT01.Query
                 if (!string.IsNullOrWhiteSpace(request.QuoteNumber))
                     query = query.Where(x => x.QoNo != null && x.QoNo.Contains(request.QuoteNumber));
 
-                // แสดงเฉพาะใบที่มีการทำ revision จริง (rev_no > 0)
+                // "Latest Revision Only": ติ๊ก = แสดงเฉพาะ revision ล่าสุดของแต่ละใบ (rev_no สูงสุดต่อ QoNo)
+                // ไม่ติ๊ก = แสดงทุก revision (เห็นใบเก่าที่ถูก revise ไปแล้วด้วย เช่น Q0001 rev 0 + rev 1)
+                // ใช้ MAX(rev_no) แทน is_max_rev ตรงๆ เพราะระหว่างที่ revision ใหม่ยังไม่ approve/cancel
+                // จะไม่มี revision ไหน is_max_rev=true เลย (pattern เดียวกับแฟ้มราคา QORT05/09)
                 if (request.OnlyRevision)
-                    query = query.Where(x => x.QoId != null && x.RevNo > 0);
+                    query = query.Where(x => x.RevNo == _context.Set<QoMaster>()
+                        .Where(m => m.OuCode == "1001" && m.QoNo == x.QoNo)
+                        .Max(m => m.RevNo));
 
-                return await query.OrderBy(x => x.ArCode).ToListAsync(cancellationToken);
+                return await query.OrderBy(x => x.ArCode).ThenBy(x => x.RevNo).ToListAsync(cancellationToken);
             }
         }
     }

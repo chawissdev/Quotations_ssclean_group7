@@ -23,6 +23,7 @@ export interface QoQodt01ListDTO {
   status?: string;
   statusName?: string;
   isRevision?: boolean;
+  isMaxRev?: boolean; // revision ล่าสุดของใบนี้ — ใช้คุมปุ่ม "สร้าง revision" ให้ขึ้นเฉพาะแถวล่าสุด
   // ข้อมูลลูกค้า (qo_ar_master)
   arMasterId: string;
   arCode: string;

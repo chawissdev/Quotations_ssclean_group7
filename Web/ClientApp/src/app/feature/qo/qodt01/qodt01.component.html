@@ -83,10 +83,10 @@
                 styleClass="text-xs whitespace-nowrap" [ngStyle]="{'padding': '0.25rem 0.5rem'}"></p-tag>
             </td>
             <td class="text-center">
-              <a *ngIf="row.status === 'A'" href="javascript:void(0)" (click)="openNewRevision(row)" [title]="'label.QODT01.NewRevisionTooltip' | translate">
+              <a *ngIf="row.status === 'A' && row.isMaxRev" href="javascript:void(0)" (click)="openNewRevision(row)" [title]="'label.QODT01.NewRevisionTooltip' | translate">
                 <i class="pi pi-plus-circle text-green-600" style="font-size: 1.25rem;"></i>
               </a>
-              <span *ngIf="row.status !== 'A'">-</span>
+              <span *ngIf="!(row.status === 'A' && row.isMaxRev)">-</span>
             </td>
           </tr>
         </ng-template>

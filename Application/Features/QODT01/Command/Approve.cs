@@ -35,7 +35,18 @@ namespace Application.Features.QODT01.Command
                 if (master.Status != "W")
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01003", master.QoNo);
 
+                // is_max_rev: ระหว่างรอ approve ทุก revision ของใบนี้ = false;
+                // ตอน approve → เคลียร์ทั้งกลุ่ม (QoNo เดียวกัน) แล้ว set ตัวที่อนุมัติเป็น active
+                // (pattern เดียวกับแฟ้มราคา QORT06/Approve.cs)
+                var revisions = await _context.Set<QoMaster>()
+                    .Where(x => x.OuCode == "1001" && x.QoNo == master.QoNo)
+                    .ToListAsync(cancellationToken);
+
+                foreach (var revision in revisions)
+                    revision.IsMaxRev = false;
+
                 master.Status = "A";
+                master.IsMaxRev = true;
                 master.ApprovedBy = "current_user"; // TODO: CurrentUser
                 master.ApprovedDate = DateTime.Now;
 

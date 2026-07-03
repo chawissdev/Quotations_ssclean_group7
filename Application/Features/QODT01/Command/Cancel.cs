@@ -39,8 +39,27 @@ namespace Application.Features.QODT01.Command
                 if (master.Status != "N" && master.Status != "R")
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01011");
 
+                // คืน is_max_rev ให้ revision ก่อนหน้าที่ "อนุมัติแล้ว" ล่าสุด (pattern เดียวกับแฟ้มราคา QORT07)
+                // เคลียร์ทั้งกลุ่มก่อน แล้ว set ตัวที่ rev น้อยกว่า + status=A ตัวสูงสุดให้ active
+                // (rev 0 ที่ถูกยกเลิก: ไม่มีตัวก่อนหน้า → ไม่มีตัวไหนเป็น active)
+                var revisions = await _context.Set<QoMaster>()
+                    .Where(x => x.OuCode == "1001" && x.QoNo == master.QoNo)
+                    .ToListAsync(cancellationToken);
+
+                foreach (var revision in revisions)
+                    revision.IsMaxRev = false;
+
+                var sourceMaster = revisions
+                    .Where(x => x.RevNo < master.RevNo && x.Status == "A")
+                    .OrderByDescending(x => x.RevNo)
+                    .FirstOrDefault();
+
+                if (sourceMaster != null)
+                    sourceMaster.IsMaxRev = true;
+
                 master.Status = "C";
                 master.Note = request.Note;
+                master.IsMaxRev = false;
 
                 await _context.SaveChangesAsync(cancellationToken);
                 return "C";
