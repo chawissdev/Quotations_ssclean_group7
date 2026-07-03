@@ -52,21 +52,11 @@ namespace Application.Features.QORT10.Command
                     master.ApproveBy = null;
                     master.ApproveDate = null;
 
-                    // จัดการ IsMaxRev คืนค่าให้ Revision ก่อนหน้า (ถ้ามี)
-                    if (master.ProRev > 0 && master.IsMaxRev)
-                    {
-                        var prevMaster = await _context.Set<QoProMaster>()
-                            .Where(x => x.OuCode == master.OuCode
-                                     && x.ProNo == master.ProNo
-                                     && x.ProRev == master.ProRev - 1
-                                     && x.Status == "A")
-                            .FirstOrDefaultAsync(cancellationToken);
-
-                        if (prevMaster != null)
-                            prevMaster.IsMaxRev = true;
-
-                        master.IsMaxRev = false;
-                    }
+                    // เพิกถอนอนุมัติ = กลับไปเป็นร่างที่ยังไม่ตัดสินใจ (เหมือนตอนสร้าง revision ใหม่)
+                    // ไม่คืน is_max_rev ให้ revision ก่อนหน้า — ปล่อยให้ทุก revision ของ pro_no นี้เป็น false
+                    // หมดจนกว่าใบนี้จะถูก approve ใหม่ (Approve.cs ตั้ง true ให้) หรือถูกยกเลิก (Cencel.cs คืน
+                    // true ให้ revision ก่อนหน้าที่ approved แล้ว)
+                    master.IsMaxRev = false;
                 }
 
                 await _context.SaveChangesAsync(cancellationToken);

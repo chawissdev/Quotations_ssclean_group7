@@ -14,9 +14,11 @@ import {
   PromoTypeCode,
   promoStatusLabelKey,
   promoStatusSeverity,
+  promoRevisionFlagLabelKey,
   PTagSeverity
 } from '@app/models/qo/qo-promotion.model';
 import { Qort09Service } from '../qort09.service';
+import { SelectListModalComponent, SelectListModalData } from '@app/shared/components/select-list-modal/select-list-modal.component';
 
 @Component({
   selector: 'x-qort09-detail',
@@ -40,13 +42,26 @@ export class Qort09DetailComponent implements OnInit {
   master: QoProMasterData = { proTypes: [], currencies: [], customers: [] };
   isNew = true;
 
+  // toggle เลขที่โปรโมชั่น auto/manual — ใช้เฉพาะตอนสร้างใหม่ (isNew); true = ให้ backend gen ให้เหมือนเดิม
+  proNoAuto = true;
+  onProNoAutoChange(): void {
+    if (this.proNoAuto) this.data.proNo = '';
+  }
+
   // ===== โหมดสร้าง revision (QORT11 reuse หน้านี้ ผ่านปุ่ม "+" ที่ list) =====
   // pattern เดียวกับ QORT05-detail ที่ QORT07 ใช้ร่วม: isRevision คุม @if ใน template
-  isRevision = false;          // true = เข้ามาในโหมดแก้ revision ของโปรที่อนุมัติแล้ว
+  isRevision = false;          // true = กำลังร่าง revision ใหม่ (เข้าผ่านปุ่ม "+" ยังไม่ได้ Save)
   sourceProId: string | null = null; // ใบต้นฉบับ (status=A) ที่จะ clone จริงตอน Save
-  // กำหนดค่าจริงใน constructor (ไม่ใช่ field initializer) เพราะต้องใช้ this.translate
-  // ที่เพิ่งถูก assign ตอน constructor ทำงาน — field initializer รันก่อน constructor body ไม่ได้
-  revisionFlagOptions: { value: string; text: string }[] = [];
+  // pattern เดียวกับ qort05-detail.isRevisionView: โชว์คอลัมน์/ป้าย "การแก้ไข" ทั้งตอนกำลังร่าง revision (isRevision)
+  // และตอนเปิดดูใบที่ผ่านการทำ revision มาแล้ว (proRev > 0) เพื่อดูว่าบรรทัดไหนถูกแก้/ลบ/เพิ่มจาก revision ก่อนหน้า
+  // ไม่ใช้แทน isRevision ในจุดที่เป็น business action (save/submit/default flag ตอนเพิ่มแถวใหม่)
+  get isRevisionView(): boolean {
+    return this.isRevision || Number(this.data.proRev ?? 0) > 0;
+  }
+  // ป้าย "การแก้ไข" (revision_flag) ของแท็บลูกค้า — คงเดิม/เพิ่ม แสดงแบบ read-only (ไม่มี dropdown
+  // เพราะ qo_pro_ar ไม่มีช่องให้แก้ไขค่าอื่นอยู่แล้ว ตรงกับที่แฟ้มราคา (qort05-detail) ทำกับแท็บลูกค้า)
+  // ผูก | translate ในเทมเพลตตรง ๆ จึงเปลี่ยนภาษาได้ทันทีโดยไม่ต้อง subscribe onLangChange
+  revisionFlagKey = (flag?: string): string => promoRevisionFlagLabelKey(flag);
   prevCustomerCond = 0;        // เก็บค่า customerCond เดิม เพื่อ detect เปลี่ยนเป็น "ทุกลูกค้า"
 
   // p-tag สถานะ — pattern เดียวกับ QORT05
@@ -103,11 +118,6 @@ export class Qort09DetailComponent implements OnInit {
     private md: ModalService,
     private translate: TranslateService
   ) {
-    this.revisionFlagOptions = [
-      { value: 'N', text: this.translate.instant('label.QORT09.RevFlagKeep') },
-      { value: 'E', text: this.translate.instant('label.QORT09.RevFlagAdjust') },
-      { value: 'D', text: this.translate.instant('label.QORT09.RevFlagCancel') },
-    ];
     this.discountTypeOptions = [
       { value: 1, text: this.translate.instant('label.QORT09.DiscTypeAmount') },
       { value: 2, text: this.translate.instant('label.QORT09.DiscTypePercent') },
@@ -169,6 +179,8 @@ export class Qort09DetailComponent implements OnInit {
   private coerceDates(): void {
     if (this.data.startDate) this.data.startDate = new Date(this.data.startDate) as any;
     if (this.data.endDate) this.data.endDate = new Date(this.data.endDate) as any;
+    // เก็บสถานะ ณ ตอนโหลด (ก่อนผู้ใช้แก้อะไร) ว่าวันที่มีผลเดิมยังไม่ถึงหรือผ่านมาแล้ว
+    this.canEditRevisionStartDate = !this.isPastOrNow(this.data.startDate);
   }
 
   // เติมชื่อลูกค้าจาก master.customers (qo_pro_ar เก็บแค่ ar_code) — แถวที่โหลดจาก DB จะได้มีชื่อแสดง
@@ -230,6 +242,21 @@ export class Qort09DetailComponent implements OnInit {
     return this.data.status === 'A' || this.data.status === 'W';
   }
 
+  // ===== วันที่มีผล ตอน revision — pattern เดียวกับ qort05-detail.isStartDateEditable =====
+  // ถ้าวันที่มีผลเดิม (ตอนโหลดหน้า) ผ่านมาแล้ว/เท่ากับวันนี้ → ล็อกช่องนี้ไว้ (ต้อง sync กับ backend
+  // ที่ก็จะไม่แตะ start_date เดิมเช่นกัน ไม่ว่า FE จะส่งค่าอะไรมา) ถ้ายังไม่ถึง ยังแก้ได้ตามปกติ
+  private canEditRevisionStartDate = false;
+  private isPastOrNow(value?: string | Date): boolean {
+    if (!value) return false;
+    return new Date(value).getTime() <= Date.now();
+  }
+  get requiresFutureStartDate(): boolean { return this.isRevisionView; }
+  get isStartDateEditable(): boolean {
+    if (this.isReadonly) return false;
+    if (!this.requiresFutureStartDate) return true;
+    return this.canEditRevisionStartDate;
+  }
+
   get canSave(): boolean {
     // แก้/บันทึกได้เมื่อ สร้างใหม่ หรือ สถานะ บันทึก (N) / ส่งกลับ (R)
     return !this.isReadonly &&
@@ -248,25 +275,6 @@ export class Qort09DetailComponent implements OnInit {
     return this.data.customerCond !== 0;
   }
 
-  newArCode: any = null; 
-
-  // 1. เพิ่มตัวแปรสำหรับเก็บรายการลูกค้าที่ค้นหาเจอ
-  filteredCustomers: any[] = [];
-
-  // 2. เพิ่มฟังก์ชันสำหรับให้ AutoComplete เรียกใช้ตอนพิมพ์ค้นหา
-  searchCustomer(event: any): void {
-    const query = event.query.toLowerCase();
-    
-    // ดึงลูกค้าที่ยังไม่ได้ถูกเลือกในตารางมาค้นหา (จะได้ไม่ขึ้นตัวซ้ำให้เลือก)
-    const usedArCodes = new Set(this.visibleCustomers.map(c => c.arCode));
-    const availableCustomers = this.master.customers?.filter((c: any) => !usedArCodes.has(c.customerCode)) || [];
-
-    // กรองตามรหัส หรือ ชื่อลูกค้าที่พิมพ์เข้ามา
-    this.filteredCustomers = availableCustomers
-      .filter((c: any) => c.customerCode.toLowerCase().includes(query) || c.customerNameTh.toLowerCase().includes(query))
-      .map((c: any) => ({ label: `[${c.customerCode}] ${c.customerNameTh}`, value: c.customerCode }));
-  }
-
   get visibleCustomers(): QoProArDTO[] {
     if (!this.data.customers) return [];
     // โหมด revision: แถวที่ flag=D ยังต้องโชว์ (disabled) ตาม requirement — กรองเฉพาะแถว add ที่ถูกลบทิ้ง
@@ -274,43 +282,38 @@ export class Qort09DetailComponent implements OnInit {
     return this.data.customers.filter(c => c.rowState !== RowState.Delete);
   }
 
-  addCustomer(): void {
-    if (!this.newArCode) {
-      this.ms.warning(this.translate.instant('label.QORT05.PleaseSelectCustomer'));
-      return;
-    }
+  // เปิด popup เลือกลูกค้าแบบ multi-select (เหมือน QORT05) — ไม่มี field เพิ่มเติมต่อรายการ commit เข้าตารางทันทีที่ปิด popup
+  openCustomerPicker(): void {
+    const usedArCodes = new Set(this.visibleCustomers.map(c => c.arCode));
+    const items = (this.master.customers ?? [])
+      .filter((c: any) => !usedArCodes.has(c.customerCode))
+      .map((c: any) => ({ value: c.customerCode, arCode: c.customerCode, arName: c.customerNameTh }));
 
-    // แปลงค่ารหัสลูกค้า (รองรับทั้ง Object จาก AutoComplete และ String จาก Dropdown)
-    const arCodeStr = typeof this.newArCode === 'object' ? this.newArCode.value : this.newArCode;
-
-    // 🌟 1. ดักป้องกัน Error: ถ้า Array หายไป ให้สร้างใหม่เป็น Array ว่างทันที
-    if (!this.data.customers) {
-      this.data.customers = [];
-    }
-
-    // 🌟 2. ค้นหาซ้ำ จะไม่ Error แล้วเพราะเราการันตีว่า this.data.customers เป็น Array แน่นอน
-    const isDup = this.data.customers.some(c => c.arCode === arCodeStr && c.rowState !== RowState.Delete);
-    if (isDup) {
-      this.ms.warning(this.translate.instant('label.QORT05.CustomerAlreadyAdded'));
-      return;
-    }
-
-    // ค้นหาชื่อลูกค้า
-    const foundCustomer = this.master.customers?.find((c: any) => c.customerCode === arCodeStr);
-
-    const newCustomer = {
-      proArId: '',
-      arCode: arCodeStr,
-      arName: foundCustomer ? foundCustomer.customerNameTh : '',
-      revisionFlag: this.isRevision ? 'A' : 'N', // โหมด revision: เพิ่มใหม่ = A
-      rowState: RowState.Add
-    } as QoProArDTO;
-
-    // อัปเดต Array เพื่อให้หน้าจอ Render
-    this.data.customers = [...this.data.customers, newCustomer];
-
-    // ล้างค่าช่องเลือก
-    this.newArCode = null;
+    this.md.openComponent({
+      content: SelectListModalComponent,
+      header: this.translate.instant('label.QORT05.SelectCustomerPopupHeader'),
+      size: 60,
+      data: {
+        items,
+        columns: [
+          { field: 'arCode', headerKey: 'label.QORT05.Customer', width: '30%' },
+          { field: 'arName', headerKey: 'label.QORT05.ArCode', width: '70%' },
+        ],
+        searchFields: ['arCode', 'arName'],
+        valueField: 'value',
+      } as SelectListModalData
+    }).subscribe((selected: any[] | undefined) => {
+      if (!selected?.length) return;
+      if (!this.data.customers) this.data.customers = [];
+      const newCustomers = selected.map(s => ({
+        proArId: '',
+        arCode: s.arCode,
+        arName: s.arName,
+        revisionFlag: this.isRevision ? 'A' : 'N', // โหมด revision: เพิ่มใหม่ = A
+        rowState: RowState.Add
+      } as QoProArDTO));
+      this.data.customers = [...this.data.customers, ...newCustomers];
+    });
   }
 
   removeCustomer(row: QoProArDTO): void {
@@ -485,6 +488,10 @@ export class Qort09DetailComponent implements OnInit {
   }
 
   save(): void {
+    if (this.isNew && !this.proNoAuto && !this.data.proNo?.trim()) {
+      this.ms.warning(this.translate.instant('label.QORT09.PleaseEnterProNo'));
+      return;
+    }
     if (this.isRevision) {
       // โหมด revision: รอบแรกแนบ sourceProId → backend clone ใบใหม่ (qort11/save) แล้วคืน proId จริง
       const payload: any = { ...this.data, sourceProId: this.sourceProId };
@@ -527,7 +534,7 @@ export class Qort09DetailComponent implements OnInit {
   }
 
   openCustomerPopup(): void {
-    this.ms.warning('เปิด popup เลือกลูกค้า');
+    this.ms.warning(this.translate.instant('label.QORT09.OpenCustomerPopup'));
   }
 
   cancel(): void {

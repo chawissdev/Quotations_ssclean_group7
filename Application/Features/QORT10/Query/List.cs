@@ -74,7 +74,13 @@ namespace Application.Features.QORT10.Query
                 // start_date ต้องไม่เร็วกว่า "จาก" และ end_date ต้องไม่ช้ากว่า "ถึง" (ไม่ใช่ overlap)
                 if (request.StartDateFrom.HasValue) query = query.Where(x => x.StartDate >= request.StartDateFrom);
                 if (request.StartDateTo.HasValue) query = query.Where(x => x.EndDate <= request.StartDateTo);
-                if (request.MaxRevOnly) query = query.Where(x => x.IsMaxRev);
+                // ใช้ MAX(pro_rev) แทน is_max_rev ตรงๆ — revision ที่รออนุมัติ (W) จงใจไม่มี is_max_rev=true
+                // จนกว่าจะ approve/ถูกยกเลิก (pattern เดียวกับ QORT05/Query/List.cs) ไม่งั้นติ๊ก checkbox แล้ว
+                // จะไม่เห็นรายการที่รออนุมัติอยู่เลย
+                if (request.MaxRevOnly)
+                    query = query.Where(x => x.ProRev == _context.Set<QoProMaster>()
+                        .Where(m => m.OuCode == "1001" && m.ProNo == x.ProNo)
+                        .Max(m => m.ProRev));
 
                 return await (from m in query
                               join t in _context.Set<QoProType>() on m.ProTypeId equals (Guid?)t.ProTypeId into tg

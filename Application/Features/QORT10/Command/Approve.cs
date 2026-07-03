@@ -62,7 +62,17 @@ namespace Application.Features.QORT10.Command
                         throw new Exception(
                             $"CONFIRM:โปรโมชั่น {pro.ProNo} มีวันที่มีผลใช้งาน ({pro.StartDate:dd/MM/yyyy HH:mm}) ผ่านไปแล้ว ต้องการอนุมัติต่อหรือไม่?");
 
+                    // is_max_rev: ตอนอนุมัติเท่านั้นที่ตั้งเป็น true ได้ (ระหว่างร่าง revision ทุกใบของ pro_no
+                    // นี้เป็น false หมด — pattern เดียวกับ QORT06/Approve.cs) reset ใบอื่นของ pro_no เดียวกัน
+                    // ก่อนแล้วค่อยตั้งใบที่เพิ่งอนุมัติเป็น true
+                    var siblings = await _context.Set<QoProMaster>()
+                        .Where(x => x.OuCode == pro.OuCode && x.ProNo == pro.ProNo)
+                        .ToListAsync(cancellationToken);
+                    foreach (var s in siblings)
+                        s.IsMaxRev = false;
+
                     pro.Status = "A";
+                    pro.IsMaxRev = true;
                     pro.ApproveBy = _currentUser.UserName ?? "system";
                     pro.ApproveDate = now;
                 }

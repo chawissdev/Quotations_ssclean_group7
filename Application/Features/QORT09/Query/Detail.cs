@@ -74,6 +74,8 @@ namespace Application.Features.QORT09.Query
                     Active = master.Status != "C",
                     ApproveBy = master.ApproveBy,
                     ApproveDate = master.ApproveDate,
+                    UpdatedBy = master.UpdatedBy,
+                    UpdatedDate = master.UpdatedDate,
                     ExpiredReason = master.ExpiredReason,
                     ExpiredBy = master.ExpiredBy,
                     ExpiredDate = master.ExpiredDate,

@@ -59,6 +59,8 @@ namespace Application.Features.QORT09.DTO
         public bool Active { get; set; }
         public string? ApproveBy { get; set; }
         public DateTime? ApproveDate { get; set; }
+        public string? UpdatedBy { get; set; }
+        public DateTime? UpdatedDate { get; set; }
         public string? ExpiredReason { get; set; }
         public string? ExpiredBy { get; set; }
         public DateTime? ExpiredDate { get; set; }

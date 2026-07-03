@@ -31,6 +31,7 @@ import { DialogService } from 'primeng/dynamicdialog';
 import { ModalService } from './components/modal/modal.service';
 import { ConfirmComponent } from './components/confirm/confirm.component';
 import { CancelReasonComponent } from './components/cancel-reason/cancel-reason.component';
+import { SelectListModalComponent } from './components/select-list-modal/select-list-modal.component';
 import { ReactiveFormsModule } from '@angular/forms';
 import { BreadcrumbComponent } from './components/breadcrumb/breadcrumb.component';
 import { AttachmentComponent } from './components/attachment/attachment.component';
@@ -77,6 +78,7 @@ const components = [
   ModalComponent,
   ConfirmComponent,
   CancelReasonComponent,
+  SelectListModalComponent,
   BreadcrumbComponent,
   AttachmentComponent,
   OrgchartComponent,

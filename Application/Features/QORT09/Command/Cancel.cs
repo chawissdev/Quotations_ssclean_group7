@@ -38,6 +38,30 @@ namespace Application.Features.QORT09.Command
 
                 master.Status = "C";
 
+                // ยกเลิก revision draft (rev > 0) → คืน is_max_rev ให้ revision ก่อนหน้าที่ approved แล้ว
+                // pattern เดียวกับ QORT05/Cancel.cs เป๊ะ: reset ทุก revision ของ pro_no นี้ก่อน แล้วหา revision
+                // ล่าสุดที่ status=A ที่ rev น้อยกว่าตัวปัจจุบัน (ไม่ใช่แค่ ProRev-1 เป๊ะๆ เผื่อ revision ก่อนหน้า
+                // เคยถูกยกเลิกไปแล้วเหมือนกัน — ต้องข้ามไปหาตัวที่ approved จริงถัดไป)
+                if (master.ProRev > 0)
+                {
+                    var revisions = await _context.Set<QoProMaster>()
+                        .Where(x => x.OuCode == master.OuCode && x.ProNo == master.ProNo)
+                        .ToListAsync(cancellationToken);
+
+                    foreach (var revision in revisions)
+                        revision.IsMaxRev = false;
+
+                    var prevMaster = revisions
+                        .Where(x => x.ProRev < master.ProRev && x.Status == "A")
+                        .OrderByDescending(x => x.ProRev)
+                        .FirstOrDefault();
+
+                    if (prevMaster != null)
+                        prevMaster.IsMaxRev = true;
+
+                    master.IsMaxRev = false;
+                }
+
                 // หากมี Logic สำหรับเก็บรอยการยกเลิกลงไปที่ LineItem ก็สามารถใส่เพิ่มตรงนี้ได้
                 await _context.SaveChangesAsync(cancellationToken);
                 return "C";

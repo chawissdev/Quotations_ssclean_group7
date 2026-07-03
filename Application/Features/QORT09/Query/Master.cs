@@ -84,11 +84,12 @@ namespace Application.Features.QORT09.Query
                     new { LinId = linId, OuCode = ouCode }, cancellationToken);
 
                 // ลูกค้า — qo.qo_ar_master (แหล่งเดียวกับ QORT05) — field ตรงกับที่ frontend ใช้ (customerCode/customerNameTh)
+                // อนุมัติแล้ว (ar_status='A') + ยังใช้งานอยู่ (active=true) — กันลูกค้าที่อนุมัติแล้วแต่ถูกเลิกใช้งานภายหลัง
                 var customers = await _context.QueryAsync<dynamic>(
                     @"SELECT DISTINCT m.ar_code AS ""customerCode"",
                              ar_get_ar_name(m.ou_code, m.ar_code, @LinId) AS ""customerNameTh""
                       FROM qo.qo_ar_master m
-                      WHERE m.ou_code = @OuCode AND m.ar_status = 'A'
+                      WHERE m.ou_code = @OuCode AND m.ar_status = 'A' AND m.active = true
                       ORDER BY m.ar_code",
                     new { LinId = linId, OuCode = ouCode }, cancellationToken);
 

@@ -65,6 +65,8 @@ export interface QoProMasterDetailDTO {
   active?: boolean;       // computed: status != 'C'
   approveBy?: string;     // ตรงกับ backend ApproveBy
   approveDate?: string;   // ApproveDate
+  updatedBy?: string;     // ผู้ปรับปรุงล่าสุด (audit field จาก EntityBase)
+  updatedDate?: string;   // วันที่ปรับปรุงล่าสุด
   expiredReason?: string;
   expiredBy?: string;
   expiredDate?: string;
@@ -183,5 +185,19 @@ export function promoStatusSeverity(status: string | undefined | null): PTagSeve
     case 'C': return 'danger';      // ยกเลิก
     case 'R': return 'danger';      // ส่งกลับ
     default:  return 'secondary';
+  }
+}
+
+// revision_flag (การแก้ไข) รายบรรทัด ตอนแก้ไขโปร (QORT11) — คืน translate key ใช้กับ | translate
+// pattern เดียวกับ promoStatusLabelKey / revisionFlagLabelKey ของแฟ้มราคา (qo-price.model.ts)
+// ผูกกับ | translate ในเทมเพลตตรง ๆ (ไม่ใช้ translate.instant ครั้งเดียวตอน constructor) เพื่อให้
+// ป้ายเปลี่ยนภาษาได้ทันทีตอนสลับภาษา โดยไม่ต้อง subscribe onLangChange เอง
+export function promoRevisionFlagLabelKey(flag: string | undefined | null): string {
+  switch (flag) {
+    case 'N': return 'label.QORT09.RevFlagKeep';
+    case 'E': return 'label.QORT09.RevFlagAdjust';
+    case 'D': return 'label.QORT09.RevFlagCancel';
+    case 'A': return 'label.QORT09.RevFlagAdd';
+    default:  return '';
   }
 }

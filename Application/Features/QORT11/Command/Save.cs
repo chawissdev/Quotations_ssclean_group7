@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Interfaces;
 using Application.Features.QORT03.DTO;     // RowState (ชุดเดียวกับที่ validator ใช้)
 using Application.Features.QORT09.DTO;     // QoProDetailItemDTO / QoProCondItemDTO / QoProArItemDTO
@@ -122,32 +124,43 @@ namespace Application.Features.QORT11.Command
                     .Include(x => x.Ars)
                     .Where(x => x.ProId == request.ProId && x.OuCode == "1001")
                     .FirstOrDefaultAsync(cancellationToken)
-                    ?? throw new Exception("ไม่พบข้อมูลโปรโมชั่น");
+                    ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09001");
 
                 // Save ทำงานบน "ใบ revision draft" (status='N', is_max_rev=true)
                 if (master.Status != "N")
-                    throw new Exception("แก้ไขได้เฉพาะฉบับร่าง Revision สถานะบันทึก (N) เท่านั้น");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT11001");
 
                 if (request.Remark != null) master.Remark = request.Remark;
                 if (!string.IsNullOrWhiteSpace(request.ProDescTh)) master.ProDescTh = request.ProDescTh;
                 if (!string.IsNullOrWhiteSpace(request.ProDescEn)) master.ProDescEn = request.ProDescEn;
 
-                // QORT11 req: แก้ start/end date ได้ แต่ "ห้ามย้อนหลังจากวันที่ปัจจุบัน"
-                // (ก่อนหน้านี้ Save ไม่อ่าน start/end date เลย → ที่ผู้ใช้แก้บนจอถูกดรอปเงียบ ๆ)
-                if (request.StartDate.HasValue)
+                // QORT11 req: แก้ start/end date ได้ แต่ห้ามย้อนหลังจากวันที่ปัจจุบัน — logic เดียวกับ QORT07 CreateRevision:
+                //   - ถ้าวันที่มีผลเดิม "เริ่มไปแล้ว" (<= วันนี้) ให้คงค่าเดิมไว้ ไม่ตรวจ/ไม่รับค่าใหม่จาก request เลย
+                //     (ก่อนหน้านี้เช็ค request.StartDate < วันนี้ แบบไม่สนใจค่าดิม ทำให้ Save ใบที่เริ่มไปแล้วพังตลอด
+                //      เพราะ FE ยังส่งค่าวันที่เดิม (ซึ่งเป็นอดีต) กลับมาด้วยทุกครั้ง — ตรงกับ error ที่ผู้ใช้เจอ)
+                //     ฝั่ง FE จะ disable ช่องนี้คู่กัน (isStartDateEditable) ให้สอดคล้องกัน
+                //   - ถ้ายังไม่ถึงวันเริ่ม ยังแก้ไขได้ แต่ค่าใหม่ต้องไม่น้อยกว่าวันนี้
+                var today = DateTime.Now.Date;
+                if (master.StartDate.Date > today)
                 {
-                    if (request.StartDate.Value.Date < DateTime.Now.Date)
-                        throw new Exception("⚠️ วันที่มีผล ต้องไม่ย้อนหลังจากวันที่ปัจจุบัน");
-                    master.StartDate = AsTimestamp(request.StartDate.Value);
+                    var newStartDate = request.StartDate?.Date ?? master.StartDate.Date;
+                    if (newStartDate < today)
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT11002");
+                    if (request.StartDate.HasValue)
+                        master.StartDate = AsTimestamp(request.StartDate.Value);
                 }
+                // else: master.StartDate.Date <= today (เริ่มไปแล้ว) → ไม่แตะ StartDate เลย แม้ request จะส่งค่ามาก็ตาม
+
+                // วันที่สิ้นสุด แก้ได้เสมอ แต่ต้องไม่น้อยกว่าวันนี้ (ไม่มีข้อยกเว้นแม้เดิมจะผ่านมาแล้ว เพราะสร้าง
+                // revision ไม่ได้ตั้งแต่แรกถ้า end date ผ่านไปแล้ว — เช็คใน CloneNewRevisionAsync ด้านล่างแล้ว)
                 if (request.EndDate.HasValue)
                 {
-                    if (request.EndDate.Value.Date < DateTime.Now.Date)
-                        throw new Exception("⚠️ วันที่สิ้นสุด ต้องไม่ย้อนหลังจากวันที่ปัจจุบัน");
+                    if (request.EndDate.Value.Date < today)
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT11003");
                     master.EndDate = AsTimestamp(request.EndDate.Value);
                 }
                 if (master.StartDate >= master.EndDate)
-                    throw new Exception("⚠️ วันที่มีผล ต้องน้อยกว่า วันที่สิ้นสุด");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09011");
 
                 // Process detail revisions
                 if (request.Details.Any())
@@ -346,7 +359,7 @@ namespace Application.Features.QORT11.Command
                         .Select(x => x.ArCode).ToListAsync(token);
                     var missing = arCodes.Except(existing).ToList();
                     if (missing.Any())
-                        throw new Exception($"⚠️ ไม่พบรหัสลูกค้าในระบบ: {string.Join(", ", missing)}");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09006", string.Join(", ", missing));
                 }
             }
 
@@ -368,15 +381,15 @@ namespace Application.Features.QORT11.Command
                 var oldMaster = await _context.Set<QoProMaster>()
                     .AsNoTracking()
                     .FirstOrDefaultAsync(x => x.ProId == sourceProId && x.OuCode == "1001", cancellationToken)
-                    ?? throw new Exception("ไม่พบข้อมูลโปรโมชั่นต้นฉบับ");
+                    ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT11004");
 
                 // เงื่อนไขสร้าง revision ของโปร = status='A' เท่านั้น + is_max_rev + ยังไม่สิ้นสุด
                 if (oldMaster.Status != "A")
-                    throw new Exception("สามารถทำ Revision ได้เฉพาะโปรโมชั่นที่สถานะอนุมัติ (A) แล้วเท่านั้น");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT11005");
                 if (!oldMaster.IsMaxRev)
-                    throw new Exception("มีผู้บันทึกการเปลี่ยนแปลงโปรโมชั่นนี้ไปก่อนแล้ว");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT11006");
                 if (oldMaster.EndDate < DateTime.Now.Date)
-                    throw new Exception("โปรโมชั่นนี้สิ้นสุดการใช้งานแล้ว ไม่สามารถสร้าง Revision ใหม่ได้");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT11007");
 
                 // ตั้งใบเดิมให้ is_max_rev = false
                 var currentMaster = await _context.Set<QoProMaster>()
@@ -391,7 +404,10 @@ namespace Application.Features.QORT11.Command
                     OuCode = oldMaster.OuCode,
                     ProNo = oldMaster.ProNo,
                     ProRev = oldMaster.ProRev + 1,
-                    IsMaxRev = true,
+                    // ตาม requirement: ระหว่างร่าง revision ยังไม่มีใบไหน is_max_rev=true เลย (ทั้งของเก่าที่ถูก
+                    // ตั้ง false ไปแล้วด้านบน และของใหม่นี้) จนกว่าจะ approve (QORT10/Approve.cs ตั้ง true ให้)
+                    // หรือถูกยกเลิก (QORT09/Cancel.cs, QORT10/Cencel.cs คืน true ให้ revision ก่อนหน้าที่ approved)
+                    IsMaxRev = false,
                     Status = "N",
                     ProTypeId = oldMaster.ProTypeId,
                     ProDescTh = oldMaster.ProDescTh,

@@ -13,7 +13,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.QORT10.Command
 {
-    // ยกเลิกโดยผู้อนุมัติ (W/A → C) — pattern เดียวกับ QORT06.CancelByApprover
+    // ยกเลิกโดยผู้อนุมัติ (W → C เท่านั้น) — pattern เดียวกับ QORT06.CancelByApprover
+    // ถ้าอนุมัติไปแล้ว (A) ต้องเพิกถอนอนุมัติ (RevokeApprove, A→R) ก่อน ถึงจะย้อนมายกเลิกที่นี่ได้
     public class CancelByApprover
     {
         public class Command : ICommand<string>
@@ -44,7 +45,7 @@ namespace Application.Features.QORT10.Command
 
                 foreach (var master in records)
                 {
-                    if (master.Status != "W" && master.Status != "A")
+                    if (master.Status != "W")
                         throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT10006");
 
                     master.Status = "C";
@@ -52,17 +53,26 @@ namespace Application.Features.QORT10.Command
                     master.ExpiredDate = DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Unspecified);
                     master.ExpiredRemark = request.Note;
 
-                    // is_max_rev: ต้องมีแถวเดียวต่อ pro_no ที่เป็น true เสมอ
-                    // - ถ้ายกเลิก revision > 0 ที่เป็นตัวล่าสุด ให้คืน is_max_rev=true ให้ revision ก่อนหน้าที่อนุมัติไว้ แล้วตั้งตัวนี้เป็น false
+                    // is_max_rev: ต้องมีแถวเดียวต่อ pro_no ที่เป็น true เสมอ — pattern เดียวกับ
+                    // QORT06/CancelByApprover.cs เป๊ะ: reset ทุก revision ของ pro_no นี้ก่อน แล้วหา revision
+                    // ล่าสุดที่ status=A ที่ rev น้อยกว่าตัวปัจจุบัน (ไม่ใช่แค่ ProRev-1 เป๊ะๆ เผื่อ revision
+                    // ก่อนหน้าเคยถูกยกเลิกไปแล้วเหมือนกัน — ต้องข้ามไปหาตัวที่ approved จริงถัดไป)
                     // - ถ้าเป็น revision 0 (โปรโมชันใหม่ทั้งใบ) ไม่มี revision ก่อนหน้า ปล่อย is_max_rev คงเดิม (true)
-                    if (master.ProRev > 0 && master.IsMaxRev)
+                    // ที่นี่ยกเลิกได้เฉพาะ W (รออนุมัติ) ซึ่ง is_max_rev เป็น false อยู่แล้วเสมอตาม
+                    // CloneNewRevisionAsync — reset ซ้ำแค่กันข้อมูลเพี้ยน ของจริงที่ต้องทำคือหา prevMaster คืนค่าให้
+                    if (master.ProRev > 0)
                     {
-                        var prevMaster = await _context.Set<QoProMaster>()
-                            .Where(x => x.OuCode == master.OuCode
-                                     && x.ProNo == master.ProNo
-                                     && x.ProRev == master.ProRev - 1
-                                     && x.Status == "A")
-                            .FirstOrDefaultAsync(cancellationToken);
+                        var revisions = await _context.Set<QoProMaster>()
+                            .Where(x => x.OuCode == master.OuCode && x.ProNo == master.ProNo)
+                            .ToListAsync(cancellationToken);
+
+                        foreach (var revision in revisions)
+                            revision.IsMaxRev = false;
+
+                        var prevMaster = revisions
+                            .Where(x => x.ProRev < master.ProRev && x.Status == "A")
+                            .OrderByDescending(x => x.ProRev)
+                            .FirstOrDefault();
 
                         if (prevMaster != null)
                             prevMaster.IsMaxRev = true;
