@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Net;
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
@@ -30,7 +32,7 @@ namespace Application.Features.QORT03.Command
 
                 // ยืนยันได้เฉพาะสถานะบันทึก/ส่งกลับ
                 if (ar.ArStatus != "N" && ar.ArStatus != "R")
-                    throw new Exception("สถานะปัจจุบันไม่สามารถยืนยันได้");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT03004");
 
                 ValidateRequiredFields(ar);
 

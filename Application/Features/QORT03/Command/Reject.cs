@@ -1,5 +1,7 @@
 using System;
+using System.Net;
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
@@ -31,7 +33,7 @@ namespace Application.Features.QORT03.Command
 
                 // ส่งกลับได้เฉพาะสถานะ S เท่านั้น (ส่งกลับจาก W เป็นหน้าที่ QORT04)
                 if (ar.ArStatus != "S")
-                    throw new Exception("สถานะปัจจุบันไม่สามารถส่งกลับได้ (ต้องอยู่ในสถานะรอตรวจสอบ)");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT03006");
 
                 ar.ArStatus = "R";
                 ar.SalesRejectBy = "current_user";

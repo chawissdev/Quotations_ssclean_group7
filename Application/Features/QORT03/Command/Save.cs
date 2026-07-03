@@ -1,5 +1,7 @@
 using System;
+using System.Net;
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Features.QORT03.DTO;
 using Application.Interfaces;
 using Domain.Entities.QO;
@@ -111,10 +113,10 @@ namespace Application.Features.QORT03.Command
                         ?? throw new Exception("ไม่พบข้อมูลลูกค้า");
 
                     if (ar.ArStatus == "A")
-                        throw new Exception("ไม่สามารถแก้ไขลูกค้าที่อนุมัติแล้ว");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT03001");
 
                     if (ar.Active == false)
-                        throw new Exception("ไม่สามารถแก้ไขลูกค้าที่ปิดใช้งานแล้ว");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT03002");
                 }
 
                 ar.PrefixCode = request.PrefixCode;

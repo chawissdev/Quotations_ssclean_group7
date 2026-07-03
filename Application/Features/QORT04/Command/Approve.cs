@@ -1,5 +1,7 @@
 using System;
+using System.Net;
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
@@ -32,10 +34,10 @@ namespace Application.Features.QORT04.Command
                 foreach (var ar in records)
                 {
                     if (ar.ArStatus != "W")
-                        throw new Exception($"ลูกค้า {ar.ArCode} ไม่อยู่ในสถานะรออนุมัติ");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT04002", ar.ArCode);
 
                     if (ar.Active == false)
-                        throw new Exception($"ลูกค้า {ar.ArCode} ถูกปิดใช้งานแล้ว ไม่สามารถอนุมัติได้");
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT04003", ar.ArCode);
 
                     ar.ArStatus = "A";
                     ar.SalesApprovedBy = "current_user";
@@ -72,7 +74,7 @@ namespace Application.Features.QORT04.Command
 
                 // ส่งกลับได้เฉพาะสถานะ W เท่านั้น (ส่งกลับจาก S เป็นหน้าที่ QORT03)
                 if (ar.ArStatus != "W")
-                    throw new Exception("สถานะปัจจุบันไม่สามารถส่งกลับได้ (ต้องอยู่ในสถานะรออนุมัติ)");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT04001");
 
                 ar.ArStatus = "R";
                 ar.SalesRejectBy = "current_user";

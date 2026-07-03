@@ -1,5 +1,7 @@
 using System;
+using System.Net;
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
@@ -29,7 +31,7 @@ namespace Application.Features.QORT03.Command
 
                 // ส่งอนุมัติได้เฉพาะที่อยู่สถานะรอตรวจสอบ
                 if (ar.ArStatus != "S")
-                    throw new Exception("สถานะปัจจุบันไม่สามารถส่งอนุมัติได้ (ต้องอยู่ในสถานะรอตรวจสอบ)");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT03005");
 
                 ar.ArStatus = "W";
 

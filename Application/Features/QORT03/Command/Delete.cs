@@ -1,5 +1,7 @@
 using System;
+using System.Net;
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
@@ -30,7 +32,7 @@ namespace Application.Features.QORT03.Command
                 // ลบได้เฉพาะสถานะ N/R หรือ A ที่เลิกใช้งานแล้ว
                 bool isApprovedInactive = ar.ArStatus == "A" && ar.Active == false;
                 if (ar.ArStatus != "N" && ar.ArStatus != "R" && !isApprovedInactive)
-                    throw new Exception("ลบได้เฉพาะสถานะบันทึก/ส่งกลับ หรือลูกค้าที่อนุมัติแล้วและเลิกใช้งานแล้วเท่านั้น");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT03003");
 
                 _context.Set<QoArMaster>().Remove(ar);
 
