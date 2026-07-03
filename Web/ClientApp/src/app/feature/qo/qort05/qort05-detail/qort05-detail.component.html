@@ -57,30 +57,10 @@
         </div>
       </div>
 
-      <!-- ข้อมูลผู้อนุมัติ (บรรทัดเล็กใต้ header) -->
-      @if (!isNew && detail.confirmBy) {
-        <div class="mb-3 text-color-secondary text-sm">
-          {{ "label.QORT05.ApproveBy" | translate }}: {{ detail.confirmBy }} |
-          {{ "label.QORT05.ApproveDate" | translate }}:
-          {{ detail.confirmDate | date: "dd/MM/yyyy HH:mm" }}
-        </div>
-      }
-
-      <!-- ข้อมูลหลัก -->
-      <div class="grid p-fluid mb-3">
-        <div class="col-12 lg:col-3">
-          <label class="block mb-1 font-medium">{{
-            "label.QORT05.PlCode" | translate
-          }}</label>
-          <textbox
-            [(ngModel)]="detail.plCode"
-            [hasLabel]="false"
-            [disabled]="true"
-            [placeholder]="'label.QORT05.AutoGenerate' | translate"
-          >
-          </textbox>
-        </div>
-        <div class="col-12 lg:col-3">
+      <!-- ข้อมูลหลัก: กริดชั้นเดียว ไม่ nest — ระยะห่างเท่า qort09-detail (formgrid + field, ผลรวม col ต่อแถว = 12) -->
+      <div class="grid p-fluid mb-3 formgrid">
+        <!-- แถว 1: ประเภทแฟ้มราคา | สถานะ -->
+        <div class="field col-12 lg:col-6">
           <label class="block mb-1 font-medium"
             >{{ "label.QORT05.PlType" | translate }}
             <span class="text-red-500">*</span></label
@@ -96,38 +76,88 @@
           >
           </p-dropdown>
         </div>
-        <div class="col-12 lg:col-3">
+        <div class="field col-12 md:col-3 lg:col-3">
           <label class="block mb-1 font-medium">{{
-            "label.QORT05.CurrCode" | translate
+            "label.ALL.Status" | translate
           }}</label>
-          <p-dropdown
-            [(ngModel)]="detail.currCode"
-            [options]="master?.ddlCurrency ?? []"
-            optionLabel="text"
-            optionValue="value"
-            [placeholder]="'label.QORT05.Select' | translate"
-            [showClear]="true"
-            styleClass="w-full"
-            [disabled]="!isHeaderEditable"
+          <textbox
+            [ngModel]="isNew ? '' : (statusKey | translate)"
+            [hasLabel]="false"
+            [disabled]="true"
+            [placeholder]="'label.QORT05.AutoCompleted' | translate"
           >
-          </p-dropdown>
+          </textbox>
         </div>
-        <div class="col-12 lg:col-3">
+        <!-- spacer เติมให้ครบ 12 คอลัมน์ กันแถวถัดไป (รหัสแฟ้มราคา) ไหลขึ้นมาต่อท้ายบรรทัดเดียวกัน -->
+        <div class="col-12 md:col-3 lg:col-3"></div>
+
+        <!-- แถว 2: รหัสแฟ้มราคา + Revision | ผู้ปรับปรุง + วันที่ปรับปรุง -->
+        <div class="field col-12 md:col-4 lg:col-4">
           <label class="block mb-1 font-medium">{{
-            "label.QORT05.VatType" | translate
+            "label.QORT05.PlCode" | translate
           }}</label>
-          <p-dropdown
-            [(ngModel)]="detail.vatType"
-            [options]="master?.ddlVatType ?? []"
-            optionLabel="text"
-            optionValue="value"
-            [placeholder]="'label.QORT05.Select' | translate"
-            styleClass="w-full"
-            [disabled]="!isHeaderEditable"
-          >
-          </p-dropdown>
+          <div class="flex align-items-center gap-2">
+            <div class="flex-1">
+              <textbox
+                [(ngModel)]="detail.plCode"
+                [hasLabel]="false"
+                [disabled]="!isNew || plCodeAuto"
+                [placeholder]="
+                  (plCodeAuto ? 'label.QORT05.AutoGenerate' : 'label.QORT05.PlCode')
+                    | translate
+                "
+              >
+              </textbox>
+            </div>
+            @if (isNew) {
+              <div class="flex align-items-center gap-1 white-space-nowrap">
+                <p-checkbox
+                  [(ngModel)]="plCodeAuto"
+                  [binary]="true"
+                  inputId="plCodeAuto"
+                  (onChange)="onPlCodeAutoChange()"
+                ></p-checkbox>
+                <label for="plCodeAuto">{{
+                  "label.QORT05.AutoCode" | translate
+                }}</label>
+              </div>
+            }
+          </div>
         </div>
-        <div class="col-12 lg:col-6">
+        <div class="field col-6 md:col-2 lg:col-2">
+          <label class="block mb-1 font-medium">{{
+            "label.QORT05.Revision" | translate
+          }}</label>
+          <textbox [ngModel]="detail.revNo ?? 0" [hasLabel]="false" [disabled]="true">
+          </textbox>
+        </div>
+        <div class="field col-12 md:col-3 lg:col-3">
+          <label class="block mb-1 font-medium">{{
+            "label.QORT05.UpdatedBy" | translate
+          }}</label>
+          <textbox
+            [ngModel]="detail.updatedBy"
+            [hasLabel]="false"
+            [disabled]="true"
+            [placeholder]="'label.QORT05.AutoCompleted' | translate"
+          >
+          </textbox>
+        </div>
+        <div class="field col-12 md:col-3 lg:col-3">
+          <label class="block mb-1 font-medium">{{
+            "label.QORT05.UpdatedDate" | translate
+          }}</label>
+          <textbox
+            [ngModel]="detail.updatedDate | date: 'dd/MM/yyyy HH:mm'"
+            [hasLabel]="false"
+            [disabled]="true"
+            [placeholder]="'label.QORT05.AutoCompleted' | translate"
+          >
+          </textbox>
+        </div>
+
+        <!-- แถว 3: ชื่อแฟ้มราคา (ไทย) | ผู้อนุมัติ + วันที่อนุมัติ -->
+        <div class="field col-12 lg:col-6">
           <label class="block mb-1 font-medium"
             >{{ "label.QORT05.PlNameTha" | translate }}
             <span class="text-red-500">*</span></label
@@ -140,10 +170,37 @@
           >
           </textbox>
         </div>
-        <div class="col-12 lg:col-6">
+        <div class="field col-12 md:col-6 lg:col-3">
           <label class="block mb-1 font-medium">{{
-            "label.QORT05.PlNameEng" | translate
+            "label.QORT05.ApproveBy" | translate
           }}</label>
+          <textbox
+            [ngModel]="detail.confirmBy"
+            [hasLabel]="false"
+            [disabled]="true"
+            [placeholder]="'label.QORT05.AutoCompleted' | translate"
+          >
+          </textbox>
+        </div>
+        <div class="field col-12 md:col-6 lg:col-3">
+          <label class="block mb-1 font-medium">{{
+            "label.QORT05.ApproveDate" | translate
+          }}</label>
+          <textbox
+            [ngModel]="detail.confirmDate | date: 'dd/MM/yyyy HH:mm'"
+            [hasLabel]="false"
+            [disabled]="true"
+            [placeholder]="'label.QORT05.AutoCompleted' | translate"
+          >
+          </textbox>
+        </div>
+
+        <!-- แถว 4: ชื่อแฟ้มราคา (English) | สกุลเงิน + ประเภท VAT -->
+        <div class="field col-12 lg:col-6">
+          <label class="block mb-1 font-medium"
+            >{{ "label.QORT05.PlNameEng" | translate }}
+            <span class="text-red-500">*</span></label
+          >
           <textbox
             [(ngModel)]="detail.plNameEng"
             [hasLabel]="false"
@@ -152,7 +209,42 @@
           >
           </textbox>
         </div>
-        <div class="col-12 lg:col-3">
+        <div class="field col-12 md:col-6 lg:col-3">
+          <label class="block mb-1 font-medium"
+            >{{ "label.QORT05.CurrCode" | translate }}
+            <span class="text-red-500">*</span></label
+          >
+          <p-dropdown
+            [(ngModel)]="detail.currCode"
+            [options]="master?.ddlCurrency ?? []"
+            optionLabel="text"
+            optionValue="value"
+            [placeholder]="'label.QORT05.Select' | translate"
+            [showClear]="true"
+            styleClass="w-full"
+            [disabled]="!isHeaderEditable"
+          >
+          </p-dropdown>
+        </div>
+        <div class="field col-12 md:col-6 lg:col-3">
+          <label class="block mb-1 font-medium"
+            >{{ "label.QORT05.VatType" | translate }}
+            <span class="text-red-500">*</span></label
+          >
+          <p-dropdown
+            [(ngModel)]="detail.vatType"
+            [options]="master?.ddlVatType ?? []"
+            optionLabel="text"
+            optionValue="value"
+            [placeholder]="'label.QORT05.Select' | translate"
+            styleClass="w-full"
+            [disabled]="!isHeaderEditable"
+          >
+          </p-dropdown>
+        </div>
+
+        <!-- แถว 5: วันที่มีผลใช้งาน | วันที่สิ้นสุด -->
+        <div class="field col-12 lg:col-6">
           <label class="block mb-1 font-medium"
             >{{ "label.QORT05.StartDate" | translate }}
             <span class="text-red-500">*</span></label
@@ -168,7 +260,7 @@
           >
           </p-calendar>
         </div>
-        <div class="col-12 lg:col-3">
+        <div class="field col-12 lg:col-6">
           <label class="block mb-1 font-medium"
             >{{ "label.QORT05.EndDate" | translate }}
             <span class="text-red-500">*</span></label
@@ -184,7 +276,9 @@
           >
           </p-calendar>
         </div>
-        <div class="col-12">
+
+        <!-- แถว 6: หมายเหตุ | หมายเหตุการยกเลิก (โชว์เฉพาะเอกสารที่ถูกยกเลิก) -->
+        <div class="field col-12 lg:col-6">
           <label class="block mb-1 font-medium">{{
             "label.QORT05.Remark" | translate
           }}</label>
@@ -196,6 +290,15 @@
           >
           </textbox>
         </div>
+        @if (detail.status === "C") {
+          <div class="field col-12 lg:col-6">
+            <label class="block mb-1 font-medium">{{
+              "label.QORT05.CancelNote" | translate
+            }}</label>
+            <textbox [ngModel]="detail.note" [hasLabel]="false" [disabled]="true">
+            </textbox>
+          </div>
+        }
       </div>
 
       <!-- Tabs -->
@@ -203,62 +306,81 @@
         <!-- Tab: รายการสินค้า -->
         <p-tabPanel [header]="'label.QORT05.TabItems' | translate">
           @if (isEditable) {
-            <div class="grid p-fluid mb-2 align-items-end">
-              <div class="col-12 lg:col-4">
-                <label class="block mb-1 font-medium">{{
-                  "label.QORT05.Item" | translate
-                }}</label>
-                <p-dropdown
-                  appendTo="body"
-                  [(ngModel)]="newItem.productValue"
-                  (onChange)="onProductChange()"
-                  [options]="products"
-                  optionLabel="text"
-                  optionValue="value"
-                  [group]="true"
-                  optionGroupLabel="label"
-                  optionGroupChildren="items"
-                  [placeholder]="'label.QORT05.SelectItem' | translate"
-                  [filter]="true"
-                  [showClear]="true"
-                  styleClass="w-full"
-                >
-                </p-dropdown>
+            <div class="flex justify-content-end mb-2">
+              <button
+                icon="pi pi-search"
+                severity="info"
+                [label]="'label.QORT05.SelectItemButton' | translate"
+                (click)="openItemPicker()"
+              ></button>
+            </div>
+          }
+
+          <!-- สินค้า/บริการที่เลือกจาก popup แล้ว รอกรอกหน่วยนับ/ราคาต่อรายการก่อนกด "+ เพิ่ม" commit เข้าตาราง -->
+          @if (pendingItems.length) {
+            <div class="mb-3 p-3 border-1 border-round surface-border">
+              <div class="font-medium mb-2">
+                {{ "label.QORT05.PendingItemsHeader" | translate }}
               </div>
-              <div class="col-12 lg:col-3">
-                <label class="block mb-1 font-medium">{{
-                  "label.QORT05.Ratio" | translate
-                }}</label>
-                <p-dropdown
-                  [(ngModel)]="newItem.ratioSetupId"
-                  [options]="ratioSetups"
-                  optionLabel="text"
-                  optionValue="value"
-                  [placeholder]="
-                    (ratioSetups.length
-                      ? 'label.QORT05.Ratio'
-                      : 'label.QORT05.Unit'
-                    ) | translate
-                  "
-                  [disabled]="!ratioSetups.length"
-                  [showClear]="true"
-                  styleClass="w-full"
-                >
-                </p-dropdown>
-              </div>
-              <div class="col-12 lg:col-3">
-                <label class="block mb-1 font-medium">{{
-                  "label.QORT05.ExfacPrice" | translate
-                }}</label>
-                <p-inputNumber
-                  [(ngModel)]="newItem.exfacPrice"
-                  [minFractionDigits]="2"
-                  [maxFractionDigits]="4"
-                  styleClass="w-full"
-                >
-                </p-inputNumber>
-              </div>
-              <div class="col-12 lg:col-2">
+              @for (p of pendingItems; track p.value) {
+                <div class="grid p-fluid align-items-end mb-2">
+                  <div class="col-12 lg:col-5">
+                    <label class="block mb-1 text-sm">{{
+                      "label.QORT05.Item" | translate
+                    }}</label>
+                    <textbox
+                      [ngModel]="p.itemCode + ' - ' + p.itemName"
+                      [hasLabel]="false"
+                      [disabled]="true"
+                    >
+                    </textbox>
+                  </div>
+                  <div class="col-12 lg:col-3">
+                    <label class="block mb-1 text-sm">{{
+                      "label.QORT05.Ratio" | translate
+                    }}</label>
+                    <p-dropdown
+                      appendTo="body"
+                      [(ngModel)]="p.ratioSetupId"
+                      [options]="p.ratioSetups"
+                      optionLabel="text"
+                      optionValue="value"
+                      [placeholder]="
+                        (p.ratioSetups.length
+                          ? 'label.QORT05.Ratio'
+                          : 'label.QORT05.Unit'
+                        ) | translate
+                      "
+                      [disabled]="
+                        p.productType === 'S' || !p.ratioSetups.length
+                      "
+                      [showClear]="true"
+                      styleClass="w-full"
+                    >
+                    </p-dropdown>
+                  </div>
+                  <div class="col-12 lg:col-3">
+                    <label class="block mb-1 text-sm">{{
+                      "label.QORT05.ExfacPrice" | translate
+                    }}</label>
+                    <p-inputNumber
+                      [(ngModel)]="p.exfacPrice"
+                      [minFractionDigits]="2"
+                      [maxFractionDigits]="4"
+                      styleClass="w-full"
+                    >
+                    </p-inputNumber>
+                  </div>
+                  <div class="col-12 lg:col-1">
+                    <button
+                      icon="pi pi-times"
+                      severity="danger"
+                      (click)="removePendingItem(p)"
+                    ></button>
+                  </div>
+                </div>
+              }
+              <div class="flex justify-content-end">
                 <button
                   icon="pi pi-plus"
                   severity="success"
@@ -442,43 +564,16 @@
             </div>
 
             @if (detail.customerCond === "1" || detail.customerCond === "2") {
-              <div class="mb-2 text-color-secondary text-sm">
-                @if (detail.customerCond === "1") {
-                  <span>{{
-                    "label.QORT05.SpecificCustomers" | translate
-                  }}</span>
-                } @else {
-                  <span>{{ "label.QORT05.ExcludeCustomers" | translate }}</span>
-                }
-              </div>
               <!-- บล็อกเลือกลูกค้า + ตาราง จัดกึ่งกลาง และกว้างเท่ากัน (dropdown+ปุ่มเพิ่ม = ตาราง) -->
               <div class="w-full lg:w-8 mx-auto">
                 @if (isEditable) {
-                  <div class="flex gap-2 align-items-end mb-2 p-fluid">
-                    <div class="flex-1">
-                      <label class="block mb-1 font-medium">{{
-                        "label.QORT05.ArCode" | translate
-                      }}</label>
-                      <p-dropdown
-                        [(ngModel)]="newArCode"
-                        [options]="availableCustomers"
-                        optionLabel="text"
-                        optionValue="value"
-                        [placeholder]="'label.QORT05.Select' | translate"
-                        [filter]="true"
-                        [showClear]="true"
-                        styleClass="w-full"
-                      >
-                      </p-dropdown>
-                    </div>
-                    <div class="flex-none">
-                      <button
-                        icon="pi pi-plus"
-                        severity="success"
-                        [label]="'label.ALL.Add' | translate"
-                        (click)="addCustomer()"
-                      ></button>
-                    </div>
+                  <div class="flex justify-content-end mb-2">
+                    <button
+                      icon="pi pi-search"
+                      severity="info"
+                      [label]="'label.QORT05.SelectCustomerButton' | translate"
+                      (click)="openCustomerPicker()"
+                    ></button>
                   </div>
                 }
 

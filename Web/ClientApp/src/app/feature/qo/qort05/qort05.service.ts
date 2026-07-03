@@ -26,6 +26,8 @@ export interface Qort05ListQuery {
 
 export interface Qort05SaveCommand {
   plId: string;
+  // รหัสแฟ้มราคาที่กรอกเอง (ปิด auto) — ส่งเฉพาะตอนสร้างใหม่+ปิด auto เท่านั้น
+  plCode?: string;
   plType?: string;
   plNameTha?: string;
   plNameEng?: string;

@@ -41,12 +41,13 @@ namespace Application.Features.QORT05.Query
                       FROM db.db_currency WHERE ou_code = @OuCode ORDER BY curr_code",
                     new { LinId = linId, OuCode = ouCode }, cancellationToken);
 
-                // เฉพาะลูกค้าที่ active (ar_status = 'A')
+                // อนุมัติแล้ว (ar_status = 'A') + ยังใช้งานอยู่ (active = true) — ar_status กับ active เป็นคนละ field กัน
+                // ลูกค้าที่อนุมัติแล้วแต่ถูกเลิกใช้งานภายหลัง (active=false) ต้องไม่โผล่ให้เลือกอีก
                 var customers = await _context.QueryAsync<dynamic>(
                     @"SELECT DISTINCT m.ar_code AS value,
                              CONCAT(m.ar_code,' - ',ar_get_ar_name(m.ou_code, m.ar_code, @LinId)) AS text
                       FROM qo.qo_ar_master m
-                      WHERE m.ou_code = @OuCode AND m.ar_status = 'A'
+                      WHERE m.ou_code = @OuCode AND m.ar_status = 'A' AND m.active = true
                       ORDER BY m.ar_code",
                     new { LinId = linId, OuCode = ouCode }, cancellationToken);
 

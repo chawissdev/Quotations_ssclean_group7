@@ -15,8 +15,21 @@ import {
   PTagSeverity
 } from '@app/models/qo/qo-price.model';
 import { Qort05Service } from '../qort05.service';
-import { filter, Subject, switchMap, of } from 'rxjs';
+import { filter, switchMap } from 'rxjs';
 import { CancelReasonComponent } from '@app/shared/components/cancel-reason/cancel-reason.component';
+import { SelectListModalComponent, SelectListModalData } from '@app/shared/components/select-list-modal/select-list-modal.component';
+
+// สินค้า/บริการที่เลือกจาก popup แต่ยังไม่ commit เข้าตารางหลัก — รอกรอกหน่วยนับ/ราคาต่อรายการก่อนกด "+ เพิ่ม"
+interface PendingItem {
+  value: string;
+  itemId?: number;
+  itemCode?: string;
+  itemName?: string;
+  productType?: string;
+  ratioSetupId?: number;
+  ratioSetups: any[];
+  exfacPrice?: number;
+}
 
 // ฟอร์มรายละเอียดแฟ้มราคา ใช้ร่วม 3 โหมด: สร้างใหม่ / แก้ไข / ร่าง revision (เข้าจากปุ่ม "+" ที่ QORT07)
 @Component({
@@ -27,17 +40,17 @@ export class Qort05DetailComponent implements OnInit {
   detail: QoPriceDetailHeaderDTO = { plId: '', items: [], customers: [] };
   master?: QoPriceMasterData;
   products: any[] = [];
-  ratioSetups: any[] = [];
 
-  // productValue = "F1"/"S1" (unique key ของ dropdown), itemId = เลขจริงสำหรับ query ratio
-  // เซ็ต productValue: null ตั้งแต่แรก (ไม่ใช่ undefined) — แก้ปัญหา PrimeNG p-dropdown placeholder ไม่ขึ้นตอนเข้าหน้าครั้งแรก
-  // ref: https://github.com/primefaces/primeng/issues (placeholder ไม่ render จนกว่าจะมี value ผูกกับ ngModel)
-  newItem: { productValue?: string | null; itemId?: number; ratioSetupId?: number; exfacPrice?: number } = { productValue: null };
-  newArCode: string = '';
+  // สินค้า/บริการที่เลือกจาก popup "+ เลือก" แล้วรอกรอกหน่วยนับ/ราคาก่อนกด "+ เพิ่ม" commit เข้าตารางหลัก
+  pendingItems: PendingItem[] = [];
 
-  // ใช้ Subject + switchMap แทน subscribe ตรงๆ เพื่อ cancel request หน่วยนับของสินค้าตัวก่อนหน้า
-  // ถ้าไม่ทำแบบนี้ เลือกสินค้าถี่ๆ จะมี request ค้างยิงซ้ำสะสมเรื่อยๆ (เห็นใน Network tab) และ response ที่มาทีหลังอาจทับค่าผิดตัว (race condition)
-  private productChange$ = new Subject<{ itemId?: number; productType?: string }>();
+  // toggle รหัสแฟ้มราคา auto/manual — ใช้เฉพาะตอนสร้างเอกสารใหม่ (isNew); true = ให้ backend gen ให้เหมือนเดิม
+  plCodeAuto = true;
+  // ปิด auto → เคลียร์ค่าเดิมทิ้ง กันเลขที่ backend เคย auto-fill ไว้ค้างตอนสลับกลับมา auto
+  onPlCodeAutoChange(): void {
+    if (this.plCodeAuto) this.detail.plCode = '';
+  }
+
   private canEditRevisionStartDate = false;
 
   // ตัวเลือก revision_flag (การแก้ไข) ใน dropdown รายบรรทัด — แปลภาษาไว้ล่วงหน้า (กันปัญหา selectedItem template ข้ามเวอร์ชัน PrimeNG)
@@ -120,15 +133,6 @@ export class Qort05DetailComponent implements OnInit {
   get visibleCustomers(): QoPriceArDTO[] {
     return this.detail.customers.filter(c => c.rowState !== 3);
   }
-  // ลูกค้าที่ยังเลือกได้ใน dropdown = ตัด ar_code ที่ถูกเพิ่มไว้แล้ว (rowState !== 3) ออก
-  // ลูกค้าที่กดลบ (rowState === 3) จะกลับมาเลือกได้อีก
-  get availableCustomers(): { value: string; text: string }[] {
-    const usedArCodes = new Set(
-      this.detail.customers.filter(c => c.rowState !== 3).map(c => c.arCode)
-    );
-    return (this.master?.ddlCustomer ?? []).filter(c => !usedArCodes.has(c.value));
-  }
-
   // p-tag สถานะ — translate key จาก su.program_label (หน้า detail ใช้ร่วม QORT05/06/07 → ใช้ key QORT05)
   get statusKey(): string { return priceStatusLabelKey(this.detail.status, 'QORT05'); }
   get statusSeverity(): PTagSeverity { return priceStatusSeverity(this.detail.status); }
@@ -172,34 +176,95 @@ export class Qort05DetailComponent implements OnInit {
       this.master = master;
     });
     this.sv.products().subscribe(p => this.products = p);
-
-    // switchMap ยกเลิก request หน่วยนับของสินค้าตัวก่อนหน้าอัตโนมัติ ทุกครั้งที่มีการเลือกสินค้าใหม่เข้ามาใน Subject นี้
-    this.productChange$.pipe(
-      switchMap(({ itemId, productType }) =>
-        itemId && productType ? this.sv.ratioSetup(itemId, productType) : of([])
-      )
-    ).subscribe(r => this.ratioSetups = r);
   }
 
-  // products มาเป็น groups (สินค้า/บริการ) สำหรับ p-dropdown [group]="true" — ต้อง flatten หาตัวจริงจาก items ของแต่ละกลุ่ม
-  private findProduct(value?: string): any {
-    if (!value) return undefined;
+  // products มาเป็น groups (สินค้า/บริการ) — flatten เป็น array เดียวสำหรับ popup เลือกรายการ (SelectListModalComponent)
+  // typeLabel/brand/model/productTypeName/subType: ตาม requirement popup "เลือกเหมือนเลือกเอกสาร" — คอลัมน์ที่ไม่มีข้อมูลใน DB ปล่อยว่างไว้
+  private flattenProducts(): any[] {
+    const flat: any[] = [];
     for (const group of this.products) {
-      const found = group.items?.find((p: any) => p.value === value);
-      if (found) return found;
+      const typeLabel = this.translate.instant(
+        group.value === 'GOODS' ? 'label.QORT05.TypeGoods' : 'label.QORT05.TypeServices'
+      );
+      for (const p of group.items ?? []) {
+        const text: string = p.text ?? '';
+        const itemName = text.includes(' - ') ? text.substring(text.indexOf(' - ') + 3) : text;
+        flat.push({
+          value: p.value,
+          itemId: p.itemId,
+          itemCode: p.itemCode,
+          itemName,
+          productType: p.productType,
+          itemGroup: group.value, // 'GOODS'/'SERVICES' — ใช้กรองประเภทใน popup แยกจาก productType (ของบริการค่าไม่คงที่)
+          typeLabel,
+          brand: '',
+          model: '',
+          productTypeName: '',
+          subType: '',
+        });
+      }
     }
-    return undefined;
+    return flat;
   }
 
-  // โหลดอัตราบรรจุ (in_ratio_setup) ตามสินค้าที่เลือก
-  onProductChange(): void {
-    this.newItem.ratioSetupId = undefined;
-    this.ratioSetups = [];
-    // value ("F1"/"S1") unique; alias ใน SQL ครอบ "" บังคับ camelCase ตาม convention
-    const product = this.findProduct(this.newItem.productValue);
-    this.newItem.itemId = product?.itemId;
-    // ส่งเข้า Subject ให้ switchMap จัดการ ยกเลิก request เก่าอัตโนมัติถ้ายังไม่ resolve
-    this.productChange$.next({ itemId: this.newItem.itemId, productType: product?.productType });
+  // เปิด popup เลือกสินค้า/บริการแบบ multi-select — เลือกเสร็จเข้า pendingItems รอกรอกหน่วยนับ/ราคาก่อน commit
+  openItemPicker(): void {
+    const existingValues = this.detail.items
+      .filter(i => i.rowState !== 3)
+      .map(i => (i.productType === 'S' ? 'S' : 'F') + i.itemId);
+    const pendingValues = this.pendingItems.map(p => p.value);
+
+    this.md.openComponent({
+      content: SelectListModalComponent,
+      header: this.translate.instant('label.QORT05.SelectItemPopupHeader'),
+      size: 70,
+      data: {
+        items: this.flattenProducts(),
+        columns: [
+          { field: 'itemCode', headerKey: 'label.QORT05.ItemCode', width: '11%' },
+          { field: 'itemName', headerKey: 'label.QORT05.Item', width: '23%' },
+          { field: 'typeLabel', headerKey: 'label.QORT05.ProductType', width: '11%' },
+          { field: 'brand', headerKey: 'label.QORT05.Brand', width: '11%' },
+          { field: 'model', headerKey: 'label.QORT05.Model', width: '11%' },
+          { field: 'productTypeName', headerKey: 'label.QORT05.ItemTypeGroup', width: '11%' },
+          { field: 'subType', headerKey: 'label.QORT05.SubType', width: '22%' },
+        ],
+        searchFields: ['itemCode', 'itemName'],
+        valueField: 'value',
+        excludeValues: [...existingValues, ...pendingValues],
+        typeFilter: {
+          field: 'itemGroup',
+          options: [
+            { value: 'GOODS', labelKey: 'label.QORT05.TypeGoods' },
+            { value: 'SERVICES', labelKey: 'label.QORT05.TypeServices' },
+            { value: 'ALL', labelKey: 'label.ALL.All' },
+          ],
+        },
+      } as SelectListModalData
+    }).subscribe((selected: any[] | undefined) => {
+      if (!selected?.length) return;
+      for (const s of selected) {
+        const pending: PendingItem = {
+          value: s.value,
+          itemId: s.itemId,
+          itemCode: s.itemCode,
+          itemName: s.itemName,
+          productType: s.productType,
+          ratioSetupId: undefined,
+          ratioSetups: [],
+          exfacPrice: undefined,
+        };
+        this.pendingItems.push(pending);
+        // บริการ (productType 'S') ไม่มี ratio_setup — โหลดเฉพาะสินค้า
+        if (s.productType !== 'S') {
+          this.sv.ratioSetup(s.itemId, s.productType).subscribe(r => pending.ratioSetups = r);
+        }
+      }
+    });
+  }
+
+  removePendingItem(pending: PendingItem): void {
+    this.pendingItems = this.pendingItems.filter(p => p !== pending);
   }
 
   save(forceOverlap = false): void {
@@ -213,6 +278,8 @@ export class Qort05DetailComponent implements OnInit {
 
     this.sv.save({
       plId: this.detail.plId,
+      // ส่งรหัสที่กรอกเองเฉพาะตอนสร้างใหม่+ปิด auto เท่านั้น ไม่งั้นปล่อยให้ backend gen ให้เหมือนเดิม
+      plCode: (this.isNew && !this.plCodeAuto) ? this.detail.plCode?.trim() : undefined,
       plType: this.detail.plType,
       plNameTha: this.detail.plNameTha,
       plNameEng: this.detail.plNameEng,
@@ -285,12 +352,20 @@ export class Qort05DetailComponent implements OnInit {
       return false;
     }
     if (this.isRevision) return true;
+    if (this.isNew && !this.plCodeAuto && !this.detail.plCode?.trim()) {
+      this.ms.warning('label.QORT05.PleaseEnterPlCode');
+      return false;
+    }
     if (!this.detail.plType) {
       this.ms.warning('label.QORT05.PleaseSelectPlType');
       return false;
     }
     if (!this.detail.plNameTha?.trim()) {
       this.ms.warning('label.QORT05.PleaseEnterPlNameTha');
+      return false;
+    }
+    if (!this.detail.plNameEng?.trim()) {
+      this.ms.warning('label.QORT05.PleaseEnterPlNameEng');
       return false;
     }
     if (!this.detail.currCode) {
@@ -339,36 +414,39 @@ export class Qort05DetailComponent implements OnInit {
     });
   }
 
+  // commit สินค้า/บริการที่เลือกไว้ใน pendingItems (จาก popup) เข้าตารางหลักทีเดียว
   addItem(): void {
-    if (!this.newItem.productValue) {
+    if (!this.pendingItems.length) {
       this.ms.warning('label.QORT05.PleaseSelectItem');
       return;
     }
-    const product = this.findProduct(this.newItem.productValue);
-    const isService = product?.productType === 'S';
     // บริการ (iv_service_item) ไม่มี ratio_setup/หน่วยนับ — บังคับเลือกหน่วยนับเฉพาะสินค้า (in_goods)
-    if (!isService && !this.newItem.ratioSetupId) {
-      this.ms.warning('label.QORT05.PleaseSelectRatio');
-      return;
+    for (const p of this.pendingItems) {
+      if (p.productType !== 'S' && !p.ratioSetupId) {
+        this.ms.warning('label.QORT05.PleaseSelectRatio');
+        return;
+      }
     }
-    const ratio = this.ratioSetups.find(r => r.value === this.newItem.ratioSetupId);
-    this.detail.items.push({
-      plDetailId: '',
-      itemId: product?.itemId,
-      itemCode: product?.itemCode,
-      itemName: product?.text,
-      productType: product?.productType,
-      ratioSetupId: this.newItem.ratioSetupId ?? null,
-      ratioSetupName: ratio?.text,
-      unitId: ratio?.unitId ?? null,  // หน่วยนับ ดึงจาก ratio ที่เลือก, null สำหรับบริการ
-      exfacPrice: this.newItem.exfacPrice,
-      origExfacPrice: this.newItem.exfacPrice,
-      lineStatus: 'N',
-      // โหมด revision: บรรทัดเพิ่มใหม่ = "เพิ่ม (A)" (ล็อกไม่ให้เปลี่ยน flag), โหมดปกติ = N
-      revisionFlag: this.isRevisionView ? 'A' : 'N',
-      rowState: 1
-    });
-    this.newItem = { productValue: null };
+    for (const p of this.pendingItems) {
+      const ratio = p.ratioSetups.find(r => r.value === p.ratioSetupId);
+      this.detail.items.push({
+        plDetailId: '',
+        itemId: p.itemId,
+        itemCode: p.itemCode,
+        itemName: p.itemName,
+        productType: p.productType,
+        ratioSetupId: p.ratioSetupId ?? null,
+        ratioSetupName: ratio?.text,
+        unitId: ratio?.unitId ?? null,  // หน่วยนับ ดึงจาก ratio ที่เลือก, null สำหรับบริการ
+        exfacPrice: p.exfacPrice,
+        origExfacPrice: p.exfacPrice,
+        lineStatus: 'N',
+        // โหมด revision: บรรทัดเพิ่มใหม่ = "เพิ่ม (A)" (ล็อกไม่ให้เปลี่ยน flag), โหมดปกติ = N
+        revisionFlag: this.isRevisionView ? 'A' : 'N',
+        rowState: 1
+      });
+    }
+    this.pendingItems = [];
   }
 
   removeItem(item: QoPriceItemDTO): void {
@@ -387,25 +465,44 @@ export class Qort05DetailComponent implements OnInit {
     }
   }
 
-  addCustomer(): void {
-    if (!this.newArCode.trim()) { this.ms.warning('label.QORT05.PleaseSelectCustomer'); return; }
-
-    // กันเพิ่มลูกค้าคนเดิมซ้ำ — เทียบเฉพาะแถวที่ยังไม่ถูกลบ (rowState !== 3)
-    const dup = this.detail.customers.some(c => c.rowState !== 3 && c.arCode === this.newArCode);
-    if (dup) { this.ms.warning('label.QORT05.CustomerAlreadyAdded'); return; }
-
-    const found = this.master?.ddlCustomer?.find(c => c.value === this.newArCode);
-    this.detail.customers.push({
-      plArId: '',
-      arCode: this.newArCode,
-      arName: found?.text,
-      // โหมด revision: ลูกค้าที่เพิ่มใหม่ = "เพิ่ม (A)"
-      revisionFlag: this.isRevisionView ? 'A' : 'N',
-      // เงื่อนไขรายแถวตามโหมดที่เลือกอยู่ขณะเพิ่ม (เฉพาะ/ยกเว้น) — เผื่อรองรับกรณีสลับโหมดในอนาคต
-      custCond: this.detail.customerCond,
-      rowState: 1
+  // เปิด popup เลือกลูกค้าแบบ multi-select — ไม่มี field เพิ่มเติมต่อรายการ จึง commit เข้าตารางหลักทันทีที่ปิด popup
+  openCustomerPicker(): void {
+    const existingArCodes = this.detail.customers.filter(c => c.rowState !== 3).map(c => c.arCode);
+    const items = (this.master?.ddlCustomer ?? []).map((c: any) => {
+      const text: string = c.text ?? '';
+      const arName = text.includes(' - ') ? text.substring(text.indexOf(' - ') + 3) : text;
+      return { value: c.value, arCode: c.value, arName };
     });
-    this.newArCode = '';
+
+    this.md.openComponent({
+      content: SelectListModalComponent,
+      header: this.translate.instant('label.QORT05.SelectCustomerPopupHeader'),
+      size: 60,
+      data: {
+        items,
+        columns: [
+          { field: 'arCode', headerKey: 'label.QORT05.Customer', width: '30%' },
+          { field: 'arName', headerKey: 'label.QORT05.ArCode', width: '70%' },
+        ],
+        searchFields: ['arCode', 'arName'],
+        valueField: 'value',
+        excludeValues: existingArCodes,
+      } as SelectListModalData
+    }).subscribe((selected: any[] | undefined) => {
+      if (!selected?.length) return;
+      for (const s of selected) {
+        this.detail.customers.push({
+          plArId: '',
+          arCode: s.arCode,
+          arName: s.arName,
+          // โหมด revision: ลูกค้าที่เพิ่มใหม่ = "เพิ่ม (A)"
+          revisionFlag: this.isRevisionView ? 'A' : 'N',
+          // เงื่อนไขรายแถวตามโหมดที่เลือกอยู่ขณะเพิ่ม (เฉพาะ/ยกเว้น) — เผื่อรองรับกรณีสลับโหมดในอนาคต
+          custCond: this.detail.customerCond,
+          rowState: 1
+        });
+      }
+    });
   }
 
   // เปลี่ยน "เงื่อนไขลูกค้า" (ทุกคน/เฉพาะ/ยกเว้น)

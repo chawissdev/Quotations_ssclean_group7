@@ -21,6 +21,8 @@ namespace Application.Features.QORT05.Command
         {
             // ถ้า PlId = Guid.Empty = สร้างใหม่, มีค่า = แก้ไข
             public Guid PlId { get; set; }
+            // รหัสแฟ้มราคาที่ผู้ใช้กรอกเอง (ปิด auto) — ใช้เฉพาะตอนสร้างใหม่ (PlId = Guid.Empty); ว่าง/null = ให้ระบบ gen ให้เหมือนเดิม
+            public string? PlCode { get; set; }
             public string? PlType { get; set; }
             public string? PlNameTha { get; set; }
             public string? PlNameEng { get; set; }
@@ -52,10 +54,25 @@ namespace Application.Features.QORT05.Command
                 if (request.PlId == Guid.Empty)
                 {
                     // === CREATE ===
+                    // ปิด auto (ผู้ใช้กรอกรหัสเอง) → เช็คซ้ำก่อน ไม่งั้น gen ให้เหมือนเดิม
+                    string plCode;
+                    if (!string.IsNullOrWhiteSpace(request.PlCode))
+                    {
+                        plCode = request.PlCode.Trim();
+                        var duplicate = await _context.Set<QoPriceMaster>()
+                            .AnyAsync(x => x.OuCode == "1001" && x.PlCode == plCode, cancellationToken);
+                        if (duplicate)
+                            throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05030");
+                    }
+                    else
+                    {
+                        plCode = await GeneratePlCodeAsync(request.PlType!, cancellationToken);
+                    }
+
                     master = new QoPriceMaster
                     {
                         OuCode = "1001",
-                        PlCode = await GeneratePlCodeAsync(request.PlType!, cancellationToken),
+                        PlCode = plCode,
                         RevNo = 0,
                         IsMaxRev = true,
                         Status = "N",
@@ -136,6 +153,9 @@ namespace Application.Features.QORT05.Command
 
                 if (string.IsNullOrWhiteSpace(request.PlNameTha))
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05014");
+
+                if (string.IsNullOrWhiteSpace(request.PlNameEng))
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05029");
 
                 if (string.IsNullOrWhiteSpace(request.CurrCode))
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05015");
