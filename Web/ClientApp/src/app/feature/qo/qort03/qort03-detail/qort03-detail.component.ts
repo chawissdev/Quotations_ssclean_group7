@@ -143,18 +143,18 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
   private validateRequiredFields(): boolean {
     const missing: string[] = [];
 
-    if (!this.ar.groupCode) missing.push('กลุ่มข้อมูล');
-    if (!this.ar.effective) missing.push('วันที่เริ่มติดต่อ');
-    if (!this.ar.arNameTha?.trim()) missing.push('ชื่อลูกค้า (ไทย)');
-    if (!this.ar.arNameEng?.trim()) missing.push('ชื่อลูกค้า (English)');
-    if (!this.ar.zoneCode) missing.push('เขตการขาย');
-    if (!this.ar.salesGroup) missing.push('ช่องทางการขาย');
-    if (!this.ar.soMaintypeId) missing.push('ประเภทการขาย');
-    if (!this.ar.salesId?.trim()) missing.push('พนักงานขาย');
-    if (!this.ar.refDoctype?.trim()) missing.push('เอกสารผู้เสียภาษี');
+    if (!this.ar.groupCode) missing.push(this.translate.instant('label.QORT03.GroupCode'));
+    if (!this.ar.effective) missing.push(this.translate.instant('label.QORT03.Effective'));
+    if (!this.ar.arNameTha?.trim()) missing.push(this.translate.instant('label.QORT03.ArNameTha'));
+    if (!this.ar.arNameEng?.trim()) missing.push(this.translate.instant('label.QORT03.ArNameEng'));
+    if (!this.ar.zoneCode) missing.push(this.translate.instant('label.QORT03.ZoneCode'));
+    if (!this.ar.salesGroup) missing.push(this.translate.instant('label.QORT03.SalesGroup'));
+    if (!this.ar.soMaintypeId) missing.push(this.translate.instant('label.QORT03.SoMaintypeId'));
+    if (!this.ar.salesId?.trim()) missing.push(this.translate.instant('label.QORT03.SalesId'));
+    if (!this.ar.refDoctype?.trim()) missing.push(this.translate.instant('label.QORT03.RefDoctype'));
 
     if (missing.length > 0) {
-      this.ms.warning(`กรุณากรอกข้อมูลให้ครบถ้วน: ${missing.join(', ')}`);
+      this.ms.warning(this.translate.instant('label.QORT03.ValidationMissingFields', { 0: missing.join(', ') }));
       return false;
     }
     return true;

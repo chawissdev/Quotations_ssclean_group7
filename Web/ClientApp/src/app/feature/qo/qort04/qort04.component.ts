@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { NotifyService } from '@app/core/services/notify.service';
 import { ModalService } from '@app/shared/components/modal/modal.service';
 import { I18nService } from '@app/core/services/i18n.service';
+import { TranslateService } from '@ngx-translate/core';
 import { QoArListDTO, QoArMasterData } from '@app/models/qo/qo-ar.model';
 import { Qort04Service, Qort04ListQuery } from './qort04.service';
 import { filter, switchMap, forkJoin, of, Subscription } from 'rxjs';
@@ -45,7 +46,8 @@ export class Qort04Component implements OnInit, OnDestroy {
     private activatedRoute: ActivatedRoute,
     private ms: NotifyService,
     private md: ModalService,
-    private i18n: I18nService
+    private i18n: I18nService,
+    private translate: TranslateService
   ) {}
 
   ngOnInit(): void {
@@ -96,21 +98,21 @@ export class Qort04Component implements OnInit, OnDestroy {
   approveSelected(): void {
     if (!this.selectedRows.length) return;
     const ids = this.selectedRows.map(r => r.arMasterId);
-    this.md.confirm(`ต้องการอนุมัติ ${ids.length} รายการหรือไม่?`).pipe(
+    this.md.confirm(this.translate.instant('label.QORT06.ConfirmApprove', { 0: ids.length })).pipe(
       filter(c => c),
       switchMap(() => this.sv.approve(ids)),
       switchMap(() => this.sv.list(this.filterQuery))
     ).subscribe(list => {
       this.arList = list;
       this.selectedRows = [];
-      this.ms.success('อนุมัติเรียบร้อย');
+      this.ms.success(this.translate.instant('label.QORT09.ApproveSuccess'));
     });
   }
 
   // ส่งกลับทุกแถวที่เลือก (ยิงทีละรายการแบบ forkJoin) — ไม่ต้องระบุเหตุผล
   rejectSelected(): void {
     if (!this.selectedRows.length) return;
-    this.md.confirm(`ต้องการส่งกลับ ${this.selectedRows.length} รายการหรือไม่?`).pipe(
+    this.md.confirm(this.translate.instant('label.QORT06.ConfirmReject', { 0: this.selectedRows.length })).pipe(
       filter(c => c),
       switchMap(() => {
         const rejects = this.selectedRows.map(r => this.sv.reject(r.arMasterId));
@@ -120,7 +122,7 @@ export class Qort04Component implements OnInit, OnDestroy {
     ).subscribe(list => {
       this.arList = list;
       this.selectedRows = [];
-      this.ms.success('ส่งกลับเรียบร้อย');
+      this.ms.success(this.translate.instant('label.QORT09.RejectSuccess'));
     });
   }
 }
