@@ -1,4 +1,4 @@
-﻿using Application.Interfaces;
+using Application.Interfaces;
 using Domain.Events;
 using Infrastructure.Services;
 using Microsoft.Extensions.Configuration;
@@ -31,6 +31,7 @@ public static class DependencyInjection
             return new BackgroundTaskQueue(queueCapacity,ctx.GetRequiredService<IHubContext<JobHub>>());
         });
         services.AddScoped<IActivityLogService, ActivityLogService>();
+        services.AddScoped<IContentStorageService, SupabaseContentStorageService>();
 
         return services;
     }
