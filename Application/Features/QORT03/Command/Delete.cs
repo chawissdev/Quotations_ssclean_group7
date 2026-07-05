@@ -27,7 +27,7 @@ namespace Application.Features.QORT03.Command
             {
                 var ar = await _context.Set<QoArMaster>()
                     .FirstOrDefaultAsync(x => x.ArMasterId == request.ArMasterId, cancellationToken)
-                    ?? throw new Exception("ไม่พบข้อมูลลูกค้า");
+                    ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT03007");
 
                 // ลบได้เฉพาะสถานะ N/R หรือ A ที่เลิกใช้งานแล้ว
                 bool isApprovedInactive = ar.ArStatus == "A" && ar.Active == false;

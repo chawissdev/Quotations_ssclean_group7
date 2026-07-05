@@ -1,4 +1,4 @@
-using Application.Interfaces;
+﻿using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -45,10 +45,10 @@ namespace Application.Features.QODT01.Query
                     return new List<Item>();
 
                 var arCode = request.ArCode.Trim();
-                var activeOn = (request.ActiveOn ?? DateTime.Today).Date;
+                var activeOn = LaterDate(request.ActiveOn ?? DateTime.Today, DateTime.Today);
 
                 var listedProIds = (await _context.Set<QoProAr>()
-                    .Where(x => x.ArCode == arCode && x.RevisionFlag != "D")
+                    .Where(x => x.ArCode == arCode && x.RevisionFlag != "D" && x.RevisionFlag != "C")
                     .Select(x => x.ProId)
                     .ToListAsync(cancellationToken))
                     .ToHashSet();
@@ -87,7 +87,7 @@ namespace Application.Features.QODT01.Query
                     EndDate = p.EndDate,
                     CurrCode = p.CurrCode,
                     Status = p.Status,
-                    StatusName = "อนุมัติ",
+                    StatusName = "à¸­à¸™à¸¸à¸¡à¸±à¸•à¸´",
                     ProType = p.ProTypeId.HasValue && typeNames.TryGetValue(p.ProTypeId.Value, out var typeName)
                         ? typeName
                         : null
@@ -104,6 +104,14 @@ namespace Application.Features.QODT01.Query
                     _ => true
                 };
             }
-        }
+
+            private static DateTime LaterDate(DateTime left, DateTime right)
+            {
+                left = left.Date;
+                right = right.Date;
+                return left > right ? left : right;
+            }        }
     }
 }
+
+

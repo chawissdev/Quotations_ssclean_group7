@@ -47,10 +47,35 @@ export class Qort11Component implements OnInit {
     });
   }
 
+  private optionValue(value: any): string | undefined {
+    if (value == null || value === '') return undefined;
+    if (typeof value === 'string') return value;
+    return value.value ?? value.customerCode ?? value.currCode ?? value.arCode;
+  }
+
+  onCustomerSelect(event: any): void {
+    this.filter.arCode = this.optionValue(event?.value ?? event);
+  }
+
+  onCurrencySelect(event: any): void {
+    this.filter.currCode = this.optionValue(event?.value ?? event);
+  }
+
+  private buildSearchFilter(): any {
+    return {
+      ...this.filter,
+      arCode: this.optionValue(this.filter.arCode ?? this.selectedCustomer),
+      currCode: this.optionValue(this.filter.currCode ?? this.selectedCurrency),
+    };
+  }
+
   search(): void {
     // ใช้ endpoint เฉพาะ qort11/list — กรอง status='A' + เฉพาะ revision ล่าสุดฝั่ง backend
     // (หน้านี้แสดงเฉพาะโปรที่อนุมัติแล้วเท่านั้น ถึงจะ revise ได้)
-    this.sv.list(this.filter).subscribe(list => this.proList = list ?? []);
+    const filter = this.buildSearchFilter();
+    this.filter.arCode = filter.arCode;
+    this.filter.currCode = filter.currCode;
+    this.sv.list(filter).subscribe(list => this.proList = list ?? []);
   }
 
   clearFilter(): void {

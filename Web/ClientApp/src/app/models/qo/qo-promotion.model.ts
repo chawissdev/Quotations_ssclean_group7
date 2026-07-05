@@ -89,7 +89,7 @@ export interface QoProArDTO {
   arCode: string;
   arNameTha?: string;
   arName?: string;          // ชื่อลูกค้าที่เติมจาก master.customers (qo_pro_ar ไม่เก็บชื่อ)
-  revisionFlag?: string;    // โหมด revision (QORT11): N=คงเดิม, E=ปรับราคา, D=ยกเลิก, A=เพิ่ม
+  revisionFlag?: string;
   rowState: RowState;
 }
 
@@ -107,7 +107,6 @@ export interface QoProCondDTO {
   // สำหรับ Card แถม
   flagEvery?: boolean;    // "ทุก ๆ การซื้อ" (ตรงกับ backend FlagEvery)
   freeQty?: number;
-  revisionFlag?: string;  // โหมด revision (QORT11)
   rowState: RowState;
 }
 
@@ -128,7 +127,6 @@ export interface QoProDetailDTO {
   qty?: number;
   active?: boolean;
   freeLinkSeq?: number;   // Link# สำหรับแถม 1:1
-  revisionFlag?: string;  // โหมด revision (QORT11)
   rowState: RowState;
 }
 
@@ -197,6 +195,7 @@ export function promoRevisionFlagLabelKey(flag: string | undefined | null): stri
     case 'N': return 'label.QORT09.RevFlagKeep';
     case 'E': return 'label.QORT09.RevFlagAdjust';
     case 'D': return 'label.QORT09.RevFlagCancel';
+    case 'C': return 'label.QORT09.RevFlagCancel';
     case 'A': return 'label.QORT09.RevFlagAdd';
     default:  return '';
   }

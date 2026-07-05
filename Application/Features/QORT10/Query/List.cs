@@ -68,8 +68,18 @@ namespace Application.Features.QORT10.Query
                 if (!string.IsNullOrEmpty(request.CurrCode)) query = query.Where(x => x.CurrCode == request.CurrCode);
                 // กรองตามลูกค้า: เลือกเฉพาะโปรที่มี ar_code นี้ใน qo_pro_ar
                 if (!string.IsNullOrEmpty(request.ArCode))
-                    query = query.Where(x => _context.Set<QoProAr>()
-                        .Any(a => a.ProId == x.ProId && a.ArCode == request.ArCode));
+                    query = query.Where(x =>
+                        x.CustomerCond == null || x.CustomerCond == 0
+                        || (x.CustomerCond == 1 && _context.Set<QoProAr>()
+                            .Any(a => a.ProId == x.ProId
+                                && a.ArCode == request.ArCode
+                                && a.RevisionFlag != "D"
+                                && a.RevisionFlag != "C"))
+                        || (x.CustomerCond == 2 && !_context.Set<QoProAr>()
+                            .Any(a => a.ProId == x.ProId
+                                && a.ArCode == request.ArCode
+                                && a.RevisionFlag != "D"
+                                && a.RevisionFlag != "C")));
                 // "วันที่มีผลจาก-ถึง" = ช่วงของโปรต้องอยู่ในช่วงที่เลือกทั้งหมด (รวมขอบ):
                 // start_date ต้องไม่เร็วกว่า "จาก" และ end_date ต้องไม่ช้ากว่า "ถึง" (ไม่ใช่ overlap)
                 if (request.StartDateFrom.HasValue) query = query.Where(x => x.StartDate >= request.StartDateFrom);

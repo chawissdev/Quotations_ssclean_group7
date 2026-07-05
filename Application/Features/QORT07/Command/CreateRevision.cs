@@ -202,6 +202,11 @@ namespace Application.Features.QORT07.Command
                         if (item.PlDetailId == Guid.Empty || !sourceById.TryGetValue(item.PlDetailId, out var src))
                             throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05028");
 
+                        // ปรับราคา (E) ต้องกรอกราคาขายใหม่เสมอ — กันเผลอส่ง flag=E มาโดยไม่มีราคา (จะเงียบๆ ใช้ราคาเดิมโดยไม่รู้ตัว)
+                        // validate ซ้ำที่ backend เพราะ frontend เช็คอย่างเดียวไม่พอ (Architecture Guideline 4.4)
+                        if (flag == "E" && item.ExfacPrice == null)
+                            throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05031");
+
                         line = new QoPriceDetail
                         {
                             PlId = newMaster.PlId,

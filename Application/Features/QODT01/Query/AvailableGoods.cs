@@ -56,7 +56,7 @@ namespace Application.Features.QODT01.Query
                 if (string.IsNullOrWhiteSpace(request.ArCode))
                     return new List<Item>();
 
-                var activeOn = request.ActiveOn?.Date ?? DateTime.Today;
+                var activeOn = LaterDate(request.ActiveOn ?? DateTime.Today, DateTime.Today);
                 var resolvedPlId = request.PlId.HasValue && request.PlId.Value != Guid.Empty
                     ? request.PlId.Value
                     : await PriceListResolver.ResolvePrimaryPlIdAsync(
@@ -67,16 +67,19 @@ namespace Application.Features.QODT01.Query
 
                 var plIds = new List<Guid> { resolvedPlId.Value };
 
-                var priceMastersList = await _context.Set<QoPriceMaster>()
+                var priceMastersList = (await _context.Set<QoPriceMaster>()
                     .Where(x => x.OuCode == "1001" && plIds.Contains(x.PlId) && x.Status == "A")
-                    .ToListAsync(cancellationToken);
+                    .ToListAsync(cancellationToken))
+                    .Where(x => IsPriceMasterActive(x, activeOn))
+                    .ToList();
                 var priceMasters = priceMastersList.GroupBy(x => x.PlId).ToDictionary(g => g.Key, g => g.First());
 
                 if (!priceMasters.Any())
                     return new List<Item>();
 
+                var activePlIds = priceMasters.Keys.ToList();
                 var priceDetails = await _context.Set<QoPriceDetail>()
-                    .Where(x => x.OuCode == "1001" && x.LineStatus == "A" && plIds.Contains(x.PlId))
+                    .Where(x => x.OuCode == "1001" && x.LineStatus == "A" && activePlIds.Contains(x.PlId))
                     .ToListAsync(cancellationToken);
 
                 var itemIds = priceDetails.Select(x => x.ItemId).Distinct().ToList();
@@ -159,6 +162,21 @@ namespace Application.Features.QODT01.Query
                 }
 
                 return result.OrderBy(x => x.ItemCode).ThenBy(x => x.PlCode).ToList();
+            }
+
+            private static DateTime LaterDate(DateTime left, DateTime right)
+            {
+                left = left.Date;
+                right = right.Date;
+                return left > right ? left : right;
+            }
+
+            private static bool IsPriceMasterActive(QoPriceMaster priceMaster, DateTime activeOn)
+            {
+                return priceMaster.StartDate.HasValue
+                    && priceMaster.EndDate.HasValue
+                    && priceMaster.StartDate.Value.UtcDateTime.Date <= activeOn.Date
+                    && priceMaster.EndDate.Value.UtcDateTime.Date >= activeOn.Date;
             }
         }
     }

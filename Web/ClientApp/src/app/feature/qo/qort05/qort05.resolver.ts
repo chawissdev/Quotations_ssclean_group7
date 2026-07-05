@@ -15,8 +15,8 @@ export const qoPriceDetail: ResolveFn<QoPriceDetailHeaderDTO> =
     if (st.sourcePlId) return sv.revisionTemplate(st.sourcePlId);
     // เปิดเอกสารเดิม
     if (st.plId) return sv.detail(st.plId);
-    // สร้างเอกสารใหม่ปกติ
-    return { plId: '', items: [], customers: [] } as QoPriceDetailHeaderDTO;
+    // สร้างเอกสารใหม่ปกติ — customerCond default '0' (ลูกค้าทั้งหมด) กันหน้าจอไม่มี radio ไหนถูกติ๊กไว้
+    return { plId: '', items: [], customers: [], customerCond: '0' } as QoPriceDetailHeaderDTO;
   };
 
 export const qoPriceMaster: ResolveFn<QoPriceMasterData> =

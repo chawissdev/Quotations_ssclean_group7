@@ -120,7 +120,11 @@ namespace Application.Features.QORT05.Command
                 master.StartDate = effectiveStartDate;
                 master.EndDate = request.EndDate;
                 // Standard price → force all customers (0)
-                master.CustomerCond = request.PlType == "N" ? "0" : request.CustomerCond;
+                // Specific price → ใช้ตามที่ผู้ใช้เลือก แต่ถ้าไม่ได้เลือกอะไรมาเลย (null/ว่าง) default เป็น "ลูกค้าทั้งหมด" (0)
+                // กันไม่ให้ insert customer_cond เป็น null ชน NOT NULL constraint (23502)
+                master.CustomerCond = request.PlType == "N"
+                    ? "0"
+                    : (string.IsNullOrWhiteSpace(request.CustomerCond) ? "0" : request.CustomerCond);
                 master.Remark = request.Remark;
 
                 // Overlap check before save
@@ -231,8 +235,11 @@ namespace Application.Features.QORT05.Command
                     ).FirstOrDefaultAsync(token);
 
                     if (overlap != null)
-                        throw new Exception(
-                            $"CONFIRM:วันที่เริ่มต้น - สิ้นสุดซ้ำซ้อนกับแฟ้มราคา {overlap.PlCode}:{overlap.RevNo} ต้องการดำเนินการต่อหรือไม่?");
+                        throw new RestException(
+                            HttpStatusCode.BadRequest,
+                            true,
+                            "message.QORT05032",
+                            $"{overlap.PlCode}:{overlap.RevNo}");
                 }
             }
 

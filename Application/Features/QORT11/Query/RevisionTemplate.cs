@@ -52,6 +52,13 @@ namespace Application.Features.QORT11.Query
                 if (source.EndDate < DateTime.Now.Date)
                     throw new Exception("โปรโมชั่นนี้สิ้นสุดการใช้งานแล้ว ไม่สามารถสร้าง Revision ใหม่ได้");
 
+                // rev ถัดไป = MAX(rev_no) ของ pro_no นี้ + 1 (ไม่ใช่ source.ProRev + 1)
+                // กันชนกับ revision ที่เคยถูกยกเลิกไปแล้ว เช่น สร้าง rev1 แล้วยกเลิก, is_max_rev คืนให้ rev0
+                // ถ้าใช้ source(0)+1 จะได้ rev1 ซ้ำกับที่ยกเลิกไป — ต้องข้ามไปเป็น rev ถัดจากตัวสูงสุดจริง
+                var maxRev = await _context.Set<QoProMaster>()
+                    .Where(x => x.OuCode == source.OuCode && x.ProNo == source.ProNo)
+                    .MaxAsync(x => (int?)x.ProRev, cancellationToken) ?? source.ProRev;
+
                 var itemIds = source.Details.Where(d => d.ItemId.HasValue).Select(d => d.ItemId.Value).Distinct().ToList();
                 var goodsNames = await _context.Set<InGoods>()
                     .Where(g => itemIds.Contains(g.ItemId))
@@ -66,7 +73,7 @@ namespace Application.Features.QORT11.Query
                     IsRevision = true,
                     SourceProId = source.ProId,
                     ProNo = source.ProNo,
-                    ProRev = source.ProRev + 1,    // โชว์ rev ถัดไป
+                    ProRev = maxRev + 1,           // โชว์ rev ถัดไป (MAX(rev_no)+1)
                     IsMaxRev = true,
                     ProTypeId = source.ProTypeId,
                     ProDescTh = source.ProDescTh,

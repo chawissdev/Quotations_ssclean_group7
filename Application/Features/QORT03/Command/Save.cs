@@ -93,7 +93,7 @@ namespace Application.Features.QORT03.Command
                     var dup = _context.Set<QoArMaster>()
                         .Where(x => x.OuCode == "1001" && x.ArNameTha == request.ArNameTha)
                         .FirstOrDefault();
-                    if (dup != null) throw new Exception("ชื่อลูกค้าซ้ำในระบบ");
+                    if (dup != null) throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT03008");
 
                     ar = new QoArMaster
                     {
@@ -110,7 +110,7 @@ namespace Application.Features.QORT03.Command
                     ar = await _context.Set<QoArMaster>()
                         .Where(x => x.ArMasterId == request.ArMasterId)
                         .FirstOrDefaultAsync(cancellationToken)
-                        ?? throw new Exception("ไม่พบข้อมูลลูกค้า");
+                        ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT03007");
 
                     if (ar.ArStatus == "A")
                         throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT03001");
@@ -192,18 +192,23 @@ namespace Application.Features.QORT03.Command
             {
                 var missing = new List<string>();
 
-                if (string.IsNullOrWhiteSpace(request.GroupCode)) missing.Add("กลุ่มข้อมูล");
-                if (request.Effective == null) missing.Add("วันที่เริ่มติดต่อ");
-                if (string.IsNullOrWhiteSpace(request.ArNameTha)) missing.Add("ชื่อลูกค้า (ไทย)");
-                if (string.IsNullOrWhiteSpace(request.ArNameEng)) missing.Add("ชื่อลูกค้า (English)");
-                if (string.IsNullOrWhiteSpace(request.ZoneCode)) missing.Add("เขตการขาย");
-                if (string.IsNullOrWhiteSpace(request.SalesGroup)) missing.Add("ช่องทางการขาย");
-                if (string.IsNullOrWhiteSpace(request.SoMaintypeId)) missing.Add("ประเภทการขาย");
-                if (string.IsNullOrWhiteSpace(request.SalesId)) missing.Add("พนักงานขาย");
-                if (string.IsNullOrWhiteSpace(request.RefDoctype)) missing.Add("เอกสารผู้เสียภาษี");
+                if (string.IsNullOrWhiteSpace(request.GroupCode)) missing.Add("label.QORT03.GroupCode");
+                if (request.Effective == null) missing.Add("label.QORT03.Effective");
+                if (string.IsNullOrWhiteSpace(request.ArNameTha)) missing.Add("label.QORT03.ArNameTha");
+                if (string.IsNullOrWhiteSpace(request.ArNameEng)) missing.Add("label.QORT03.ArNameEng");
+                if (string.IsNullOrWhiteSpace(request.ZoneCode)) missing.Add("label.QORT03.ZoneCode");
+                if (string.IsNullOrWhiteSpace(request.SalesGroup)) missing.Add("label.QORT03.SalesGroup");
+                if (string.IsNullOrWhiteSpace(request.SoMaintypeId)) missing.Add("label.QORT03.SoMaintypeId");
+                if (string.IsNullOrWhiteSpace(request.SalesId)) missing.Add("label.QORT03.SalesId");
+                if (string.IsNullOrWhiteSpace(request.RefDoctype)) missing.Add("label.QORT03.RefDoctype");
 
                 if (missing.Count > 0)
-                    throw new Exception($"กรุณากรอกข้อมูลให้ครบถ้วน: {string.Join(", ", missing)}");
+                {
+                    var errors = new List<ErrorMessage>();
+                    foreach (var field in missing)
+                        errors.Add(new ErrorMessage(true, "message.QORT03009", field));
+                    throw new RestException(HttpStatusCode.BadRequest, errors, true);
+                }
             }
 
             // gen ar_code เลข 5 หลักเริ่มที่ 10001 ไล่หาเลขว่างถัดไป

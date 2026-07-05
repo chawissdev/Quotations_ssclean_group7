@@ -48,6 +48,9 @@ namespace Application.Features.QORT09.Command
             if (!startDate.HasValue || !endDate.HasValue)
                 throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09010");
 
+            if (endDate.Value.Date < DateTime.Now.Date)
+                throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT11003");
+
             if (startDate >= endDate)
                 throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09011");
 
@@ -143,6 +146,11 @@ namespace Application.Features.QORT09.Command
 
                     if (freeLink.HasValue && freeLink.Value && !detail.FreeLinkSeq.HasValue)
                         throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09024");
+
+                    // จำนวนสินค้าแถมต่อชุด (qty) เป็นข้อมูลบังคับ — เอาไปคูณคำนวณจำนวนแถมจริงตอนสั่งซื้อ
+                    // (PromotionDiscountCalculator ใช้ f.Qty ?? 1 อยู่ตอนนี้ ถ้าไม่บังคับจะเงียบๆ ใช้ 1 แทนโดยผู้ใช้ไม่รู้ตัว)
+                    if (!detail.Qty.HasValue || detail.Qty <= 0)
+                        throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09047");
                 }
 
                 // Promotion prices should not be negative

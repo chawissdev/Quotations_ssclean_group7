@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
 using System.Collections.Generic;
@@ -25,7 +25,7 @@ internal class ProgramCodeAuthorizationHandler : AuthorizationHandler<ProgramCod
         {
             string ctrlName = descriptor.ControllerName.ToLower();
             List<string> programCodes = context.User.Claims.Where(x => x.Type == ClaimTypes.Role).Select(s => s.Value).ToList();
-            programCodes.AddRange(["Localize", "Menu", "Parameter", "Demo", "Setting"]);
+            programCodes.AddRange(["Localize", "Menu", "Parameter", "Demo", "Setting", "Content"]);
 
             if (programCodes.Any(a => a.ToLower() == ctrlName)) context.Succeed(requirement);
             else context.Fail();

@@ -266,7 +266,7 @@ namespace Application.Features.QODT01.Query
 
                 // Promotions for this customer
                 var proIds = (await _context.Set<QoProAr>()
-                    .Where(x => x.ArCode == detail.ArCode && x.RevisionFlag != "D")
+                    .Where(x => x.ArCode == detail.ArCode && x.RevisionFlag != "D" && x.RevisionFlag != "C")
                     .Select(x => x.ProId)
                     .ToListAsync(cancellationToken))
                     .ToHashSet();

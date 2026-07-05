@@ -1,4 +1,4 @@
-﻿using Application.Interfaces;
+using Application.Interfaces;
 using MediatR;
 using System;
 using System.Text.Json;
@@ -12,7 +12,7 @@ public class Detail
     public class Query : IRequest<Object>
     {
         public string Group { get; set; }
-        public string Code { get; set; }
+        public string? Code { get; set; }
     }
     public class Handler : IRequestHandler<Query, Object>
     {

@@ -58,19 +58,6 @@
                         styleClass="w-full">
                     </p-dropdown>
                 </div>
-                <!-- แถว 3: ตั้งแต่สินค้า | ถึงสินค้า -->
-                <div class="col-12 lg:col-6 p-fluid">
-                    <p-dropdown [(ngModel)]="filterQuery.itemCodeFrom" [options]="itemOptions" optionLabel="text" optionValue="value"
-                        [placeholder]="'label.QORT07.ItemCodeFrom' | translate" [showClear]="true" [filter]="true" filterBy="text"
-                        styleClass="w-full">
-                    </p-dropdown>
-                </div>
-                <div class="col-12 lg:col-6 p-fluid">
-                    <p-dropdown [(ngModel)]="filterQuery.itemCodeTo" [options]="itemOptions" optionLabel="text" optionValue="value"
-                        [placeholder]="'label.QORT07.ItemCodeTo' | translate" [showClear]="true" [filter]="true" filterBy="text"
-                        styleClass="w-full">
-                    </p-dropdown>
-                </div>
                 <!-- แถว 4: แฟ้มราคา | Revision | เฉพาะ Revision ล่าสุด -->
                 <div class="col-12 lg:col-4 p-fluid">
                     <p-dropdown [(ngModel)]="filterQuery.plCode" [options]="plOptions" optionLabel="text" optionValue="value"

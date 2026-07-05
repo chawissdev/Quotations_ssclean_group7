@@ -98,11 +98,14 @@ export class Qort06Component implements OnInit {
       next: () => { this.ms.success('message.QO00002'); this.search(); },
       error: (err) => {
         const msg = this.getErrorMessage(err);
-        if (msg.startsWith('CONFIRM:')) {
-          this.md.confirm(msg.replace('CONFIRM:', '').trim()).pipe(filter(c => c))
-            .subscribe(() => this.approveSelected(true, true, true));
+        if (this.isApproveConfirmError(err?.code, msg)) {
+          this.ms.translatedMessage(msg, err?.parameters).subscribe(translated => {
+            const cleanMessage = translated.startsWith('CONFIRM:') ? translated.replace('CONFIRM:', '').trim() : translated;
+            this.md.confirm(cleanMessage).pipe(filter(c => c))
+              .subscribe(() => this.retryApproveAfterConfirm(err?.code, forceEarlyStart, forceOverlap));
+          });
         } else {
-          this.ms.error(msg);
+          this.ms.error(msg, err?.parameters);
         }
       }
     });
@@ -116,7 +119,7 @@ export class Qort06Component implements OnInit {
       switchMap(() => this.sv.reject(ids))
     ).subscribe({
       next: () => { this.ms.success('message.QO00003'); this.search(); },
-      error: (err) => this.ms.error(this.getErrorMessage(err))
+      error: (err) => this.ms.error(this.getErrorMessage(err), err?.parameters)
     });
   }
 
@@ -128,7 +131,7 @@ export class Qort06Component implements OnInit {
       switchMap(() => this.sv.revokeApprove(ids))
     ).subscribe({
       next: () => { this.ms.success('label.QORT06.RevokeApproveSuccess'); this.search(); },
-      error: (err) => this.ms.error(this.getErrorMessage(err))
+      error: (err) => this.ms.error(this.getErrorMessage(err), err?.parameters)
     });
   }
 
@@ -146,11 +149,26 @@ export class Qort06Component implements OnInit {
       switchMap((note: string) => this.sv.cancel(ids, note))
     ).subscribe({
       next: () => { this.ms.success('label.QORT06.CancelSuccess'); this.search(); },
-      error: (err) => this.ms.error(this.getErrorMessage(err))
+      error: (err) => this.ms.error(this.getErrorMessage(err), err?.parameters)
     });
   }
 
+  private isApproveConfirmError(code?: string | null, message?: string | null): boolean {
+    return code === 'message.QORT06001'
+      || code === 'message.QORT06002'
+      || message?.startsWith('CONFIRM:') === true;
+  }
+
+  private retryApproveAfterConfirm(code: string | undefined, forceEarlyStart: boolean, forceOverlap: boolean): void {
+    if (code === 'message.QORT06001') {
+      this.approveSelected(true, forceOverlap, true);
+      return;
+    }
+
+    this.approveSelected(forceEarlyStart, true, true);
+  }
+
   private getErrorMessage(err: any): string {
-    return err?.code ?? err?.message ?? 'label.ALL.GenericError';
+    return err?.translatedMessage ?? err?.code ?? err?.message ?? 'label.ALL.GenericError';
   }
 }

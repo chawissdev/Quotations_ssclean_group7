@@ -1,7 +1,7 @@
 // models/qo/qo-promotion-revision.model.ts
 // เพิ่มเติมสำหรับ QORT11
 
-import { QoProMasterDetailDTO, QoProArDTO, QoProCondDTO, QoProDetailDTO, RowState } from './qo-promotion.model';
+import { QoProMasterDetailDTO, QoProArDTO, QoProCondDTO, QoProDetailDTO } from './qo-promotion.model';
 
 // flag การแก้ไข
 export enum RevisionFlag {
@@ -15,12 +15,9 @@ export interface QoProArRevisionDTO extends QoProArDTO {
   revisionFlag: RevisionFlag;
 }
 
-export interface QoProCondRevisionDTO extends QoProCondDTO {
-  revisionFlag: RevisionFlag;
-}
+export interface QoProCondRevisionDTO extends QoProCondDTO {}
 
 export interface QoProDetailRevisionDTO extends QoProDetailDTO {
-  revisionFlag: RevisionFlag;
   exwPrice?: number;  // ราคาโปรโมชันใหม่ (สำหรับ E)
 }
 

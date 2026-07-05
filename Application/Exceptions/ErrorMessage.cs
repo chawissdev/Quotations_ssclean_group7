@@ -50,17 +50,17 @@ public class ErrorMessage
                     foreach (string parameter in this.Parameters)
                     {
                         string[] paramCode = parameter.Split('.');
-                        string paramDesc = string.Empty;
+                        string paramDesc = parameter;
 
                         if (paramCode.Length >= 2)
                         {
                             switch (paramCode[0])
                             {
                                 case "label":
-                                    paramDesc = await context.ExecuteScalarAsync<string>("select label_name from su.program_label where program_code =  @ProgramCode and field_name = @Name and language_code = @Lang ", new { ProgramCode = paramCode[1], Name = paramCode[2], Lang = lang }, default);
+                                    paramDesc = await context.ExecuteScalarAsync<string>("select label_name from su.program_label where program_code =  @ProgramCode and field_name = @Name and language_code = @Lang ", new { ProgramCode = paramCode[1], Name = paramCode[2], Lang = lang }, default) ?? parameter;
                                     break;
                                 case "message":
-                                    paramDesc = await context.ExecuteScalarAsync<string>("select message_desc from su.message  where message_code = @Code and language_code = @Lang", new { Code = paramCode[1], Lang = lang }, default);
+                                    paramDesc = await context.ExecuteScalarAsync<string>("select message_desc from su.message  where message_code = @Code and language_code = @Lang", new { Code = paramCode[1], Lang = lang }, default) ?? parameter;
                                     break;
                             }
                         }

@@ -37,7 +37,8 @@ interface PendingItem {
   templateUrl: './qort05-detail.component.html'
 })
 export class Qort05DetailComponent implements OnInit {
-  detail: QoPriceDetailHeaderDTO = { plId: '', items: [], customers: [] };
+  // customerCond default '0' (ลูกค้าทั้งหมด) กันหน้าจอไม่มี radio ไหนถูกติ๊กไว้ตอนสร้างใหม่
+  detail: QoPriceDetailHeaderDTO = { plId: '', items: [], customers: [], customerCond: '0' };
   master?: QoPriceMasterData;
   products: any[] = [];
 
@@ -170,7 +171,7 @@ export class Qort05DetailComponent implements OnInit {
     this.translate.onLangChange.subscribe(() => this.buildRevisionFlagOptions());
 
     this.activatedRoute.data.subscribe(({ priceDetail, master }) => {
-      this.detail = priceDetail ?? { plId: '', items: [], customers: [] };
+      this.detail = priceDetail ?? { plId: '', items: [], customers: [], customerCond: '0' };
       this.coerceDates();
       this.snapshotOrigPrices();
       this.master = master;
@@ -302,19 +303,27 @@ export class Qort05DetailComponent implements OnInit {
         });
       },
       error: (err) => {
-        const msg: string = err?.code ?? err?.message ?? 'label.ALL.GenericError';
-        if (msg.startsWith('CONFIRM:')) {
-          this.md.confirm(msg.replace('CONFIRM:', '').trim()).pipe(
-            filter(c => c)
-          ).subscribe(() => this.save(true));
+        const msg: string = err?.translatedMessage ?? err?.code ?? err?.message ?? 'label.ALL.GenericError';
+        if (this.isOverlapConfirmError(msg, err?.code)) {
+          this.ms.translatedMessage(msg, err?.parameters).subscribe(translated => this.openOverlapConfirm(translated));
         } else {
-          this.ms.error(msg);
+          this.ms.error(msg, err?.parameters);
         }
       }
     });
   }
 
   // บันทึกในโหมดสร้าง revision → CreateRevision command (backend สร้าง row ใหม่ + บังคับ business rule ตาม flag)
+  private isOverlapConfirmError(message?: string | null, code?: string | null): boolean {
+    return message?.startsWith('CONFIRM:') === true || code === 'message.QORT05032';
+  }
+
+  private openOverlapConfirm(message: string): void {
+    const cleanMessage = message.startsWith('CONFIRM:') ? message.replace('CONFIRM:', '').trim() : message;
+    this.md.confirm(cleanMessage).pipe(
+      filter(c => c)
+    ).subscribe(() => this.save(true));
+  }
   private saveRevision(): void {
     if (!this.detail.sourcePlId) { this.ms.error('label.ALL.GenericError'); return; }
 
@@ -351,7 +360,10 @@ export class Qort05DetailComponent implements OnInit {
       this.ms.warning('label.QORT05.EndDateMustAfterStartDate');
       return false;
     }
-    if (this.isRevision) return true;
+
+    // ฟิลด์หลัก — เช็คทั้งโหมดปกติและโหมด revision
+    // เดิมมี `if (this.isRevision) return true;` ตัดจบตรงนี้ ทำให้ช่องพวกนี้ไม่ถูกเช็คเลยตอนสร้าง revision
+    // (อาศัยแค่ว่า UI ล็อกฟิลด์ไว้ - isHeaderEditable=false - แต่ endDate ยังแก้ได้อยู่ระหว่าง revision จริง ๆ)
     if (this.isNew && !this.plCodeAuto && !this.detail.plCode?.trim()) {
       this.ms.warning('label.QORT05.PleaseEnterPlCode');
       return false;
@@ -384,6 +396,42 @@ export class Qort05DetailComponent implements OnInit {
       this.ms.warning('label.QORT05.PleaseEnterEndDate');
       return false;
     }
+
+    // ตารางสินค้า — ต้องมีอย่างน้อย 1 แถว (ข้ามแถวที่ยกเลิกในโหมด revision) และแต่ละแถวกรอกหน่วยนับ/ราคาครบ
+    const activeItems = this.visibleItems.filter(i => !(this.isRevisionView && i.revisionFlag === 'D'));
+    if (activeItems.length === 0) {
+      this.ms.warning('label.QORT05.PleaseAddItem');
+      return false;
+    }
+    for (const item of activeItems) {
+      // บริการ (productType 'S') ไม่มี ratio_setup — บังคับเฉพาะสินค้า เหมือน addItem() ตอน commit
+      if (item.productType !== 'S' && !item.ratioSetupId) {
+        this.ms.warning('label.QORT05.PleaseSelectRatio');
+        return false;
+      }
+      if (this.isRevisionView) {
+        // โหมด revision: บังคับราคาเฉพาะแถวที่แก้ราคาได้จริง (ปรับราคา E / เพิ่มใหม่ A)
+        // แถวคงเดิม (N) ใช้ราคาต้นฉบับที่ backend ส่งมาอยู่แล้ว ไม่ต้องบังคับซ้ำ
+        if ((item.revisionFlag === 'E' || item.revisionFlag === 'A') &&
+          (item.exfacPrice === null || item.exfacPrice === undefined)) {
+          this.ms.warning('label.QORT05.PleaseEnterAdjustedPrice');
+          return false;
+        }
+      } else if (item.exfacPrice === null || item.exfacPrice === undefined) {
+        this.ms.warning('label.QORT05.PleaseEnterExfacPrice');
+        return false;
+      }
+    }
+
+    // แท็บลูกค้า — เลือก "เฉพาะ"/"ยกเว้น" ต้องมีลูกค้าอย่างน้อย 1 รายการ (ข้ามแถวยกเลิกในโหมด revision)
+    if (this.detail.customerCond === '1' || this.detail.customerCond === '2') {
+      const activeCustomers = this.visibleCustomers.filter(c => !(this.isRevisionView && c.revisionFlag === 'D'));
+      if (activeCustomers.length === 0) {
+        this.ms.warning('label.QORT05.PleaseSelectCustomer');
+        return false;
+      }
+    }
+
     return true;
   }
 

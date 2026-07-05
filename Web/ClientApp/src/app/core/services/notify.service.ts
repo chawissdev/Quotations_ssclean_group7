@@ -22,9 +22,20 @@ export class NotifyService {
         )
     }
 
+    private formatMessage(message: string, params: string[] | null = null): string {
+        if (!params?.length) return message;
+
+        return params.reduce((result, value, index) => {
+            const escaped = new RegExp(`\\{\\{\\s*${index}\\s*\\}\\}`, "g");
+            const dotNet = new RegExp(`\\{${index}\\}`, "g");
+            return result.replace(escaped, value ?? "").replace(dotNet, value ?? "");
+        }, message);
+    }
+
     translatedMessage(message: string = "message.STD00004", params: string[] | null = null) {
         return params != null && params.length > 0 ? this.translatedParams(params).pipe(
-            switchMap(translated => this.ts.get(message, translated))
+            switchMap(translated => this.ts.get(message, translated)),
+            map(translatedMessage => this.formatMessage(translatedMessage, params))
         ) : this.ts.get(message);
     }
 

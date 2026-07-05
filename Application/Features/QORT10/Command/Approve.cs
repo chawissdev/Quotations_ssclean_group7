@@ -59,8 +59,12 @@ namespace Application.Features.QORT10.Command
                     // ใช้ prefix "CONFIRM:" ตาม convention (FE ตรวจ msg.startsWith('CONFIRM:') แล้วถามผู้ใช้
                     // ก่อนส่ง ForceEarlyStart=true กลับมา) — จึงคงเป็น Exception ปกติ ไม่ย้ายไป su.message
                     if (!request.ForceEarlyStart && pro.StartDate < now)
-                        throw new Exception(
-                            $"CONFIRM:โปรโมชั่น {pro.ProNo} มีวันที่มีผลใช้งาน ({pro.StartDate:dd/MM/yyyy HH:mm}) ผ่านไปแล้ว ต้องการอนุมัติต่อหรือไม่?");
+                        throw new RestException(
+                            HttpStatusCode.BadRequest,
+                            true,
+                            "message.QORT10010",
+                            pro.ProNo,
+                            pro.StartDate.ToString("dd/MM/yyyy HH:mm"));
 
                     // is_max_rev: ตอนอนุมัติเท่านั้นที่ตั้งเป็น true ได้ (ระหว่างร่าง revision ทุกใบของ pro_no
                     // นี้เป็น false หมด — pattern เดียวกับ QORT06/Approve.cs) reset ใบอื่นของ pro_no เดียวกัน

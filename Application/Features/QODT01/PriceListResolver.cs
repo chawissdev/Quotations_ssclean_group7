@@ -59,6 +59,14 @@ namespace Application.Features.QODT01
                 && target <= priceList.EndDate.Value.UtcDateTime.Date;
         }
 
+
+        private static DateTime LaterDate(DateTime left, DateTime right)
+        {
+            left = left.Date;
+            right = right.Date;
+            return left > right ? left : right;
+        }
+
         private static int Tier(string? cond, bool listed) =>
               (cond == "1" && listed) ? 1
             : (cond == "2" && !listed) ? 2
@@ -101,13 +109,12 @@ namespace Application.Features.QODT01
                 {
                     m.PlId,
                     Tier = Tier(m.CustomerCond, listedPlIds.Contains(m.PlId)),
-                    InRange = IsInRange(m, qoDate),
+                    InRange = IsInRange(m, LaterDate(qoDate, DateTime.Today)),
                     m.RevNo,
                     RevDate = m.RevDate ?? DateTimeOffset.MinValue
                 })
-                .Where(x => x.Tier != 99)
+                .Where(x => x.Tier != 99 && x.InRange)
                 .OrderBy(x => x.Tier)
-                .ThenByDescending(x => x.InRange)
                 .ThenByDescending(x => x.RevNo)
                 .ThenByDescending(x => x.RevDate)
                 .FirstOrDefault();

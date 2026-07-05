@@ -17,7 +17,7 @@ namespace Application.Features.QORT07.Query
     // ใช้ตอนกดปุ่ม "+" ที่ QORT07 แล้ว navigate เข้า qort05-detail ในโหมดสร้าง revision
     // - PlId ของ header = ว่าง (ยังไม่ถูกสร้างจริง จะถูกสร้างตอนกดบันทึก ผ่าน CreateRevision)
     // - SourcePlId = แฟ้มราคาต้นฉบับ (status=A, is_max_rev=true)
-    // - RevNo = rev_no ของต้นฉบับ + 1 (โชว์บนจอ)
+    // - RevNo = MAX(rev_no) ของแฟ้มราคานี้ + 1 (โชว์บนจอ ให้ตรงกับตอนบันทึกจริง)
     // - ทุกบรรทัดสินค้า/ลูกค้า default revision_flag = "N" (คงเดิม)
     public class GetRevisionTemplate
     {
@@ -47,13 +47,17 @@ namespace Application.Features.QORT07.Query
                 if (source.EndDate.HasValue && source.EndDate.Value <= DateTimeOffset.Now)
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05023");
 
+                var maxRevNo = await _context.Set<QoPriceMaster>()
+                    .Where(x => x.OuCode == source.OuCode && x.PlCode == source.PlCode)
+                    .MaxAsync(x => (int?)x.RevNo, cancellationToken) ?? source.RevNo;
+
                 var header = new QoPriceDetailHeaderDTO
                 {
                     PlId = Guid.Empty,                 // ยังไม่บันทึก
                     IsRevision = true,
                     SourcePlId = source.PlId,
                     PlCode = source.PlCode,
-                    RevNo = source.RevNo + 1,          // โชว์ rev ถัดไป
+                    RevNo = maxRevNo + 1,             // โชว์ rev ถัดไปจากเลขมากสุด ไม่ผูกกับ is_max_rev
                     PlType = source.PlType,
                     StdType = source.StdType,
                     PlNameTha = source.PlNameTha,

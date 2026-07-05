@@ -78,4 +78,7 @@ export class Qodt01Service {
 
   addItemDesc = (itemId: number, itemDesc: string): Observable<string> =>
     this.http.post<string>('qodt01/save-item-desc', { itemId, itemDesc });
+
+  cleanupContent = (dryRun: boolean = true, olderThanHours: number = 24): Observable<any> =>
+    this.http.post<any>(`content/cleanup?olderThanHours=${olderThanHours}&dryRun=${dryRun}`, {});
 }

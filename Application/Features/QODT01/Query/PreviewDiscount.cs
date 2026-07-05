@@ -73,8 +73,15 @@ namespace Application.Features.QODT01.Query
 
             public async Task<Item> Handle(Query request, CancellationToken cancellationToken)
             {
+                // ตรวจโปรโมชันซ้ำซ้อนก่อนคำนวณ preview ด้วย (เดิมเช็คแค่ตอน save/สร้าง revision)
+                // ให้ผู้ใช้เห็น error ทันทีตอนกด "คำนวณใหม่" ไม่ต้องรอไปเจอตอนกดบันทึก
+                await PromotionOverlapValidator.ValidateAsync(_context, request.Items, request.SelectedProIds, cancellationToken);
+
                 var result = await PromotionDiscountCalculator.CalculateAsync(
                     _context, request.Items, request.SelectedProIds, cancellationToken, request.ArCode);
+
+                // โปรที่เลือกไว้แต่คำนวณแล้วไม่มีผลเลย — เตือนตอนกด "คำนวณใหม่" (ไม่ให้ค้างโปรที่ไม่มีผล)
+                PromotionDiscountCalculator.ThrowIfUnusedPromotions(result);
 
                 // ดึงชื่อสินค้าแถม (in_goods / iv_service_item) เพื่อให้ FE แสดงในรายการของแถมได้เลยตอน preview
                 var freeItemIds = result.FreeGoods.Select(f => f.ItemId).Distinct().ToList();

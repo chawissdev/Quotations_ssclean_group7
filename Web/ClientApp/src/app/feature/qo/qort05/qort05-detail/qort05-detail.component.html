@@ -1,4 +1,4 @@
-﻿<div class="grid">
+<div class="grid">
   <div class="col-12">
     <div class="card">
       <!-- Header: ชื่อหน้า + สถานะ + ปุ่ม action (pattern เดียวกับ QORT03/04) -->
@@ -9,7 +9,7 @@
           <h5 class="m-0">{{ "label.QORT05.DetailPage" | translate }}</h5>
           @if (isRevision) {
             <p-tag
-              [value]="'label.QORT07.CreateNewRevision' | translate"
+              [value]="('label.QORT07.CreateNewRevision' | translate) + ' (Rev.' + detail.revNo + ')'"
               severity="info"
               styleClass="text-xs whitespace-nowrap"
               [ngStyle]="{ padding: '0.25rem 0.5rem' }"
@@ -85,6 +85,7 @@
             [hasLabel]="false"
             [disabled]="true"
             [placeholder]="'label.QORT05.AutoCompleted' | translate"
+            class="text-center"
           >
           </textbox>
         </div>
@@ -128,7 +129,7 @@
           <label class="block mb-1 font-medium">{{
             "label.QORT05.Revision" | translate
           }}</label>
-          <textbox [ngModel]="detail.revNo ?? 0" [hasLabel]="false" [disabled]="true">
+          <textbox [ngModel]="detail.revNo ?? 0" [hasLabel]="false" [disabled]="true" class="text-center">
           </textbox>
         </div>
         <div class="field col-12 md:col-3 lg:col-3">

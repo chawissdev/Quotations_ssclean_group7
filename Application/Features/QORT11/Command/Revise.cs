@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
@@ -42,30 +44,34 @@ namespace Application.Features.QORT11.Command
                     .AsNoTracking()
                     .Where(x => x.ProId == request.ProId && x.OuCode == "1001")
                     .FirstOrDefaultAsync(cancellationToken)
-                    ?? throw new Exception("ไม่พบข้อมูลโปรโมชั่นต้นฉบับ");
+                    ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT11010");
 
                 if (oldMaster.Status != "A")
-                    throw new Exception("สามารถทำ Revision ได้เฉพาะโปรโมชั่นที่สถานะอนุมัติ (A) แล้วเท่านั้น");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT11011");
                 if (!oldMaster.IsMaxRev)
-                    throw new Exception("มีผู้บันทึกการเปลี่ยนแปลงโปรโมชั่นนี้ไปก่อนแล้ว");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT11012");
                 if (oldMaster.EndDate.Date < DateTime.Now.Date)
-                    throw new Exception("โปรโมชั่นนี้สิ้นสุดการใช้งานแล้ว ไม่สามารถสร้าง Revision ใหม่ได้");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT11013");
+
+                var maxRev = await _context.Set<QoProMaster>()
+                    .Where(x => x.OuCode == oldMaster.OuCode && x.ProNo == oldMaster.ProNo)
+                    .MaxAsync(x => (int?)x.ProRev, cancellationToken) ?? oldMaster.ProRev;
 
                 var currentMasterToUpdate = await _context.Set<QoProMaster>()
                     .FirstOrDefaultAsync(x => x.ProId == request.ProId, cancellationToken);
                 if (currentMasterToUpdate != null)
                 {
                     currentMasterToUpdate.IsMaxRev = false;
+                    await _context.SaveChangesAsync(cancellationToken);
+                    _context.Entry(currentMasterToUpdate).State = EntityState.Detached;
                 }
 
-                var newProId = Guid.NewGuid();
                 var newMaster = new QoProMaster
                 {
-                    ProId = newProId,
                     OuCode = oldMaster.OuCode,
                     ProNo = oldMaster.ProNo,
-                    ProRev = oldMaster.ProRev + 1,
-                    IsMaxRev = true,
+                    ProRev = maxRev + 1,
+                    IsMaxRev = false,
                     Status = "N",
                     ProTypeId = oldMaster.ProTypeId,
                     ProDescTh = oldMaster.ProDescTh,
@@ -86,6 +92,9 @@ namespace Application.Features.QORT11.Command
                     Remark = oldMaster.Remark,
                 };
                 await _context.Set<QoProMaster>().AddAsync(newMaster, cancellationToken);
+                await _context.SaveChangesAsync(cancellationToken);
+
+                var newProId = newMaster.ProId;
 
                 var oldDetails = await _context.Set<QoProDetail>().AsNoTracking()
                     .Where(x => x.ProId == request.ProId).ToListAsync(cancellationToken);

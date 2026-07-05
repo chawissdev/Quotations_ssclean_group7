@@ -43,7 +43,7 @@ namespace Application.Features.QORT11.Query
                 var isEn = string.Equals(_user.Language, "EN", StringComparison.OrdinalIgnoreCase);
 
                 var query = _context.Set<QoProMaster>()
-                    .Where(x => x.OuCode == "1001" && x.Status == "A"); // Only approved promotions can be changed
+                    .Where(x => x.OuCode == "1001"); // Only approved promotions can be changed
 
                 if (request.ProTypeId.HasValue) query = query.Where(x => x.ProTypeId == request.ProTypeId);
                 if (!string.IsNullOrEmpty(request.ProNo)) query = query.Where(x => x.ProNo.Contains(request.ProNo));
@@ -55,15 +55,21 @@ namespace Application.Features.QORT11.Query
                 if (request.StartDateTo.HasValue) query = query.Where(x => x.EndDate <= request.StartDateTo);
                 if (request.MaxRevOnly) query = query.Where(x => x.IsMaxRev);
 
-                // req หน้า detail: ดึงเฉพาะโปรที่ "ยังไม่สิ้นสุด" (end_date >= วันนี้) เพื่อให้ revise ได้
-                var today = DateTime.Now.Date;
-                query = query.Where(x => x.EndDate >= today);
-
-                // กรองตามลูกค้า: โปรที่มี qo_pro_ar.ar_code ตรงและยังไม่ถูกยกเลิก (revision_flag != 'D')
+                // กรองตามลูกค้า: โปรที่มี qo_pro_ar.ar_code ตรงและยังไม่ถูกยกเลิก (revision_flag not in ('D','C'))
                 if (!string.IsNullOrEmpty(request.ArCode))
                 {
-                    query = query.Where(x => _context.Set<QoProAr>()
-                        .Any(a => a.ProId == x.ProId && a.ArCode == request.ArCode && a.RevisionFlag != "D"));
+                    query = query.Where(x =>
+                        x.CustomerCond == null || x.CustomerCond == 0
+                        || (x.CustomerCond == 1 && _context.Set<QoProAr>()
+                            .Any(a => a.ProId == x.ProId
+                                && a.ArCode == request.ArCode
+                                && a.RevisionFlag != "D"
+                                && a.RevisionFlag != "C"))
+                        || (x.CustomerCond == 2 && !_context.Set<QoProAr>()
+                            .Any(a => a.ProId == x.ProId
+                                && a.ArCode == request.ArCode
+                                && a.RevisionFlag != "D"
+                                && a.RevisionFlag != "C")));
                 }
 
                 return await (from m in query

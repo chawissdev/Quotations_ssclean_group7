@@ -202,6 +202,35 @@ namespace Application.Features.QODT01.Command
                     CloseStatus = false
                 };
 
+                // ดึง "ประเภทโปรโมชัน" (ชื่อประเภทไทย) ของโปรที่ถูกเลือก เพื่อเก็บลง
+                // qo_detail_pro.pro_type ตาม requirement Q85/D127 ("แสดง description
+                // เป็นประเภทโปรโมชัน") — ก่อนหน้านี้เก็บ pro.Status (สถานะอนุมัติ) ผิด
+                var selectedProIds = request.Promotions
+                    .Where(x => x.ProId != Guid.Empty)
+                    .Select(x => x.ProId).Distinct().ToList();
+
+                // ตรวจโปรโมชันซ้ำซ้อน: สินค้าตัวเดียวห้ามเข้า >1 โปร (block save ตาม requirement QORT09 B45)
+                await PromotionOverlapValidator.ValidateAsync(_context, request.Items, selectedProIds, cancellationToken);
+
+                // ── คำนวณส่วนลดจากโปรโมชั่นที่เลือก (ส่วนลดท้ายบิล) ──
+                // ใช้ PromotionDiscountCalculator ตัวเดียวกับที่ PreviewDiscount เรียกใช้
+                // (ดึง logic ออกมาจากตรงนี้) เพื่อไม่ให้สูตรคำนวณส่วนลดเพี้ยนกันระหว่าง
+                // ตอน preview (เลือกโปรแล้วเห็นทันที) กับตอน save จริง
+                // ส่ง ar.ArCode เข้าไปด้วย เพื่อให้ตัวคำนวณ re-check สิทธิ์ลูกค้า
+                // (customer_cond / qo_pro_ar) ก่อนคิดส่วนลด — กันกรณี client ส่ง proId ที่ลูกค้า
+                // ไม่เข้าเงื่อนไขมา — ย้ายมาไว้ก่อนสร้างบรรทัด detail เพื่อให้แยกบรรทัดราคาโปรได้ (ดูด้านล่าง)
+                var discountResult = await PromotionDiscountCalculator.CalculateAsync(
+                    _context, request.Items, selectedProIds, cancellationToken, ar.ArCode);
+
+                // บล็อกบันทึกถ้ามีโปรที่เลือกไว้แต่ไม่มีผล กันใบเสนอราคาค้างโปรที่ไม่มีผล
+                PromotionDiscountCalculator.ThrowIfUnusedPromotions(discountResult);
+
+                // แยกบรรทัด "ราคาโปร" (Promotion Price) ออกจากบรรทัดราคาปกติ ก่อนสร้าง detail จริง
+                // เดิมพึ่งพา frontend แยกให้ตอนกด "คำนวณใหม่" เท่านั้น — ถ้าผู้ใช้กดบันทึกโดยไม่กด
+                // คำนวณใหม่ก่อน ราคาโปรจะไม่มีผลอะไรเลย ย้าย logic มาทำที่ backend ให้ authoritative
+                // เหมือน FreeGoods/ProDiscounts ที่ทำอยู่แล้ว (Sky 2026-07-04)
+                var splitItems = PromotionDiscountCalculator.ApplyPromoPriceSplit(request.Items, discountResult.PromoPrices);
+
                 // Pattern เดียวกับ QORT05/Save.cs: save master (SaveChanges) ก่อน
                 // แล้วค่อย insert รายการลูก เพื่อกัน FK violation (qo_detail_qo_id_fkey)
                 // ระหว่าง loop จะ "เก็บ entity ลูกไว้ใน list" ยังไม่ add เข้า context
@@ -217,7 +246,7 @@ namespace Application.Features.QODT01.Command
                 // (สินค้า/โปร/แนบ) ถูกแก้ไขจริง (revision_flag = true) อย่างน้อยหนึ่งรายการ
                 bool anyChildRevised = false;
 
-                foreach (var item in request.Items.Where(x => x.Qty > 0 && !IsGeneratedFreeItem(x)))
+                foreach (var item in splitItems.Where(x => x.Qty > 0 && !IsGeneratedFreeItem(x)))
                 {
                     decimal itemGross = item.UPriceEx * item.Qty;
                     decimal itemNet = itemGross;
@@ -268,15 +297,6 @@ namespace Application.Features.QODT01.Command
                     detailItemsToAdd.Add(detailItem);
                 }
 
-                // ดึง "ประเภทโปรโมชัน" (ชื่อประเภทไทย) ของโปรที่ถูกเลือก เพื่อเก็บลง
-                // qo_detail_pro.pro_type ตาม requirement Q85/D127 ("แสดง description
-                // เป็นประเภทโปรโมชัน") — ก่อนหน้านี้เก็บ pro.Status (สถานะอนุมัติ) ผิด
-                var selectedProIds = request.Promotions.Where(x => x.Selected)
-                    .Select(x => x.ProId).Distinct().ToList();
-
-                // ตรวจโปรโมชันซ้ำซ้อน: สินค้าตัวเดียวห้ามเข้า >1 โปร (block save ตาม requirement QORT09 B45)
-                await PromotionOverlapValidator.ValidateAsync(_context, request.Items, selectedProIds, cancellationToken);
-
                 var proTypeByProId = new Dictionary<Guid, string?>();
                 if (selectedProIds.Any())
                 {
@@ -304,7 +324,7 @@ namespace Application.Features.QODT01.Command
 
                 // Collect selected promotions
                 var detailProsToAdd = new List<QoDetailPro>();
-                foreach (var pro in request.Promotions.Where(x => x.Selected))
+                foreach (var pro in request.Promotions.Where(x => x.ProId != Guid.Empty))
                 {
                     bool proRevised = pro.RevisionFlag ?? false;
                     if (proRevised) anyChildRevised = true;
@@ -322,16 +342,7 @@ namespace Application.Features.QODT01.Command
                     });
                 }
 
-                // ── คำนวณส่วนลดจากโปรโมชั่นที่เลือก (ส่วนลดท้ายบิล) ──
-                // ใช้ PromotionDiscountCalculator ตัวเดียวกับที่ PreviewDiscount เรียกใช้
-                // (ดึง logic ออกมาจากตรงนี้) เพื่อไม่ให้สูตรคำนวณส่วนลดเพี้ยนกันระหว่าง
-                // ตอน preview (เลือกโปรแล้วเห็นทันที) กับตอน save จริง
-                // ส่ง ar.ArCode เข้าไปด้วย เพื่อให้ตัวคำนวณ re-check สิทธิ์ลูกค้า
-                // (customer_cond / qo_pro_ar) ก่อนคิดส่วนลด — กันกรณี client ส่ง proId ที่ลูกค้า
-                // ไม่เข้าเงื่อนไขมา
-                var discountResult = await PromotionDiscountCalculator.CalculateAsync(
-                    _context, request.Items, selectedProIds, cancellationToken, ar.ArCode);
-
+                // discountResult คำนวณไว้ก่อนหน้าแล้ว (ก่อนสร้าง detailItemsToAdd เพื่อแยกบรรทัดราคาโปรได้)
                 decimal totDiscAmtTotal = discountResult.TotDiscAmt;
                 decimal discRateTotal = discountResult.DiscRate;
 

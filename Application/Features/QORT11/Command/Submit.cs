@@ -1,8 +1,10 @@
 using System;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using Application.Behaviors;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
@@ -29,10 +31,10 @@ namespace Application.Features.QORT11.Command
                 var master = await _context.Set<QoProMaster>()
                     .Where(x => x.ProId == request.ProId)
                     .FirstOrDefaultAsync(cancellationToken)
-                    ?? throw new Exception("ไม่พบข้อมูลโปรโมชั่น");
+                    ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT11008");
 
                 if (master.Status != "N")
-                    throw new Exception("ยืนยันได้เฉพาะโปรโมชั่นสถานะบันทึก (N) เท่านั้น");
+                    throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT11009");
 
                 master.Status = "W";
                 await _context.SaveChangesAsync(cancellationToken);

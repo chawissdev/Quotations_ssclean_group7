@@ -70,7 +70,7 @@ namespace Application.Features.QORT04.Command
             {
                 var ar = await _context.Set<QoArMaster>()
                     .FirstOrDefaultAsync(x => x.ArMasterId == request.ArMasterId, cancellationToken)
-                    ?? throw new Exception("ไม่พบข้อมูลลูกค้า");
+                    ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT04004");
 
                 // ส่งกลับได้เฉพาะสถานะ W เท่านั้น (ส่งกลับจาก S เป็นหน้าที่ QORT03)
                 if (ar.ArStatus != "W")

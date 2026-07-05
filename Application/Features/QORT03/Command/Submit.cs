@@ -28,7 +28,7 @@ namespace Application.Features.QORT03.Command
             {
                 var ar = await _context.Set<QoArMaster>()
                     .FirstOrDefaultAsync(x => x.ArMasterId == request.ArMasterId, cancellationToken)
-                    ?? throw new Exception("ไม่พบข้อมูลลูกค้า");
+                    ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT03007");
 
                 // ยืนยันได้เฉพาะสถานะบันทึก/ส่งกลับ
                 if (ar.ArStatus != "N" && ar.ArStatus != "R")
@@ -57,18 +57,23 @@ namespace Application.Features.QORT03.Command
             {
                 var missing = new List<string>();
 
-                if (string.IsNullOrWhiteSpace(ar.GroupCode)) missing.Add("กลุ่มข้อมูล");
-                if (ar.Effective == null) missing.Add("วันที่เริ่มติดต่อ");
-                if (string.IsNullOrWhiteSpace(ar.ArNameTha)) missing.Add("ชื่อลูกค้า (ไทย)");
-                if (string.IsNullOrWhiteSpace(ar.ArNameEng)) missing.Add("ชื่อลูกค้า (English)");
-                if (string.IsNullOrWhiteSpace(ar.ZoneCode)) missing.Add("เขตการขาย");
-                if (string.IsNullOrWhiteSpace(ar.SalesGroup)) missing.Add("ช่องทางการขาย");
-                if (string.IsNullOrWhiteSpace(ar.SoMaintypeId)) missing.Add("ประเภทการขาย");
-                if (string.IsNullOrWhiteSpace(ar.SalesId)) missing.Add("พนักงานขาย");
-                if (string.IsNullOrWhiteSpace(ar.RefDoctype)) missing.Add("เอกสารผู้เสียภาษี");
+                if (string.IsNullOrWhiteSpace(ar.GroupCode)) missing.Add("label.QORT03.GroupCode");
+                if (ar.Effective == null) missing.Add("label.QORT03.Effective");
+                if (string.IsNullOrWhiteSpace(ar.ArNameTha)) missing.Add("label.QORT03.ArNameTha");
+                if (string.IsNullOrWhiteSpace(ar.ArNameEng)) missing.Add("label.QORT03.ArNameEng");
+                if (string.IsNullOrWhiteSpace(ar.ZoneCode)) missing.Add("label.QORT03.ZoneCode");
+                if (string.IsNullOrWhiteSpace(ar.SalesGroup)) missing.Add("label.QORT03.SalesGroup");
+                if (string.IsNullOrWhiteSpace(ar.SoMaintypeId)) missing.Add("label.QORT03.SoMaintypeId");
+                if (string.IsNullOrWhiteSpace(ar.SalesId)) missing.Add("label.QORT03.SalesId");
+                if (string.IsNullOrWhiteSpace(ar.RefDoctype)) missing.Add("label.QORT03.RefDoctype");
 
                 if (missing.Count > 0)
-                    throw new Exception($"กรุณากรอกข้อมูลให้ครบถ้วน: {string.Join(", ", missing)}");
+                {
+                    var errors = new List<ErrorMessage>();
+                    foreach (var field in missing)
+                        errors.Add(new ErrorMessage(true, "message.QORT03009", field));
+                    throw new RestException(HttpStatusCode.BadRequest, errors, true);
+                }
             }
         }
     }

@@ -44,8 +44,12 @@ namespace Application.Features.QORT06.Command
 
                     // เตือนถ้าวันมีผลผ่านไปแล้ว (ต้องกดยืนยันต่อ)
                     if (!request.ForceEarlyStart && master.StartDate.HasValue && master.StartDate.Value < DateTimeOffset.Now)
-                        throw new Exception(
-                            $"CONFIRM:แฟ้มราคา {master.PlCode} มีวันที่มีผลใช้งาน ({master.StartDate:dd/MM/yyyy HH:mm}) ผ่านไปแล้ว ต้องการอนุมัติต่อหรือไม่?");
+                        throw new RestException(
+                            HttpStatusCode.BadRequest,
+                            true,
+                            "message.QORT06001",
+                            master.PlCode,
+                            master.StartDate.Value.ToString("dd/MM/yyyy HH:mm"));
 
                     // เตือนถ้าช่วงวันที่ซ้ำซ้อนกับแฟ้มราคาอื่น (ต้องกดยืนยันต่อ)
                     if (!request.ForceOverlap)
@@ -108,8 +112,11 @@ namespace Application.Features.QORT06.Command
                     ).FirstOrDefaultAsync(token);
 
                     if (overlap != null)
-                        throw new Exception(
-                            $"CONFIRM:วันที่เริ่มต้น - สิ้นสุดซ้ำซ้อนกับแฟ้มราคา {overlap.PlCode}:{overlap.RevNo} ต้องการดำเนินการต่อหรือไม่?");
+                        throw new RestException(
+                            HttpStatusCode.BadRequest,
+                            true,
+                            "message.QORT06002",
+                            $"{overlap.PlCode}:{overlap.RevNo}");
                 }
             }
         }

@@ -10,7 +10,7 @@ import { NotifyService } from '@app/core/services/notify.service';
 import { CancelReasonComponent } from '@app/shared/components/cancel-reason/cancel-reason.component';
 import { TranslateService } from '@ngx-translate/core';
 import { forkJoin, Subject } from 'rxjs';
-import { debounceTime, filter, switchMap } from 'rxjs/operators';
+import { debounceTime, filter, finalize, switchMap, timeout } from 'rxjs/operators';
 
 @Component({
   selector: 'x-qo-detail',
@@ -22,30 +22,31 @@ export class QoDetailComponent implements OnInit {
   detail?: QoMasterDetailDTO;
   loading = false;
 
+  cleanupAction: 'check' | 'delete' | null = null;
   // Print properties
   displayPrintDialog = false;
   showVat = false;
   selectedVatType = 'I';
   vatTypes = [
-    { value: 'E', text: 'Exclude VAT (แยกนอก)' },
-    { value: 'I', text: 'Include VAT (รวมใน)' },
-    { value: 'N', text: 'No VAT (ไม่มีภาษี)' }
+    { value: 'E', text: 'Exclude VAT (à¹à¸¢à¸à¸™à¸­à¸)' },
+    { value: 'I', text: 'Include VAT (à¸£à¸§à¸¡à¹ƒà¸™)' },
+    { value: 'N', text: 'No VAT (à¹„à¸¡à¹ˆà¸¡à¸µà¸ à¸²à¸©à¸µ)' }
   ];
   printData?: any;
 
-  // p-tag สถานะข้าง header (pattern เดียวกับ QORT05): map status -> severity
+  // p-tag à¸ªà¸–à¸²à¸™à¸°à¸‚à¹‰à¸²à¸‡ header (pattern à¹€à¸”à¸µà¸¢à¸§à¸à¸±à¸š QORT05): map status -> severity
   get statusSeverity(): 'success' | 'warning' | 'info' | 'danger' | undefined {
     switch (this.detail?.status) {
-      case 'A': return 'success';   // อนุมัติ
-      case 'W': return 'warning';   // รออนุมัติ
-      case 'R': return 'danger';    // ส่งกลับ
-      case 'C': return 'danger';    // ยกเลิก
-      case 'O': return 'info';      // อ้างอิงใบสั่งขาย
-      default:  return 'info';      // N ปกติ
+      case 'A': return 'success';   // à¸­à¸™à¸¸à¸¡à¸±à¸•à¸´
+      case 'W': return 'warning';   // à¸£à¸­à¸­à¸™à¸¸à¸¡à¸±à¸•à¸´
+      case 'R': return 'danger';    // à¸ªà¹ˆà¸‡à¸à¸¥à¸±à¸š
+      case 'C': return 'danger';    // à¸¢à¸à¹€à¸¥à¸´à¸
+      case 'O': return 'info';      // à¸­à¹‰à¸²à¸‡à¸­à¸´à¸‡à¹ƒà¸šà¸ªà¸±à¹ˆà¸‡à¸‚à¸²à¸¢
+      default:  return 'info';      // N à¸›à¸à¸•à¸´
     }
   }
 
-  // translate key ของสถานะ (pattern เดียวกับ priceStatusLabelKey ของ QORT05/06/07) — su.program_label field StatusN/W/A/C/R
+  // translate key à¸‚à¸­à¸‡à¸ªà¸–à¸²à¸™à¸° (pattern à¹€à¸”à¸µà¸¢à¸§à¸à¸±à¸š priceStatusLabelKey à¸‚à¸­à¸‡ QORT05/06/07) â€” su.program_label field StatusN/W/A/C/R
   get statusKey(): string {
     switch (this.detail?.status) {
       case 'N': return 'label.QODT01.StatusN';
@@ -58,22 +59,22 @@ export class QoDetailComponent implements OnInit {
     }
   }
 
-  // เหตุผลการทำ revision — ตอนนี้เป็น field ธรรมดาในฟอร์มหน้า detail (ไม่ใช่ popup แล้ว)
-  // แสดงเฉพาะตอนเข้าหน้านี้ผ่านปุ่ม "+" (new revision) เท่านั้น — requirement D124
+  // à¹€à¸«à¸•à¸¸à¸œà¸¥à¸à¸²à¸£à¸—à¸³ revision â€” à¸•à¸­à¸™à¸™à¸µà¹‰à¹€à¸›à¹‡à¸™ field à¸˜à¸£à¸£à¸¡à¸”à¸²à¹ƒà¸™à¸Ÿà¸­à¸£à¹Œà¸¡à¸«à¸™à¹‰à¸² detail (à¹„à¸¡à¹ˆà¹ƒà¸Šà¹ˆ popup à¹à¸¥à¹‰à¸§)
+  // à¹à¸ªà¸”à¸‡à¹€à¸‰à¸žà¸²à¸°à¸•à¸­à¸™à¹€à¸‚à¹‰à¸²à¸«à¸™à¹‰à¸²à¸™à¸µà¹‰à¸œà¹ˆà¸²à¸™à¸›à¸¸à¹ˆà¸¡ "+" (new revision) à¹€à¸—à¹ˆà¸²à¸™à¸±à¹‰à¸™ â€” requirement D124
   revisionRemark = '';
 
-  // โหมดของหน้านี้: 'revision' = กดปุ่ม "+" มาทำ revision ใหม่ (เฉพาะสถานะ A เท่านั้น),
-  // ไม่งั้นคือการแก้ไขปกติ (in-place edit) ไม่ว่าจะอยู่สถานะไหนที่แก้ไขได้
+  // à¹‚à¸«à¸¡à¸”à¸‚à¸­à¸‡à¸«à¸™à¹‰à¸²à¸™à¸µà¹‰: 'revision' = à¸à¸”à¸›à¸¸à¹ˆà¸¡ "+" à¸¡à¸²à¸—à¸³ revision à¹ƒà¸«à¸¡à¹ˆ (à¹€à¸‰à¸žà¸²à¸°à¸ªà¸–à¸²à¸™à¸° A à¹€à¸—à¹ˆà¸²à¸™à¸±à¹‰à¸™),
+  // à¹„à¸¡à¹ˆà¸‡à¸±à¹‰à¸™à¸„à¸·à¸­à¸à¸²à¸£à¹à¸à¹‰à¹„à¸‚à¸›à¸à¸•à¸´ (in-place edit) à¹„à¸¡à¹ˆà¸§à¹ˆà¸²à¸ˆà¸°à¸­à¸¢à¸¹à¹ˆà¸ªà¸–à¸²à¸™à¸°à¹„à¸«à¸™à¸—à¸µà¹ˆà¹à¸à¹‰à¹„à¸‚à¹„à¸”à¹‰
   isRevisionMode = false;
 
-  // ปุ่ม workflow (pattern เดียวกับ QORT05/06): แสดงเฉพาะตามสถานะปัจจุบัน
-  // N/R --ยืนยัน--> W --อนุมัติ--> A
-  //             W --ส่งกลับ--> R
-  // N/R --ยกเลิก--> C
-  // ห้ามบันทึกแก้ไขขณะรออนุมัติ/อนุมัติ/ยกเลิกแล้ว — แก้ไขได้แค่ N (บันทึก) หรือ R (ส่งกลับ) หรือเอกสารใหม่
-  // โหมด revision (เข้าผ่านปุ่ม "+"): บันทึกได้เสมอ (เพราะสถานะปัจจุบันต้องเป็น A อยู่แล้ว)
+  // à¸›à¸¸à¹ˆà¸¡ workflow (pattern à¹€à¸”à¸µà¸¢à¸§à¸à¸±à¸š QORT05/06): à¹à¸ªà¸”à¸‡à¹€à¸‰à¸žà¸²à¸°à¸•à¸²à¸¡à¸ªà¸–à¸²à¸™à¸°à¸›à¸±à¸ˆà¸ˆà¸¸à¸šà¸±à¸™
+  // N/R --à¸¢à¸·à¸™à¸¢à¸±à¸™--> W --à¸­à¸™à¸¸à¸¡à¸±à¸•à¸´--> A
+  //             W --à¸ªà¹ˆà¸‡à¸à¸¥à¸±à¸š--> R
+  // N/R --à¸¢à¸à¹€à¸¥à¸´à¸--> C
+  // à¸«à¹‰à¸²à¸¡à¸šà¸±à¸™à¸—à¸¶à¸à¹à¸à¹‰à¹„à¸‚à¸‚à¸“à¸°à¸£à¸­à¸­à¸™à¸¸à¸¡à¸±à¸•à¸´/à¸­à¸™à¸¸à¸¡à¸±à¸•à¸´/à¸¢à¸à¹€à¸¥à¸´à¸à¹à¸¥à¹‰à¸§ â€” à¹à¸à¹‰à¹„à¸‚à¹„à¸”à¹‰à¹à¸„à¹ˆ N (à¸šà¸±à¸™à¸—à¸¶à¸) à¸«à¸£à¸·à¸­ R (à¸ªà¹ˆà¸‡à¸à¸¥à¸±à¸š) à¸«à¸£à¸·à¸­à¹€à¸­à¸à¸ªà¸²à¸£à¹ƒà¸«à¸¡à¹ˆ
+  // à¹‚à¸«à¸¡à¸” revision (à¹€à¸‚à¹‰à¸²à¸œà¹ˆà¸²à¸™à¸›à¸¸à¹ˆà¸¡ "+"): à¸šà¸±à¸™à¸—à¸¶à¸à¹„à¸”à¹‰à¹€à¸ªà¸¡à¸­ (à¹€à¸žà¸£à¸²à¸°à¸ªà¸–à¸²à¸™à¸°à¸›à¸±à¸ˆà¸ˆà¸¸à¸šà¸±à¸™à¸•à¹‰à¸­à¸‡à¹€à¸›à¹‡à¸™ A à¸­à¸¢à¸¹à¹ˆà¹à¸¥à¹‰à¸§)
   get canSave(): boolean {
-    if (!this.detail?.qoId) return true; // เอกสารใหม่ (ลูกค้ายังไม่มีใบเสนอราคา)
+    if (!this.detail?.qoId) return true; // à¹€à¸­à¸à¸ªà¸²à¸£à¹ƒà¸«à¸¡à¹ˆ (à¸¥à¸¹à¸à¸„à¹‰à¸²à¸¢à¸±à¸‡à¹„à¸¡à¹ˆà¸¡à¸µà¹ƒà¸šà¹€à¸ªà¸™à¸­à¸£à¸²à¸„à¸²)
     if (this.isRevisionMode) return this.detail?.status === 'A';
     return this.detail?.status === 'N' || this.detail?.status === 'R';
   }
@@ -115,7 +116,7 @@ export class QoDetailComponent implements OnInit {
     private ms: NotifyService,
     private translate: TranslateService
   ) {
-    // debounce กันยิง API ถี่เกินไปตอนผู้ใช้พิมพ์แก้ราคา/จำนวนรัว ๆ
+    // debounce à¸à¸±à¸™à¸¢à¸´à¸‡ API à¸–à¸µà¹ˆà¹€à¸à¸´à¸™à¹„à¸›à¸•à¸­à¸™à¸œà¸¹à¹‰à¹ƒà¸Šà¹‰à¸žà¸´à¸¡à¸žà¹Œà¹à¸à¹‰à¸£à¸²à¸„à¸²/à¸ˆà¸³à¸™à¸§à¸™à¸£à¸±à¸§ à¹†
     this.previewTrigger$.pipe(debounceTime(300)).subscribe(() => this.runPreview());
   }
 
@@ -127,12 +128,33 @@ export class QoDetailComponent implements OnInit {
     }
   }
 
-  // p-calendar ต้องการ Date object — แปลงจาก ISO string ที่ backend ส่งมา
-  // (pattern เดียวกับ qort05-detail.component.ts) ไม่งั้น qoDate/endDate จะแสดงเป็นช่องว่างเปล่า
+  // p-calendar à¸•à¹‰à¸­à¸‡à¸à¸²à¸£ Date object â€” à¹à¸›à¸¥à¸‡à¸ˆà¸²à¸ ISO string à¸—à¸µà¹ˆ backend à¸ªà¹ˆà¸‡à¸¡à¸²
+  // (pattern à¹€à¸”à¸µà¸¢à¸§à¸à¸±à¸š qort05-detail.component.ts) à¹„à¸¡à¹ˆà¸‡à¸±à¹‰à¸™ qoDate/endDate à¸ˆà¸°à¹à¸ªà¸”à¸‡à¹€à¸›à¹‡à¸™à¸Šà¹ˆà¸­à¸‡à¸§à¹ˆà¸²à¸‡à¹€à¸›à¸¥à¹ˆà¸²
   private coerceDates(): void {
     if (!this.detail) return;
     if (this.detail.qoDate) this.detail.qoDate = new Date(this.detail.qoDate) as any;
     if (this.detail.endDate) this.detail.endDate = new Date(this.detail.endDate) as any;
+  }
+
+  private todayOnly(): Date {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return today;
+  }
+
+  private toDateOnly(value: Date | string | undefined | null): Date | null {
+    if (!value) return null;
+    const date = value instanceof Date ? new Date(value) : new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    date.setHours(0, 0, 0, 0);
+    return date;
+  }
+
+  private isPromotionActiveToday(promotion: any): boolean {
+    const startDate = this.toDateOnly(promotion?.startDate);
+    const endDate = this.toDateOnly(promotion?.endDate);
+    const today = this.todayOnly();
+    return !!startDate && !!endDate && startDate <= today && endDate >= today;
   }
 
   loadData(): void {
@@ -152,7 +174,7 @@ export class QoDetailComponent implements OnInit {
     });
   }
 
-  // เรียกทุกครั้งที่โปรโมชั่นหรือรายการสินค้าเปลี่ยน (debounce 300ms กันยิงถี่)
+  // à¹€à¸£à¸µà¸¢à¸à¸—à¸¸à¸à¸„à¸£à¸±à¹‰à¸‡à¸—à¸µà¹ˆà¹‚à¸›à¸£à¹‚à¸¡à¸Šà¸±à¹ˆà¸™à¸«à¸£à¸·à¸­à¸£à¸²à¸¢à¸à¸²à¸£à¸ªà¸´à¸™à¸„à¹‰à¸²à¹€à¸›à¸¥à¸µà¹ˆà¸¢à¸™ (debounce 300ms à¸à¸±à¸™à¸¢à¸´à¸‡à¸–à¸µà¹ˆ)
   triggerPreview(): void {
     this.previewTrigger$.next();
   }
@@ -167,7 +189,7 @@ export class QoDetailComponent implements OnInit {
 
   private runPreview(): void {
     if (!this.detail) return;
-    // ยุบบรรทัดราคาโปรเก่า (คืน u_price_ex = list) + ลบของแถมเก่า ก่อนส่งฐานสะอาดไปคำนวณ
+    // à¸¢à¸¸à¸šà¸šà¸£à¸£à¸—à¸±à¸”à¸£à¸²à¸„à¸²à¹‚à¸›à¸£à¹€à¸à¹ˆà¸² (à¸„à¸·à¸™ u_price_ex = list) + à¸¥à¸šà¸‚à¸­à¸‡à¹à¸–à¸¡à¹€à¸à¹ˆà¸² à¸à¹ˆà¸­à¸™à¸ªà¹ˆà¸‡à¸à¸²à¸™à¸ªà¸°à¸­à¸²à¸”à¹„à¸›à¸„à¸³à¸™à¸§à¸“
     this.mergePromoPriceLines();
     this.removeFreeGoodLines();
     const selectedProIds = this.detail.promotions.map(p => p.proId);
@@ -183,13 +205,12 @@ export class QoDetailComponent implements OnInit {
         this.refreshDerivedState();
       },
       error: () => {
-        // preview ล้มเหลวไม่ต้องกวนผู้ใช้ด้วย error toast — แค่ใช้ค่าจาก detail.discRate/discAmt เดิมไปก่อน
         this.previewLoading = false;
       }
     });
   }
 
-  // ยุบบรรทัดราคาโปรกลับเข้าบรรทัดปกติ (รวม qty, คืน u_price_ex = u_price_list)
+  // à¸¢à¸¸à¸šà¸šà¸£à¸£à¸—à¸±à¸”à¸£à¸²à¸„à¸²à¹‚à¸›à¸£à¸à¸¥à¸±à¸šà¹€à¸‚à¹‰à¸²à¸šà¸£à¸£à¸—à¸±à¸”à¸›à¸à¸•à¸´ (à¸£à¸§à¸¡ qty, à¸„à¸·à¸™ u_price_ex = u_price_list)
   private mergePromoPriceLines(): void {
     if (!this.detail) return;
     const items = this.detail.items ?? [];
@@ -200,9 +221,9 @@ export class QoDetailComponent implements OnInit {
           && !this.isPromoPriceLine(b) && !this.isFreeItem(b));
         if (base) {
           base.qty = (base.qty ?? 0) + (it.qty ?? 0);
-          base.uPriceEx = base.uPriceList;   // คืนราคา list
+          base.uPriceEx = base.uPriceList;   // à¸„à¸·à¸™à¸£à¸²à¸„à¸² list
         } else {
-          it.uPriceEx = it.uPriceList;       // ไม่มีบรรทัดปกติให้รวม → เปลี่ยนกลับเป็นปกติ
+          it.uPriceEx = it.uPriceList;       // à¹„à¸¡à¹ˆà¸¡à¸µà¸šà¸£à¸£à¸—à¸±à¸”à¸›à¸à¸•à¸´à¹ƒà¸«à¹‰à¸£à¸§à¸¡ â†’ à¹€à¸›à¸¥à¸µà¹ˆà¸¢à¸™à¸à¸¥à¸±à¸šà¹€à¸›à¹‡à¸™à¸›à¸à¸•à¸´
           it.itemDesc = '';
           kept.push(it);
         }
@@ -213,7 +234,7 @@ export class QoDetailComponent implements OnInit {
     this.detail.items = kept;
   }
 
-  // split บรรทัดสินค้าตามราคาโปรที่ backend คืน: บรรทัดโปร (readonly) + บรรทัดส่วนเกิน (แก้ได้)
+  // split à¸šà¸£à¸£à¸—à¸±à¸”à¸ªà¸´à¸™à¸„à¹‰à¸²à¸•à¸²à¸¡à¸£à¸²à¸„à¸²à¹‚à¸›à¸£à¸—à¸µà¹ˆ backend à¸„à¸·à¸™: à¸šà¸£à¸£à¸—à¸±à¸”à¹‚à¸›à¸£ (readonly) + à¸šà¸£à¸£à¸—à¸±à¸”à¸ªà¹ˆà¸§à¸™à¹€à¸à¸´à¸™ (à¹à¸à¹‰à¹„à¸”à¹‰)
   private applyPromoPriceSplit(promoPrices: PromoPriceItem[]): void {
     if (!this.detail) return;
     for (const pp of promoPrices) {
@@ -241,17 +262,17 @@ export class QoDetailComponent implements OnInit {
     }
   }
 
-  // ลบบรรทัดของแถมเก่า (marker "(Free)") ก่อนคำนวณใหม่ กันซ้ำ
+  // à¸¥à¸šà¸šà¸£à¸£à¸—à¸±à¸”à¸‚à¸­à¸‡à¹à¸–à¸¡à¹€à¸à¹ˆà¸² (marker "(Free)") à¸à¹ˆà¸­à¸™à¸„à¸³à¸™à¸§à¸“à¹ƒà¸«à¸¡à¹ˆ à¸à¸±à¸™à¸‹à¹‰à¸³
   private removeFreeGoodLines(): void {
     if (!this.detail) return;
     this.detail.items = this.detail.items.filter(i => !((i.itemDesc ?? '').includes('(Free)')));
   }
 
-  // เพิ่มบรรทัดของแถมจากผล preview (net 0, marker "(Free)") ให้แสดงในรายการของแถมทันทีตอนกดคำนวณใหม่
+  // à¹€à¸žà¸´à¹ˆà¸¡à¸šà¸£à¸£à¸—à¸±à¸”à¸‚à¸­à¸‡à¹à¸–à¸¡à¸ˆà¸²à¸à¸œà¸¥ preview (net 0, marker "(Free)") à¹ƒà¸«à¹‰à¹à¸ªà¸”à¸‡à¹ƒà¸™à¸£à¸²à¸¢à¸à¸²à¸£à¸‚à¸­à¸‡à¹à¸–à¸¡à¸—à¸±à¸™à¸—à¸µà¸•à¸­à¸™à¸à¸”à¸„à¸³à¸™à¸§à¸“à¹ƒà¸«à¸¡à¹ˆ
   private applyFreeGoods(freeGoods: FreeGoodItem[]): void {
     if (!this.detail) return;
     for (const fg of freeGoods) {
-      // ดึงข้อมูลหน่วย/อัตราบรรจุ (ratioSetupName) จาก availableGoodsList เพื่อให้คอลัมน์อัตราบรรจุแสดงได้
+      // à¸”à¸¶à¸‡à¸‚à¹‰à¸­à¸¡à¸¹à¸¥à¸«à¸™à¹ˆà¸§à¸¢/à¸­à¸±à¸•à¸£à¸²à¸šà¸£à¸£à¸ˆà¸¸ (ratioSetupName) à¸ˆà¸²à¸ availableGoodsList à¹€à¸žà¸·à¹ˆà¸­à¹ƒà¸«à¹‰à¸„à¸­à¸¥à¸±à¸¡à¸™à¹Œà¸­à¸±à¸•à¸£à¸²à¸šà¸£à¸£à¸ˆà¸¸à¹à¸ªà¸”à¸‡à¹„à¸”à¹‰
       const g = this.availableGoodsList?.find(x => x.itemId === fg.itemId);
       this.detail.items.push({
         itemId: fg.itemId,
@@ -280,10 +301,12 @@ export class QoDetailComponent implements OnInit {
     }).subscribe({
       next: ({ goods, promotions }) => {
         this.availableGoodsList = goods;
-        this.availablePromotionsList = promotions.map(p => ({
-          ...p,
-          displayName: `${p.proNo} - ${p.proDescTh}`
-        }));
+        this.availablePromotionsList = promotions
+          .filter(p => this.isPromotionActiveToday(p))
+          .map(p => ({
+            ...p,
+            displayName: `${p.proNo} - ${p.proDescTh}`
+          }));
         this.refreshDerivedState();
       },
       error: (err) => this.ms.error(err.message || this.translate.instant('label.QODT01.LoadDropdownError'))
@@ -291,8 +314,8 @@ export class QoDetailComponent implements OnInit {
   }
 
   private refreshAvailableGoodsToAdd(): void {
-    // นับเฉพาะสินค้าที่ "ซื้อ" (ไม่ใช่ของแถม) เป็นตัวใช้แล้ว — สินค้าที่อยู่ในรายการของแถม
-    // ต้องยังเลือกเพิ่มเข้ารายการที่จะซื้อได้ (ของแถมกับของที่ซื้อเป็นคนละบรรทัดกัน)
+    // à¸™à¸±à¸šà¹€à¸‰à¸žà¸²à¸°à¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆ "à¸‹à¸·à¹‰à¸­" (à¹„à¸¡à¹ˆà¹ƒà¸Šà¹ˆà¸‚à¸­à¸‡à¹à¸–à¸¡) à¹€à¸›à¹‡à¸™à¸•à¸±à¸§à¹ƒà¸Šà¹‰à¹à¸¥à¹‰à¸§ â€” à¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆà¸­à¸¢à¸¹à¹ˆà¹ƒà¸™à¸£à¸²à¸¢à¸à¸²à¸£à¸‚à¸­à¸‡à¹à¸–à¸¡
+    // à¸•à¹‰à¸­à¸‡à¸¢à¸±à¸‡à¹€à¸¥à¸·à¸­à¸à¹€à¸žà¸´à¹ˆà¸¡à¹€à¸‚à¹‰à¸²à¸£à¸²à¸¢à¸à¸²à¸£à¸—à¸µà¹ˆà¸ˆà¸°à¸‹à¸·à¹‰à¸­à¹„à¸”à¹‰ (à¸‚à¸­à¸‡à¹à¸–à¸¡à¸à¸±à¸šà¸‚à¸­à¸‡à¸—à¸µà¹ˆà¸‹à¸·à¹‰à¸­à¹€à¸›à¹‡à¸™à¸„à¸™à¸¥à¸°à¸šà¸£à¸£à¸—à¸±à¸”à¸à¸±à¸™)
     const usedItemIds = new Set(
       (this.detail?.items ?? []).filter(i => !this.isFreeItem(i)).map(i => i.itemId)
     );
@@ -351,12 +374,12 @@ export class QoDetailComponent implements OnInit {
     this.refreshDerivedState();
   }
 
-  // รวมทั้งสิ้น (แสดงผลเท่านั้น คำนวณจริงฝั่ง backend ตอนบันทึก)
-  // ส่วนลด % / ส่วนลดจำนวนเงิน เป็นค่าที่คำนวณจาก backend ตามโปรโมชั่นที่เลือกเสมอ
-  // (ดู SaveQoRevision.cs) — แสดงผลอย่างเดียว ไม่ให้ผู้ใช้พิมพ์แก้เอง
+  // à¸£à¸§à¸¡à¸—à¸±à¹‰à¸‡à¸ªà¸´à¹‰à¸™ (à¹à¸ªà¸”à¸‡à¸œà¸¥à¹€à¸—à¹ˆà¸²à¸™à¸±à¹‰à¸™ à¸„à¸³à¸™à¸§à¸“à¸ˆà¸£à¸´à¸‡à¸à¸±à¹ˆà¸‡ backend à¸•à¸­à¸™à¸šà¸±à¸™à¸—à¸¶à¸)
+  // à¸ªà¹ˆà¸§à¸™à¸¥à¸” % / à¸ªà¹ˆà¸§à¸™à¸¥à¸”à¸ˆà¸³à¸™à¸§à¸™à¹€à¸‡à¸´à¸™ à¹€à¸›à¹‡à¸™à¸„à¹ˆà¸²à¸—à¸µà¹ˆà¸„à¸³à¸™à¸§à¸“à¸ˆà¸²à¸ backend à¸•à¸²à¸¡à¹‚à¸›à¸£à¹‚à¸¡à¸Šà¸±à¹ˆà¸™à¸—à¸µà¹ˆà¹€à¸¥à¸·à¸­à¸à¹€à¸ªà¸¡à¸­
+  // (à¸”à¸¹ SaveQoRevision.cs) â€” à¹à¸ªà¸”à¸‡à¸œà¸¥à¸­à¸¢à¹ˆà¸²à¸‡à¹€à¸”à¸µà¸¢à¸§ à¹„à¸¡à¹ˆà¹ƒà¸«à¹‰à¸œà¸¹à¹‰à¹ƒà¸Šà¹‰à¸žà¸´à¸¡à¸žà¹Œà¹à¸à¹‰à¹€à¸­à¸‡
 
-  // คอลัมน์ "อัตราบรรจุ/หน่วย": ใช้ ratioSetupName ก่อน, ถ้าไม่มี fallback เป็น unitCode/unitName,
-  // ถ้าไม่มีทั้งคู่ (เช่นบริการที่ไม่มีหน่วยนับ) แสดง "-"
+  // à¸„à¸­à¸¥à¸±à¸¡à¸™à¹Œ "à¸­à¸±à¸•à¸£à¸²à¸šà¸£à¸£à¸ˆà¸¸/à¸«à¸™à¹ˆà¸§à¸¢": à¹ƒà¸Šà¹‰ ratioSetupName à¸à¹ˆà¸­à¸™, à¸–à¹‰à¸²à¹„à¸¡à¹ˆà¸¡à¸µ fallback à¹€à¸›à¹‡à¸™ unitCode/unitName,
+  // à¸–à¹‰à¸²à¹„à¸¡à¹ˆà¸¡à¸µà¸—à¸±à¹‰à¸‡à¸„à¸¹à¹ˆ (à¹€à¸Šà¹ˆà¸™à¸šà¸£à¸´à¸à¸²à¸£à¸—à¸µà¹ˆà¹„à¸¡à¹ˆà¸¡à¸µà¸«à¸™à¹ˆà¸§à¸¢à¸™à¸±à¸š) à¹à¸ªà¸”à¸‡ "-"
   unitDisplay(item: any): string {
     if (item.ratioSetupName) return item.ratioSetupName;
     if (item.unitCode) return item.unitCode + (item.unitName ? ' - ' + item.unitName : '');
@@ -378,7 +401,7 @@ export class QoDetailComponent implements OnInit {
     this.ms.info(this.translate.instant('label.QODT01.DeleteItemSuccess'));
   }
 
-  // ปุ่ม "+" ข้างคำอธิบายเพิ่มเติม: บันทึก item_desc ปัจจุบันเป็นค่าเริ่มต้นของรายการนี้ใน master (qo_detail_desc)
+  // à¸›à¸¸à¹ˆà¸¡ "+" à¸‚à¹‰à¸²à¸‡à¸„à¸³à¸­à¸˜à¸´à¸šà¸²à¸¢à¹€à¸žà¸´à¹ˆà¸¡à¹€à¸•à¸´à¸¡: à¸šà¸±à¸™à¸—à¸¶à¸ item_desc à¸›à¸±à¸ˆà¸ˆà¸¸à¸šà¸±à¸™à¹€à¸›à¹‡à¸™à¸„à¹ˆà¸²à¹€à¸£à¸´à¹ˆà¸¡à¸•à¹‰à¸™à¸‚à¸­à¸‡à¸£à¸²à¸¢à¸à¸²à¸£à¸™à¸µà¹‰à¹ƒà¸™ master (qo_detail_desc)
   addItemDescToMaster(item: any): void {
     if (!item.itemDesc || !item.itemDesc.trim()) {
       this.ms.warning(this.translate.instant('label.QODT01.ItemDescRequired'));
@@ -425,12 +448,57 @@ export class QoDetailComponent implements OnInit {
     this.ms.info(this.translate.instant('label.QODT01.DeleteContentSuccess'));
   }
 
+
+  runContentCleanup(dryRun: boolean): void {
+    const action: 'check' | 'delete' = dryRun ? 'check' : 'delete';
+    const execute = () => {
+      this.cleanupAction = action;
+      this.sv.cleanupContent(dryRun, 24).pipe(
+        timeout(60000),
+        finalize(() => this.cleanupAction = null)
+      ).subscribe({
+        next: (result: any) => {
+          const count = dryRun ? (result?.wouldDelete ?? 0) : (result?.deleted ?? 0);
+          const failed = result?.failed ?? 0;
+          const skipped = result?.skippedReferenced ?? 0;
+
+          if (dryRun) {
+            this.ms.info('message.QODT01019', [String(count), String(skipped)]);
+          } else if (failed > 0) {
+            this.ms.warning('message.QODT01022', [String(count), String(failed)]);
+          } else {
+            this.ms.info('message.QODT01020', [String(count)]);
+          }
+        },
+        error: (err) => {
+          if (err?.name === 'TimeoutError') this.ms.error('message.QODT01023');
+        }
+      });
+    };
+
+    if (dryRun) {
+      execute();
+      return;
+    }
+
+    this.md.confirm(this.translate.instant('message.QODT01021')).pipe(
+      filter(confirm => confirm)
+    ).subscribe(() => execute());
+  }
+
   validateForm(): boolean {
     if (!this.detail) return false;
 
-    // requirement D124: โหมด revision ต้องกรอกเหตุผลการทำ revision ก่อนบันทึก
+    // requirement D124: à¹‚à¸«à¸¡à¸” revision à¸•à¹‰à¸­à¸‡à¸à¸£à¸­à¸à¹€à¸«à¸•à¸¸à¸œà¸¥à¸à¸²à¸£à¸—à¸³ revision à¸à¹ˆà¸­à¸™à¸šà¸±à¸™à¸—à¸¶à¸
     if (this.isRevisionMode && !this.revisionRemark.trim()) {
       this.ms.warning(this.translate.instant('label.QODT01.RevisionRemarkRequired'));
+      return false;
+    }
+
+    // à¸§à¸±à¸™à¸—à¸µà¹ˆà¹ƒà¸šà¹€à¸ªà¸™à¸­à¸£à¸²à¸„à¸² (qoDate) à¹à¸à¹‰à¹„à¸‚à¹„à¸”à¹‰à¹à¸¥à¸°à¸¡à¸µ * à¹ƒà¸™à¸«à¸™à¹‰à¸²à¸ˆà¸­ à¹à¸•à¹ˆà¹€à¸”à¸´à¸¡à¹„à¸¡à¹ˆà¹€à¸„à¸¢à¹€à¸Šà¹‡à¸„à¸§à¹ˆà¸²à¸«à¹‰à¸²à¸¡à¸§à¹ˆà¸²à¸‡
+    // à¸–à¹‰à¸²à¸¥à¸šà¸—à¸´à¹‰à¸‡à¸ˆà¸° fallback à¹€à¸›à¹‡à¸™ new Date() à¹€à¸‡à¸µà¸¢à¸š à¹† à¸•à¸­à¸™à¹€à¸—à¸µà¸¢à¸šà¸à¸±à¸š endDate (à¸šà¸£à¸£à¸—à¸±à¸”à¸¥à¹ˆà¸²à¸‡) à¹à¸—à¸™à¸—à¸µà¹ˆà¸ˆà¸°à¹€à¸•à¸·à¸­à¸™à¸œà¸¹à¹‰à¹ƒà¸Šà¹‰
+    if (!this.detail.qoDate) {
+      this.ms.warning(this.translate.instant('label.QODT01.QoDateRequired'));
       return false;
     }
 
@@ -444,24 +512,24 @@ export class QoDetailComponent implements OnInit {
     const hasEndDate = !!this.detail.endDate;
     const hasLeadTime = !!this.detail.leadTime && this.detail.leadTime > 0;
 
-    // requirement B115: ราคามีผลถึง (endDate) หรือ จำนวนวัน (leadTime)
-    // ต้องกรอกอย่างใดอย่างหนึ่ง
+    // requirement B115: à¸£à¸²à¸„à¸²à¸¡à¸µà¸œà¸¥à¸–à¸¶à¸‡ (endDate) à¸«à¸£à¸·à¸­ à¸ˆà¸³à¸™à¸§à¸™à¸§à¸±à¸™ (leadTime)
+    // à¸•à¹‰à¸­à¸‡à¸à¸£à¸­à¸à¸­à¸¢à¹ˆà¸²à¸‡à¹ƒà¸”à¸­à¸¢à¹ˆà¸²à¸‡à¸«à¸™à¸¶à¹ˆà¸‡
     if (!hasEndDate && !hasLeadTime) {
       this.ms.warning(this.translate.instant('label.QODT01.EndDateOrLeadTimeRequired'));
       return false;
     }
 
-    // ต้องเลือกอย่างใดอย่างหนึ่ง — กรอกทั้งคู่พร้อมกันไม่ได้
+    // à¸•à¹‰à¸­à¸‡à¹€à¸¥à¸·à¸­à¸à¸­à¸¢à¹ˆà¸²à¸‡à¹ƒà¸”à¸­à¸¢à¹ˆà¸²à¸‡à¸«à¸™à¸¶à¹ˆà¸‡ â€” à¸à¸£à¸­à¸à¸—à¸±à¹‰à¸‡à¸„à¸¹à¹ˆà¸žà¸£à¹‰à¸­à¸¡à¸à¸±à¸™à¹„à¸¡à¹ˆà¹„à¸”à¹‰
     if (hasEndDate && hasLeadTime) {
       this.ms.warning(this.translate.instant('label.QODT01.EndDateOrLeadTimeOnlyOne'));
       return false;
     }
 
-    // ราคามีผลถึง ต้องเป็นวันที่หลังวันที่เสนอราคา
+    // à¸£à¸²à¸„à¸²à¸¡à¸µà¸œà¸¥à¸–à¸¶à¸‡ à¸•à¹‰à¸­à¸‡à¹€à¸›à¹‡à¸™à¸§à¸±à¸™à¸—à¸µà¹ˆà¸«à¸¥à¸±à¸‡à¸§à¸±à¸™à¸—à¸µà¹ˆà¹€à¸ªà¸™à¸­à¸£à¸²à¸„à¸²
     if (hasEndDate) {
       const qoDate = this.detail.qoDate ? new Date(this.detail.qoDate) : new Date();
       const endDate = new Date(this.detail.endDate!);
-      // เทียบเฉพาะวันที่ (ตัดเวลา)
+      // à¹€à¸—à¸µà¸¢à¸šà¹€à¸‰à¸žà¸²à¸°à¸§à¸±à¸™à¸—à¸µà¹ˆ (à¸•à¸±à¸”à¹€à¸§à¸¥à¸²)
       qoDate.setHours(0, 0, 0, 0);
       endDate.setHours(0, 0, 0, 0);
       if (endDate <= qoDate) {
@@ -469,7 +537,7 @@ export class QoDetailComponent implements OnInit {
         return false;
       }
 
-      // ราคามีผลถึง ต้องไม่น้อยกว่าวันที่ปัจจุบัน
+      // à¸£à¸²à¸„à¸²à¸¡à¸µà¸œà¸¥à¸–à¸¶à¸‡ à¸•à¹‰à¸­à¸‡à¹„à¸¡à¹ˆà¸™à¹‰à¸­à¸¢à¸à¸§à¹ˆà¸²à¸§à¸±à¸™à¸—à¸µà¹ˆà¸›à¸±à¸ˆà¸ˆà¸¸à¸šà¸±à¸™
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       if (endDate < today) {
@@ -481,11 +549,11 @@ export class QoDetailComponent implements OnInit {
     return true;
   }
 
-  // กดปุ่ม "บันทึก": ถ้าเป็นโหมด revision (เข้าผ่านปุ่ม "+" หน้า list) → สร้าง revision ใหม่
-  // ถ้าเป็นโหมดแก้ไขปกติ (เข้าผ่านเลขที่ใบเสนอราคา) → แก้ไข row เดิม ไม่มี popup ถามเหตุผลแล้ว
+  // à¸à¸”à¸›à¸¸à¹ˆà¸¡ "à¸šà¸±à¸™à¸—à¸¶à¸": à¸–à¹‰à¸²à¹€à¸›à¹‡à¸™à¹‚à¸«à¸¡à¸” revision (à¹€à¸‚à¹‰à¸²à¸œà¹ˆà¸²à¸™à¸›à¸¸à¹ˆà¸¡ "+" à¸«à¸™à¹‰à¸² list) â†’ à¸ªà¸£à¹‰à¸²à¸‡ revision à¹ƒà¸«à¸¡à¹ˆ
+  // à¸–à¹‰à¸²à¹€à¸›à¹‡à¸™à¹‚à¸«à¸¡à¸”à¹à¸à¹‰à¹„à¸‚à¸›à¸à¸•à¸´ (à¹€à¸‚à¹‰à¸²à¸œà¹ˆà¸²à¸™à¹€à¸¥à¸‚à¸—à¸µà¹ˆà¹ƒà¸šà¹€à¸ªà¸™à¸­à¸£à¸²à¸„à¸²) â†’ à¹à¸à¹‰à¹„à¸‚ row à¹€à¸”à¸´à¸¡ à¹„à¸¡à¹ˆà¸¡à¸µ popup à¸–à¸²à¸¡à¹€à¸«à¸•à¸¸à¸œà¸¥à¹à¸¥à¹‰à¸§
   openSaveDialog(): void {
     if (!this.validateForm()) return;
-    // pattern เดียวกับ QORT05/06: ยืนยันก่อนบันทึกจริง
+    // pattern à¹€à¸”à¸µà¸¢à¸§à¸à¸±à¸š QORT05/06: à¸¢à¸·à¸™à¸¢à¸±à¸™à¸à¹ˆà¸­à¸™à¸šà¸±à¸™à¸—à¸¶à¸à¸ˆà¸£à¸´à¸‡
     this.md.confirm(this.translate.instant('label.QODT01.ConfirmSave')).pipe(
       filter(c => c)
     ).subscribe(() => this.save());
@@ -494,34 +562,34 @@ export class QoDetailComponent implements OnInit {
   save(): void {
     if (!this.detail) return;
 
-    // ตัดบรรทัดของแถมที่ FE เพิ่มไว้จาก preview ออกก่อนส่ง — backend คำนวณ+append ของแถมเองตอน save (กันซ้ำ)
+    // à¸•à¸±à¸”à¸šà¸£à¸£à¸—à¸±à¸”à¸‚à¸­à¸‡à¹à¸–à¸¡à¸—à¸µà¹ˆ FE à¹€à¸žà¸´à¹ˆà¸¡à¹„à¸§à¹‰à¸ˆà¸²à¸ preview à¸­à¸­à¸à¸à¹ˆà¸­à¸™à¸ªà¹ˆà¸‡ â€” backend à¸„à¸³à¸™à¸§à¸“+append à¸‚à¸­à¸‡à¹à¸–à¸¡à¹€à¸­à¸‡à¸•à¸­à¸™ save (à¸à¸±à¸™à¸‹à¹‰à¸³)
     this.removeFreeGoodLines();
 
     this.loading = true;
 
     if (this.isRevisionMode || !this.detail.qoId) {
-      // ทำ revision ใหม่ (หรือเอกสารแรกของลูกค้าใหม่) — ใช้ saveRevision เดิม
+      // à¸—à¸³ revision à¹ƒà¸«à¸¡à¹ˆ (à¸«à¸£à¸·à¸­à¹€à¸­à¸à¸ªà¸²à¸£à¹à¸£à¸à¸‚à¸­à¸‡à¸¥à¸¹à¸à¸„à¹‰à¸²à¹ƒà¸«à¸¡à¹ˆ) â€” à¹ƒà¸Šà¹‰ saveRevision à¹€à¸”à¸´à¸¡
       this.detail.revisionRemark = this.revisionRemark;
       this.sv.saveRevision(this.detail).subscribe({
         next: () => this.handleSaveSuccess(),
         error: () => {
-          // interceptor แสดง toast ที่แปลจาก code (พร้อม parameter) ให้แล้ว — ไม่โชว์ err.message (generic) ทับ
+          // interceptor à¹à¸ªà¸”à¸‡ toast à¸—à¸µà¹ˆà¹à¸›à¸¥à¸ˆà¸²à¸ code (à¸žà¸£à¹‰à¸­à¸¡ parameter) à¹ƒà¸«à¹‰à¹à¸¥à¹‰à¸§ â€” à¹„à¸¡à¹ˆà¹‚à¸Šà¸§à¹Œ err.message (generic) à¸—à¸±à¸š
           this.loading = false;
         }
       });
     } else {
-      // แก้ไขปกติ — update row เดิม ไม่เพิ่ม rev_no
+      // à¹à¸à¹‰à¹„à¸‚à¸›à¸à¸•à¸´ â€” update row à¹€à¸”à¸´à¸¡ à¹„à¸¡à¹ˆà¹€à¸žà¸´à¹ˆà¸¡ rev_no
       this.sv.editQo(this.detail).subscribe({
         next: () => this.handleSaveSuccess(),
         error: () => {
-          // interceptor แสดง toast ที่แปลจาก code (พร้อม parameter) ให้แล้ว — ไม่โชว์ err.message (generic) ทับ
+          // interceptor à¹à¸ªà¸”à¸‡ toast à¸—à¸µà¹ˆà¹à¸›à¸¥à¸ˆà¸²à¸ code (à¸žà¸£à¹‰à¸­à¸¡ parameter) à¹ƒà¸«à¹‰à¹à¸¥à¹‰à¸§ â€” à¹„à¸¡à¹ˆà¹‚à¸Šà¸§à¹Œ err.message (generic) à¸—à¸±à¸š
           this.loading = false;
         }
       });
     }
   }
 
-  // Dropdown inline แทน popup
+  // Dropdown inline à¹à¸—à¸™ popup
   private handleSaveSuccess(): void {
     this.ms.success(this.translate.instant('label.QODT01.SaveSuccess'));
     this.isRevisionMode = false;
@@ -531,6 +599,13 @@ export class QoDetailComponent implements OnInit {
 
   addPromotion(): void {
     if (!this.selectedPromotionToAdd || !this.detail) return;
+
+    if (!this.isPromotionActiveToday(this.selectedPromotionToAdd)) {
+      this.ms.warning('Promotion is expired.');
+      this.selectedPromotionToAdd = null;
+      this.refreshAvailablePromotionsToAdd();
+      return;
+    }
 
     const existing = this.detail.promotions.find(p => p.proId === this.selectedPromotionToAdd.proId);
     if (!existing) {
@@ -556,7 +631,7 @@ export class QoDetailComponent implements OnInit {
     this.ms.success(this.translate.instant('label.QODT01.AddPromotionSuccess'));
   }
 
-  // ปุ่ม "ลบ" ในแท็บโปรโมชั่น (requirement ใช้ปุ่มลบแทนการ uncheck "เลือก")
+  // à¸›à¸¸à¹ˆà¸¡ "à¸¥à¸š" à¹ƒà¸™à¹à¸—à¹‡à¸šà¹‚à¸›à¸£à¹‚à¸¡à¸Šà¸±à¹ˆà¸™ (requirement à¹ƒà¸Šà¹‰à¸›à¸¸à¹ˆà¸¡à¸¥à¸šà¹à¸—à¸™à¸à¸²à¸£ uncheck "à¹€à¸¥à¸·à¸­à¸")
   removePromotion(index: number): void {
     this.detail?.promotions.splice(index, 1);
     this.refreshAvailablePromotionsToAdd();
@@ -567,7 +642,7 @@ export class QoDetailComponent implements OnInit {
   addProduct(): void {
     if (!this.selectedProductToAdd || !this.detail) return;
 
-    // จับคู่เฉพาะบรรทัดที่ "ซื้อ" (ไม่ใช่ของแถม) — กันไปเพิ่ม qty ให้บรรทัดของแถมโดยไม่ตั้งใจ
+    // à¸ˆà¸±à¸šà¸„à¸¹à¹ˆà¹€à¸‰à¸žà¸²à¸°à¸šà¸£à¸£à¸—à¸±à¸”à¸—à¸µà¹ˆ "à¸‹à¸·à¹‰à¸­" (à¹„à¸¡à¹ˆà¹ƒà¸Šà¹ˆà¸‚à¸­à¸‡à¹à¸–à¸¡) â€” à¸à¸±à¸™à¹„à¸›à¹€à¸žà¸´à¹ˆà¸¡ qty à¹ƒà¸«à¹‰à¸šà¸£à¸£à¸—à¸±à¸”à¸‚à¸­à¸‡à¹à¸–à¸¡à¹‚à¸”à¸¢à¹„à¸¡à¹ˆà¸•à¸±à¹‰à¸‡à¹ƒà¸ˆ
     const existing = this.detail.items.find(item => item.itemId === this.selectedProductToAdd.itemId && !this.isFreeItem(item));
     if (existing) {
       if (existing.qty === 0) {
@@ -609,9 +684,23 @@ export class QoDetailComponent implements OnInit {
     this.router.navigate(['qo/qodt01']);
   }
 
-  // helper เดียวกับ pattern QORT05/06: ดึงข้อความ error จาก backend (รองรับ error ที่มี code/message)
+  // helper à¹€à¸”à¸µà¸¢à¸§à¸à¸±à¸š pattern QORT05/06: à¸”à¸¶à¸‡à¸‚à¹‰à¸­à¸„à¸§à¸²à¸¡ error à¸ˆà¸²à¸ backend (à¸£à¸­à¸‡à¸£à¸±à¸š error à¸—à¸µà¹ˆà¸¡à¸µ code/message)
+  private formatMessageParams(message: string, params?: string[] | null): string {
+    if (!params?.length) return message;
+    return params.reduce((result, value, index) => {
+      const escaped = new RegExp(`\\{\\{\\s*${index}\\s*\\}\\}`, 'g');
+      const dotNet = new RegExp(`\\{${index}\\}`, 'g');
+      return result.replace(escaped, value ?? '').replace(dotNet, value ?? '');
+    }, message);
+  }
+
   private getErrorMessage(err: any): string {
-    return err?.error?.code ?? err?.error?.message ?? err?.error ?? err?.code ?? err?.message ?? this.translate.instant('label.ALL.GenericError');
+    const params = err?.error?.parameters ?? err?.parameters;
+    const message = err?.error?.translatedMessage ?? err?.translatedMessage ?? err?.error?.message ?? err?.error ?? err?.code ?? err?.message ?? this.translate.instant('label.ALL.GenericError');
+    const translated = typeof message === 'string' && message.startsWith('message.')
+      ? this.translate.instant(message, params?.reduce((obj: any, value: string, index: number) => ({ ...obj, [index]: value }), {}))
+      : message;
+    return this.formatMessageParams(translated, params);
   }
 
   submitQo(): void {
@@ -656,7 +745,7 @@ export class QoDetailComponent implements OnInit {
     });
   }
 
-  // เหตุผลการยกเลิก: ใช้ CancelReasonComponent modal เดียวกับ QORT05/06 (รวมยืนยัน + กรอกเหตุผลไว้ที่เดียว)
+  // à¹€à¸«à¸•à¸¸à¸œà¸¥à¸à¸²à¸£à¸¢à¸à¹€à¸¥à¸´à¸: à¹ƒà¸Šà¹‰ CancelReasonComponent modal à¹€à¸”à¸µà¸¢à¸§à¸à¸±à¸š QORT05/06 (à¸£à¸§à¸¡à¸¢à¸·à¸™à¸¢à¸±à¸™ + à¸à¸£à¸­à¸à¹€à¸«à¸•à¸¸à¸œà¸¥à¹„à¸§à¹‰à¸—à¸µà¹ˆà¹€à¸”à¸µà¸¢à¸§)
   openCancelDialog(): void {
     if (!this.detail?.qoId) return;
     this.md.openComponent({
@@ -690,7 +779,7 @@ export class QoDetailComponent implements OnInit {
       },
       error: (err) => {
         this.loading = false;
-        this.ms.error('ไม่สามารถโหลดข้อมูลสำหรับพิมพ์รายงานได้');
+        this.ms.error('à¹„à¸¡à¹ˆà¸ªà¸²à¸¡à¸²à¸£à¸–à¹‚à¸«à¸¥à¸”à¸‚à¹‰à¸­à¸¡à¸¹à¸¥à¸ªà¸³à¸«à¸£à¸±à¸šà¸žà¸´à¸¡à¸žà¹Œà¸£à¸²à¸¢à¸‡à¸²à¸™à¹„à¸”à¹‰');
       }
     });
   }
@@ -701,3 +790,4 @@ export class QoDetailComponent implements OnInit {
     this.quotationPrint.print(this.printData, this.showVat, this.selectedVatType);
   }
 }
+

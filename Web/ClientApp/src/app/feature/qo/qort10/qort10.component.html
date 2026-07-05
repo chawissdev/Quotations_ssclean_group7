@@ -16,7 +16,7 @@
           <p-autoComplete [(ngModel)]="selectedCustomer" [suggestions]="filteredCustomers"
             (completeMethod)="searchCustomer($event)" field="label"
             [placeholder]="'label.QORT09.ArCode' | translate" [dropdown]="true" styleClass="w-full"
-            (onSelect)="filterQuery.arCode = $any($event).value"
+            (onSelect)="onCustomerSelect($event)"
             (onClear)="filterQuery.arCode = undefined">
           </p-autoComplete>
         </div>
@@ -56,7 +56,7 @@
           <p-autoComplete [(ngModel)]="selectedCurrency" [suggestions]="filteredCurrencies"
             (completeMethod)="searchCurrency($event)" field="label"
             [placeholder]="'label.QORT09.CurrCode' | translate" [dropdown]="true" styleClass="w-full"
-            (onSelect)="filterQuery.currCode = $any($event).value"
+            (onSelect)="onCurrencySelect($event)"
             (onClear)="filterQuery.currCode = undefined">
           </p-autoComplete>
         </div>
@@ -146,7 +146,7 @@
           }
           @if (canCancel) {
             <button icon="pi pi-ban" severity="danger" [label]="'label.QORT10.BulkCancel' | translate"
-              [disabled]="!hasSelected" (click)="openCancelDialog()"></button>
+              [disabled]="!hasSelected" (click)="cancelSelected()"></button>
           }
         </div>
       </div>
@@ -154,20 +154,3 @@
     </div>
   </div>
 </div>
-
-<p-dialog [header]="'label.QORT10.CancelReason' | translate" [(visible)]="cancelDialogVisible" [style]="{width: '450px'}" [modal]="true">
-  <div class="grid p-fluid">
-    <div class="col-12">
-      <label class="block mb-1 font-medium">{{ 'label.QORT10.CancelReason' | translate }} *</label>
-      <textbox [(ngModel)]="expiredReason" [hasLabel]="false" [placeholder]="'label.QORT10.CancelReason' | translate"></textbox>
-    </div>
-    <div class="col-12">
-      <label class="block mb-1 font-medium">{{ 'label.QORT10.CancelRemark' | translate }}</label>
-      <textbox [(ngModel)]="expiredRemark" [hasLabel]="false" [placeholder]="'label.QORT10.CancelRemark' | translate"></textbox>
-    </div>
-  </div>
-  <ng-template pTemplate="footer">
-    <button icon="pi pi-times" severity="secondary" [label]="'label.ALL.Cancel' | translate" (click)="cancelDialogVisible = false"></button>
-    <button icon="pi pi-check" [label]="'label.ALL.Confirm' | translate" (click)="confirmCancel()"></button>
-  </ng-template>
-</p-dialog>

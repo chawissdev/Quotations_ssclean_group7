@@ -77,6 +77,8 @@ namespace Application.Features.QORT09.Command
 
                 bool needConditions = proType == PromotionValidationRules.PROMO_DISCOUNT
                                       || proType == PromotionValidationRules.PROMO_FREE;
+                var itemCond = request.ItemCond ?? 0;
+                var collectStatus = request.CollectStatus ?? false;
 
                 // ===== SECTION 1: VALIDATE PROMOTION MASTER =====
                 PromotionValidationRules.ValidatePromotion(
@@ -85,7 +87,7 @@ namespace Application.Features.QORT09.Command
                     request.StartDate,
                     request.EndDate,
                     request.BaseOn,
-                    request.ItemCond,
+                    itemCond,
                     request.CustomerCond,
                     request.FreeLink,
                     proType);
@@ -94,7 +96,7 @@ namespace Application.Features.QORT09.Command
                 // ส่วนลด: บังคับ detail เฉพาะ ItemCond 1/2 | แถม: ต้องมีของแถม | Promo Price: ต้องมีสินค้า+ราคา
                 PromotionValidationRules.ValidateDetails(
                     request.Details,
-                    request.ItemCond,
+                    itemCond,
                     request.FreeLink,
                     proType);
 
@@ -116,7 +118,10 @@ namespace Application.Features.QORT09.Command
 
                 // qo_pro_ar ไม่มี FK ไป qo_ar_master (ต่างจาก qo_price_ar) — DB ไม่ช่วยเช็ค
                 // ต้อง validate ar_code ว่ามีอยู่จริงที่ application layer เอง (requirement: qo_pro_ar.ar_code = ar_master.ar_code)
-                await ValidateArCodesExistAsync(request.Ars, cancellationToken);
+                if (request.CustomerCond != 0)
+                {
+                    await ValidateArCodesExistAsync(request.Ars, cancellationToken);
+                }
 
                 QoProMaster master;
 
@@ -175,8 +180,8 @@ namespace Application.Features.QORT09.Command
                 master.CurrCode = request.CurrCode ?? "THB";
                 master.BaseOn = request.BaseOn;
                 master.AllFg = request.AllFg;
-                master.CollectStatus = request.CollectStatus;
-                master.ItemCond = request.ItemCond;
+                master.CollectStatus = collectStatus;
+                master.ItemCond = itemCond;
                 master.CustomerCond = request.CustomerCond;
                 master.MinBuyAmt = request.MinBuyAmt;
                 master.MaxBuyAmt = request.MaxBuyAmt;
@@ -196,7 +201,7 @@ namespace Application.Features.QORT09.Command
 
                 await SaveDetailsAsync(master.ProId, request.Details, cancellationToken);
                 await SaveCondsAsync(master.ProId, request.Conds, cancellationToken);
-                await SaveArsAsync(master.ProId, request.Ars, cancellationToken);
+                await SaveArsAsync(master.ProId, request.CustomerCond, request.Ars, cancellationToken);
 
                 await _context.SaveChangesAsync(cancellationToken);
 
@@ -366,8 +371,17 @@ namespace Application.Features.QORT09.Command
                 }
             }
 
-            private async Task SaveArsAsync(Guid proId, List<QoProArItemDTO> items, CancellationToken token)
+            private async Task SaveArsAsync(Guid proId, int? customerCond, List<QoProArItemDTO> items, CancellationToken token)
             {
+                if (customerCond == 0)
+                {
+                    var existing = await _context.Set<QoProAr>()
+                        .Where(x => x.ProId == proId)
+                        .ToListAsync(token);
+                    if (existing.Any()) _context.Set<QoProAr>().RemoveRange(existing);
+                    return;
+                }
+
                 foreach (var item in items)
                 {
                     if (item.RowState == RowState.Add)

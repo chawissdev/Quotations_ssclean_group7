@@ -55,11 +55,12 @@ namespace Application.Features.QODT01
                 foreach (var m in masters)
                 {
                     bool inList = itemsByPro.TryGetValue(m.ProId, out var set) && set.Contains(it.ItemId);
-                    bool covered = m.ItemCond switch
+                    int itemCond = m.ItemCond ?? 0;
+                    bool covered = itemCond switch
                     {
-                        0 => true,      // ทุกรายการ → คุมทุกสินค้า
-                        2 => !inList,   // ยกเว้นรายการ → คุมทุกตัวยกเว้นที่ระบุ
-                        _ => inList     // เฉพาะรายการ(1) / null (เช่น Promotion Price) → คุมสินค้าในลิสต์ที่ร่วมโปร
+                        0 => true,      // all items
+                        2 => !inList,   // all items except listed items
+                        _ => inList     // specific listed items
                     };
                     if (covered && ++cover >= 2) break;
                 }

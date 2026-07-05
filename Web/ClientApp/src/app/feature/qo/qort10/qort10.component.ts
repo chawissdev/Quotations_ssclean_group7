@@ -9,6 +9,7 @@ import { Qort09Service } from '../qort09/qort09.service'; // ใช้สำห�
 import { filter, switchMap } from 'rxjs';
 import { I18nService } from '@app/core/services/i18n.service';
 import { TranslateService } from '@ngx-translate/core';
+import { CancelReasonComponent } from '@app/shared/components/cancel-reason/cancel-reason.component';
 
 @Component({
   selector: 'x-qort10',
@@ -30,10 +31,6 @@ export class Qort10Component implements OnInit {
 
   // สถานะที่ค้นหาไปแล้วจริง (คุมการแสดงปุ่ม) — แยกจาก filterQuery.status ที่อาจเปลี่ยนก่อนกดค้นหา
   currentStatus: string = 'W';
-
-  cancelDialogVisible = false;
-  expiredReason = '';
-  expiredRemark = '';
 
   // p-tag สถานะ — pattern เดียวกับ QORT06
   statusKey = (status?: string): string => promoStatusLabelKey(status);
@@ -64,10 +61,35 @@ export class Qort10Component implements OnInit {
     });
   }
 
+  private optionValue(value: any): string | undefined {
+    if (value == null || value === '') return undefined;
+    if (typeof value === 'string') return value;
+    return value.value ?? value.customerCode ?? value.currCode ?? value.arCode;
+  }
+
+  onCustomerSelect(event: any): void {
+    this.filterQuery.arCode = this.optionValue(event?.value ?? event);
+  }
+
+  onCurrencySelect(event: any): void {
+    this.filterQuery.currCode = this.optionValue(event?.value ?? event);
+  }
+
+  private buildSearchQuery(): Qort10ListQuery {
+    return {
+      ...this.filterQuery,
+      arCode: this.optionValue(this.filterQuery.arCode ?? this.selectedCustomer),
+      currCode: this.optionValue(this.filterQuery.currCode ?? this.selectedCurrency),
+    };
+  }
+
   search(): void {
     // sync currentStatus กับสถานะที่กำลังค้นหา เพื่อคุมปุ่มให้ถูก (default W)
     this.currentStatus = this.filterQuery.status || 'W';
-    this.sv.list(this.filterQuery).subscribe(list => {
+    const query = this.buildSearchQuery();
+    this.filterQuery.arCode = query.arCode;
+    this.filterQuery.currCode = query.currCode;
+    this.sv.list(query).subscribe(list => {
       this.proList = list ?? [];
       this.selectedRows = [];
     });
@@ -155,8 +177,12 @@ export class Qort10Component implements OnInit {
         // ข้อความ CONFIRM อยู่ใน err.code (ไม่ใช่ err.message) — ต้องใช้ getErrorMessage เหมือน QORT06
         // (เดิมอ่าน err.message ตรง ๆ จึง match ไม่เจอ → เด้ง error ดิบแทนที่จะถามยืนยัน)
         const msg = this.getErrorMessage(err);
-        if (msg.startsWith('CONFIRM:')) {
-          this.md.confirm(msg.replace('CONFIRM:', '').trim()).pipe(
+        if (this.isApproveConfirmError(err?.code, msg)) {
+          this.ms.translatedMessage(msg, err?.parameters).pipe(
+            switchMap(translated => {
+              const cleanMessage = translated.startsWith('CONFIRM:') ? translated.replace('CONFIRM:', '').trim() : translated;
+              return this.md.confirm(cleanMessage);
+            }),
             filter(c => c),
             switchMap(() => this.sv.approve(ids, true)) // forceEarlyStart = true
           ).subscribe(() => {
@@ -165,14 +191,18 @@ export class Qort10Component implements OnInit {
             this.search();
           });
         } else {
-          this.ms.error(msg);
+          this.ms.error(msg, err?.parameters);
         }
       }
     });
   }
 
+  private isApproveConfirmError(code?: string | null, message?: string | null): boolean {
+    return code === 'message.QORT10010' || message?.startsWith('CONFIRM:') === true;
+  }
+
   private getErrorMessage(err: any): string {
-    return err?.code ?? err?.message ?? this.translate.instant('label.ALL.GenericError');
+    return err?.translatedMessage ?? err?.code ?? err?.message ?? this.translate.instant('label.ALL.GenericError');
   }
 
   rejectSelected(): void {
@@ -193,31 +223,25 @@ export class Qort10Component implements OnInit {
     });
   }
 
-  openCancelDialog(): void {
+  // ยกเลิกรายการ — ใช้ modal เดียวกับ QORT06 (CancelReasonComponent) รวมคำยืนยัน + เหตุผลไว้ในที่เดียว
+  cancelSelected(): void {
     if (!this.hasSelected) return;
-    this.expiredReason = '';
-    this.expiredRemark = '';
-    this.cancelDialogVisible = true;
-  }
-
-  confirmCancel(): void {
-    if (!this.expiredReason) {
-      this.ms.warning(this.translate.instant('label.QORT10.PleaseEnterCancelReason'));
-      return;
-    }
-    const note = this.expiredRemark
-      ? `${this.expiredReason} | ${this.expiredRemark}`
-      : this.expiredReason;
-      
     const ids = this.selectedRows.map(r => r.proId);
-    
-    this.sv.cancel(ids, note).pipe(
-      switchMap(() => this.sv.list(this.filterQuery))
-    ).subscribe(list => {
-      this.proList = list;
-      this.selectedRows = [];
-      this.cancelDialogVisible = false;
-      this.ms.success(this.translate.instant('label.QORT10.CancelSuccess'));
+    this.md.openComponent({
+      content: CancelReasonComponent,
+      header: this.translate.instant('label.QORT10.CancelHeader'),
+      size: 30,
+      data: { message: this.translate.instant('label.QORT10.ConfirmCancel', { 0: ids.length }) }
+    }).pipe(
+      filter((note: string | undefined) => !!note),
+      switchMap((note: string) => this.sv.cancel(ids, note))
+    ).subscribe({
+      next: () => {
+        this.ms.success(this.translate.instant('label.QORT10.CancelSuccess'));
+        this.selectedRows = [];
+        this.search();
+      },
+      error: (err) => this.ms.error(this.getErrorMessage(err), err?.parameters)
     });
   }
 

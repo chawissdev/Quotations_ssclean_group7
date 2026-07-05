@@ -43,7 +43,7 @@
                     <label class="block mb-1 font-medium">{{ 'label.QORT03.ArCode' | translate }}</label>
                     <div class="flex align-items-center gap-2" style="height: 2.75rem;">
                         <textbox [(ngModel)]="ar.arCode" [disabled]="true" [hasLabel]="false" class="flex-1"
-                            placeholder="(Auto Generate)"></textbox>
+                            [placeholder]="'label.QORT03.PlaceholderAutoGenerate' | translate"></textbox>
                         <div class="flex align-items-center gap-1 white-space-nowrap">
                             <p-checkbox [(ngModel)]="autoCode" [binary]="true" inputId="autoCode" [disabled]="isExisting"></p-checkbox>
                             <label for="autoCode">{{ 'label.QORT03.Auto' | translate }}</label>
@@ -53,7 +53,7 @@
                 <div class="col-12 lg:col-5">
                     <label class="block mb-1 font-medium">{{ 'label.QORT03.ArName' | translate }}</label>
                     <textbox [ngModel]="ar.arNameTha" [disabled]="true" [hasLabel]="false"
-                        placeholder="(แสดงอัตโนมัติ)"></textbox>
+                        [placeholder]="'label.QORT03.PlaceholderAutoDisplay' | translate"></textbox>
                 </div>
                 <div class="col-12 lg:col-2">
                     <label class="block mb-1 font-medium">&nbsp;</label>
@@ -117,7 +117,7 @@
                 <div class="col-12 lg:col-3">
                     <label class="block mb-1 font-medium">{{ 'label.QORT03.PrefixCode' | translate }}</label>
                     <p-dropdown appendTo="body" [(ngModel)]="ar.prefixCode" [options]="master?.ddlPrefix ?? []"
-                        optionLabel="text" optionValue="value" placeholder="เลือก"
+                        optionLabel="text" optionValue="value" [placeholder]="'label.QORT03.PlaceholderSelect' | translate"
                         [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
                     </p-dropdown>
                 </div>
@@ -130,21 +130,21 @@
                 <!-- แถว 5: ชื่อลูกค้า (ไทย) | คำลงท้ายชื่อ (ไทย) -->
                 <div class="col-12 lg:col-8">
                     <label class="block mb-1 font-medium">{{ 'label.QORT03.ArNameTha' | translate }} <span class="text-red-500">*</span></label>
-                    <textbox [(ngModel)]="ar.arNameTha" [hasLabel]="false" placeholder="ชื่อลูกค้าภาษาไทย" [disabled]="!canEdit"></textbox>
+                    <textbox [(ngModel)]="ar.arNameTha" [hasLabel]="false" [placeholder]="'label.QORT03.PlaceholderArNameTha' | translate" [disabled]="!canEdit"></textbox>
                 </div>
                 <div class="col-12 lg:col-4">
                     <label class="block mb-1 font-medium">{{ 'label.QORT03.NameSuffixTha' | translate }}</label>
-                    <textbox [ngModel]="" [hasLabel]="false" [disabled]="true" placeholder="(สร้างให้อัตโนมัติ)"></textbox>
+                    <textbox [ngModel]="" [hasLabel]="false" [disabled]="true" [placeholder]="'label.QORT03.PlaceholderAutoCreate' | translate"></textbox>
                 </div>
 
                 <!-- แถว 6: ชื่อลูกค้า (English) | คำลงท้ายชื่อ (English) -->
                 <div class="col-12 lg:col-8">
                     <label class="block mb-1 font-medium">{{ 'label.QORT03.ArNameEng' | translate }} <span class="text-red-500">*</span></label>
-                    <textbox [(ngModel)]="ar.arNameEng" [hasLabel]="false" placeholder="ชื่อลูกค้าภาษาอังกฤษ" [disabled]="!canEdit"></textbox>
+                    <textbox [(ngModel)]="ar.arNameEng" [hasLabel]="false" [placeholder]="'label.QORT03.PlaceholderArNameEng' | translate" [disabled]="!canEdit"></textbox>
                 </div>
                 <div class="col-12 lg:col-4">
                     <label class="block mb-1 font-medium">{{ 'label.QORT03.NameSuffixEng' | translate }}</label>
-                    <textbox [ngModel]="" [hasLabel]="false" [disabled]="true" placeholder="(สร้างให้อัตโนมัติ)"></textbox>
+                    <textbox [ngModel]="" [hasLabel]="false" [disabled]="true" [placeholder]="'label.QORT03.PlaceholderAutoCreate' | translate"></textbox>
                 </div>
             </div>
 
@@ -272,28 +272,28 @@
                             <div class="col-12 lg:col-3">
                                 <label class="block mb-1 font-medium">{{ 'label.QORT03.ZoneCode' | translate }} <span class="text-red-500">*</span></label>
                                 <p-dropdown appendTo="body" [(ngModel)]="ar.zoneCode" [options]="master?.ddlZone ?? []"
-                                    optionLabel="text" optionValue="value" placeholder="เลือกเขตการขาย"
+                                    optionLabel="text" optionValue="value" [placeholder]="'label.QORT03.PlaceholderZoneCode' | translate"
                                     [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
                                 </p-dropdown>
                             </div>
                             <div class="col-12 lg:col-3">
                                 <label class="block mb-1 font-medium">{{ 'label.QORT03.SalesGroup' | translate }} <span class="text-red-500">*</span></label>
                                 <p-dropdown appendTo="body" [(ngModel)]="ar.salesGroup" [options]="master?.ddlSalesGroup ?? []"
-                                    optionLabel="text" optionValue="value" placeholder="เลือกช่องทางการขาย"
+                                    optionLabel="text" optionValue="value" [placeholder]="'label.QORT03.PlaceholderSalesGroup' | translate"
                                     [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
                                 </p-dropdown>
                             </div>
                             <div class="col-12 lg:col-3">
                                 <label class="block mb-1 font-medium">{{ 'label.QORT03.SoMaintypeId' | translate }} <span class="text-red-500">*</span></label>
                                 <p-dropdown appendTo="body" [(ngModel)]="ar.soMaintypeId" [options]="master?.ddlSaleType ?? []"
-                                    optionLabel="text" optionValue="value" placeholder="เลือกประเภทการขาย"
+                                    optionLabel="text" optionValue="value" [placeholder]="'label.QORT03.PlaceholderSoMaintype' | translate"
                                     [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
                                 </p-dropdown>
                             </div>
                             <div class="col-12 lg:col-3">
                                 <label class="block mb-1 font-medium">{{ 'label.QORT03.SoSubtypeId' | translate }}</label>
                                 <p-dropdown appendTo="body" [(ngModel)]="ar.soSubtypeId" [options]="master?.ddlSubType ?? []"
-                                    optionLabel="text" optionValue="value" placeholder="เลือกประเภทการขายย่อย"
+                                    optionLabel="text" optionValue="value" [placeholder]="'label.QORT03.PlaceholderSoSubtype' | translate"
                                     [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
                                 </p-dropdown>
                             </div>
@@ -308,14 +308,14 @@
                             <div class="col-12 lg:col-3">
                                 <label class="block mb-1 font-medium">{{ 'label.QORT03.Incoterms' | translate }}</label>
                                 <p-dropdown appendTo="body" [(ngModel)]="ar.incoterms" [options]="master?.ddlIncoterms ?? []"
-                                    optionLabel="text" optionValue="value" placeholder="เลือก Incoterms"
+                                    optionLabel="text" optionValue="value" [placeholder]="'label.QORT03.PlaceholderIncoterms' | translate"
                                     [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
                                 </p-dropdown>
                             </div>
                             <div class="col-12 lg:col-3">
                                 <label class="block mb-1 font-medium">{{ 'label.QORT03.LogisticType' | translate }}</label>
                                 <p-dropdown appendTo="body" [(ngModel)]="ar.logtypeCode" [options]="master?.ddlLogisticType ?? []"
-                                    optionLabel="text" optionValue="value" placeholder="เลือกช่องทางการจัดส่ง"
+                                    optionLabel="text" optionValue="value" [placeholder]="'label.QORT03.PlaceholderLogisticType' | translate"
                                     [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
                                 </p-dropdown>
                             </div>
@@ -335,12 +335,12 @@
                             <div class="col-12 lg:col-3">
                                 <label class="block mb-1 font-medium">{{ 'label.QORT03.BillingMethod' | translate }}</label>
                                 <p-dropdown appendTo="body" [(ngModel)]="ar.billingMethod" [options]="master?.ddlBillingMethod ?? []"
-                                    optionLabel="text" optionValue="value" placeholder="เลือกประเภทการวางบิล"
+                                    optionLabel="text" optionValue="value" [placeholder]="'label.QORT03.PlaceholderBillingMethod' | translate"
                                     [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
                                 </p-dropdown>
                             </div>
                             <div class="col-12 lg:col-3">
-                                <label class="block mb-1 font-medium">{{ 'label.QORT03.CreditLimit' | translate }} (สกุลหลัก)</label>
+                                <label class="block mb-1 font-medium">{{ 'label.QORT03.CreditLimit' | translate }}</label>
                                 <p-inputNumber [(ngModel)]="ar.creditLimit" [disabled]="!canEdit"
                                     mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="2"
                                     styleClass="w-full"></p-inputNumber>
@@ -364,28 +364,28 @@
                         <div class="col-12 lg:col-3">
                             <label class="block mb-1 font-medium">{{ 'label.QORT03.DebtorGroup' | translate }}</label>
                             <p-dropdown appendTo="body" [(ngModel)]="ar.groupCode" [options]="master?.ddlArGroup ?? []"
-                                optionLabel="text" optionValue="value" placeholder="เลือกกลุ่มลูกหนี้"
+                                optionLabel="text" optionValue="value" [placeholder]="'label.QORT03.PlaceholderDebtorGroup' | translate"
                                 [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
                             </p-dropdown>
                         </div>
                         <div class="col-12 lg:col-3">
                             <label class="block mb-1 font-medium">{{ 'label.QORT03.TypeCode' | translate }}</label>
                             <p-dropdown appendTo="body" [(ngModel)]="ar.typeCode" [options]="master?.ddlArType ?? []"
-                                optionLabel="text" optionValue="value" placeholder="เลือกกลุ่มลูกค้า"
+                                optionLabel="text" optionValue="value" [placeholder]="'label.QORT03.PlaceholderCustomerGroup' | translate"
                                 [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
                             </p-dropdown>
                         </div>
                         <div class="col-12 lg:col-3">
                             <label class="block mb-1 font-medium">{{ 'label.QORT03.CreditCode' | translate }}</label>
                             <p-dropdown appendTo="body" [(ngModel)]="ar.creditCode" [options]="master?.ddlCreditTerm ?? []"
-                                optionLabel="text" optionValue="value" placeholder="เลือกเงื่อนไขการชำระเงิน"
+                                optionLabel="text" optionValue="value" [placeholder]="'label.QORT03.PlaceholderCreditCode' | translate"
                                 [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
                             </p-dropdown>
                         </div>
                         <div class="col-12 lg:col-3">
                             <label class="block mb-1 font-medium">{{ 'label.QORT03.ReceiveTypeCode' | translate }}</label>
                             <p-dropdown appendTo="body" [(ngModel)]="ar.receiveTypeCode" [options]="master?.ddlReceiveType ?? []"
-                                optionLabel="text" optionValue="value" placeholder="เลือกประเภทการชำระเงิน"
+                                optionLabel="text" optionValue="value" [placeholder]="'label.QORT03.PlaceholderReceiveType' | translate"
                                 [showClear]="true" styleClass="w-full" [disabled]="!canEdit">
                             </p-dropdown>
                         </div>
@@ -513,7 +513,7 @@
                                 <td>
                                     <p-dropdown appendTo="body" [(ngModel)]="row.currCode" [options]="master?.ddlCurrency ?? []"
                                         optionLabel="label" optionValue="value" (ngModelChange)="markEdit(row)"
-                                        placeholder="เลือกสกุลเงิน" styleClass="w-full" [disabled]="!canEdit">
+                                        [placeholder]="'label.QORT03.PlaceholderCurrency' | translate" styleClass="w-full" [disabled]="!canEdit">
                                     </p-dropdown>
                                 </td>
                                 <td class="text-center w-2">
