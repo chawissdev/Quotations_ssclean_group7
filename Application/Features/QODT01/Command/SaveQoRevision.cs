@@ -1,4 +1,4 @@
-using Application.Behaviors;
+﻿using Application.Behaviors;
 using Application.Exceptions;
 using Application.Features.QODT01.DTO;
 using Application.Features.QORT09.Command;
@@ -209,8 +209,10 @@ namespace Application.Features.QODT01.Command
                     .Where(x => x.ProId != Guid.Empty)
                     .Select(x => x.ProId).Distinct().ToList();
 
+                var calculationItems = PromotionDiscountCalculator.NormalizeItemsForPromotionCalculation(request.Items);
+
                 // ตรวจโปรโมชันซ้ำซ้อน: สินค้าตัวเดียวห้ามเข้า >1 โปร (block save ตาม requirement QORT09 B45)
-                await PromotionOverlapValidator.ValidateAsync(_context, request.Items, selectedProIds, cancellationToken);
+                await PromotionOverlapValidator.ValidateAsync(_context, calculationItems, selectedProIds, cancellationToken);
 
                 // ── คำนวณส่วนลดจากโปรโมชั่นที่เลือก (ส่วนลดท้ายบิล) ──
                 // ใช้ PromotionDiscountCalculator ตัวเดียวกับที่ PreviewDiscount เรียกใช้
@@ -220,7 +222,7 @@ namespace Application.Features.QODT01.Command
                 // (customer_cond / qo_pro_ar) ก่อนคิดส่วนลด — กันกรณี client ส่ง proId ที่ลูกค้า
                 // ไม่เข้าเงื่อนไขมา — ย้ายมาไว้ก่อนสร้างบรรทัด detail เพื่อให้แยกบรรทัดราคาโปรได้ (ดูด้านล่าง)
                 var discountResult = await PromotionDiscountCalculator.CalculateAsync(
-                    _context, request.Items, selectedProIds, cancellationToken, ar.ArCode);
+                    _context, calculationItems, selectedProIds, cancellationToken, ar.ArCode);
 
                 // บล็อกบันทึกถ้ามีโปรที่เลือกไว้แต่ไม่มีผล กันใบเสนอราคาค้างโปรที่ไม่มีผล
                 PromotionDiscountCalculator.ThrowIfUnusedPromotions(discountResult);
@@ -229,7 +231,7 @@ namespace Application.Features.QODT01.Command
                 // เดิมพึ่งพา frontend แยกให้ตอนกด "คำนวณใหม่" เท่านั้น — ถ้าผู้ใช้กดบันทึกโดยไม่กด
                 // คำนวณใหม่ก่อน ราคาโปรจะไม่มีผลอะไรเลย ย้าย logic มาทำที่ backend ให้ authoritative
                 // เหมือน FreeGoods/ProDiscounts ที่ทำอยู่แล้ว (Sky 2026-07-04)
-                var splitItems = PromotionDiscountCalculator.ApplyPromoPriceSplit(request.Items, discountResult.PromoPrices);
+                var splitItems = PromotionDiscountCalculator.ApplyPromoPriceSplit(calculationItems, discountResult.PromoPrices);
 
                 // Pattern เดียวกับ QORT05/Save.cs: save master (SaveChanges) ก่อน
                 // แล้วค่อย insert รายการลูก เพื่อกัน FK violation (qo_detail_qo_id_fkey)

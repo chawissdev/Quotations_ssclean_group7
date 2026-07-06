@@ -1,4 +1,4 @@
-using Application.Behaviors;
+﻿using Application.Behaviors;
 using Application.Exceptions;
 using Application.Features.QODT01.DTO;
 using Application.Interfaces;
@@ -113,14 +113,16 @@ namespace Application.Features.QODT01.Command
                     .Where(x => x.ProId != Guid.Empty)
                     .Select(x => x.ProId).Distinct().ToList();
 
+                var calculationItems = PromotionDiscountCalculator.NormalizeItemsForPromotionCalculation(request.Items);
+
                 // ตรวจโปรโมชันซ้ำซ้อน: สินค้าตัวเดียวห้ามเข้า >1 โปร (block save ตาม requirement QORT09 B45)
-                await PromotionOverlapValidator.ValidateAsync(_context, request.Items, selectedProIds, cancellationToken);
+                await PromotionOverlapValidator.ValidateAsync(_context, calculationItems, selectedProIds, cancellationToken);
 
                 // ส่ง master.ArCode เข้าไปด้วย เพื่อให้ตัวคำนวณ re-check สิทธิ์ลูกค้า
                 // (customer_cond / qo_pro_ar) ก่อนคิดส่วนลด เหมือนใน SaveQoRevision
                 // ย้ายมาไว้ก่อนสร้างบรรทัด detail เพื่อให้แยกบรรทัดราคาโปรได้ (ดูด้านล่าง)
                 var discountResult = await PromotionDiscountCalculator.CalculateAsync(
-                    _context, request.Items, selectedProIds, cancellationToken, master.ArCode);
+                    _context, calculationItems, selectedProIds, cancellationToken, master.ArCode);
 
                 // บล็อกบันทึกถ้ามีโปรที่เลือกไว้แต่ไม่มีผล กันใบเสนอราคาค้างโปรที่ไม่มีผล
                 PromotionDiscountCalculator.ThrowIfUnusedPromotions(discountResult);
@@ -129,7 +131,7 @@ namespace Application.Features.QODT01.Command
                 // เดิมพึ่งพา frontend แยกให้ตอนกด "คำนวณใหม่" เท่านั้น — ถ้าผู้ใช้กดบันทึกโดยไม่กด
                 // คำนวณใหม่ก่อน ราคาโปรจะไม่มีผลอะไรเลย ย้าย logic มาทำที่ backend ให้ authoritative
                 // เหมือน FreeGoods/ProDiscounts ที่ทำอยู่แล้ว (Sky 2026-07-04)
-                var splitItems = PromotionDiscountCalculator.ApplyPromoPriceSplit(request.Items, discountResult.PromoPrices);
+                var splitItems = PromotionDiscountCalculator.ApplyPromoPriceSplit(calculationItems, discountResult.PromoPrices);
 
                 // ── คำนวณยอดใหม่ตามรายการที่แก้ไข (logic เดียวกับ SaveQoRevision) ──
                 var detailItemsToAdd = new List<QoDetailItem>();

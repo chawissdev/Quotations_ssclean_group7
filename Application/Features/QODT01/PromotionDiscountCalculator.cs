@@ -419,6 +419,64 @@ namespace Application.Features.QODT01
         }
 
         /// <summary>
+        /// คืนรายการสินค้าฐานสำหรับคำนวณโปรใหม่จากข้อมูลที่ frontend ส่งมา
+        /// ถ้า frontend เคย split บรรทัด Promotion Price/Free ไว้แล้ว ให้รวม Promotion Price กลับเข้า item ปกติ
+        /// และตัด Free ออกก่อนคำนวณ เพื่อไม่ให้ save/edit split ซ้ำอีกครั้ง
+        /// </summary>
+        public static List<QoDetailItemDTO> NormalizeItemsForPromotionCalculation(List<QoDetailItemDTO> items)
+        {
+            var normalized = new List<QoDetailItemDTO>();
+            if (items == null || items.Count == 0) return normalized;
+
+            foreach (var item in items.Where(x => x.Qty > 0 && x.ItemDesc != "(Promotion Price)" && x.ItemDesc != "(Free)"))
+            {
+                normalized.Add(CloneItemForCalculation(item, item.Qty, item.UPriceEx, item.ItemDesc));
+            }
+
+            foreach (var promoItem in items.Where(x => x.Qty > 0 && x.ItemDesc == "(Promotion Price)"))
+            {
+                var baseItem = normalized.FirstOrDefault(x => x.ItemId == promoItem.ItemId);
+                if (baseItem == null)
+                {
+                    baseItem = CloneItemForCalculation(
+                        promoItem,
+                        0,
+                        promoItem.UPriceList > 0 ? promoItem.UPriceList : promoItem.UPriceEx,
+                        null);
+                    normalized.Add(baseItem);
+                }
+
+                baseItem.Qty += promoItem.Qty;
+                baseItem.NetAmt = baseItem.UPriceEx * baseItem.Qty;
+            }
+
+            return normalized;
+        }
+
+        private static QoDetailItemDTO CloneItemForCalculation(QoDetailItemDTO item, decimal qty, decimal uPriceEx, string? itemDesc)
+        {
+            return new QoDetailItemDTO
+            {
+                QoDetId = item.QoDetId,
+                ItemId = item.ItemId,
+                ItemCode = item.ItemCode,
+                ItemName = item.ItemName,
+                ProductType = item.ProductType,
+                RatioSetupId = item.RatioSetupId,
+                RatioSetupName = item.RatioSetupName,
+                UnitId = item.UnitId,
+                UnitCode = item.UnitCode,
+                UnitName = item.UnitName,
+                UPriceList = item.UPriceList,
+                UPriceEx = uPriceEx,
+                Qty = qty,
+                NetAmt = uPriceEx * qty,
+                ItemDesc = itemDesc,
+                RevisionFlag = item.RevisionFlag,
+                PlId = item.PlId,
+            };
+        }
+        /// <summary>
         /// แยกบรรทัดสินค้าที่ได้ "ราคาโปร" (Promotion Price, proType=3) ออกจากบรรทัดราคาปกติ ก่อน insert จริง
         /// เดิม frontend ทำเองตอนกด "คำนวณใหม่" เท่านั้น (applyPromoPriceSplit ใน qo-detail.component.ts) —
         /// ถ้าผู้ใช้กด "บันทึก" โดยไม่เคยกดคำนวณใหม่ก่อน บรรทัดจะไม่ถูกแยกเลย โปรราคาจึงไม่มีผลอะไรกับ
