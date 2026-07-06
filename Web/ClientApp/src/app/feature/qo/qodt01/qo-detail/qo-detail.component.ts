@@ -1,4 +1,4 @@
-﻿import { Component, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Qodt01Service } from '../qodt01.service';
 import { QuotationPrintService } from './quotation-print/quotation-print.service';
@@ -63,9 +63,25 @@ export class QoDetailComponent implements OnInit {
 
   isRevisionMode = false;
 
+  get revisionDisplayRevNo(): number {
+    return this.detail?.revNo ?? 0;
+  }
+
+  get displayStatusKey(): string {
+    return this.isRevisionMode ? 'label.QODT01.StatusN' : this.statusKey;
+  }
+
+  get displayStatusSeverity(): 'success' | 'warning' | 'info' | 'danger' | undefined {
+    return this.isRevisionMode ? 'info' : this.statusSeverity;
+  }
+
+  get revisionBadgeText(): string {
+    return `${this.translate.instant('label.QORT07.CreateNewRevision')} (Rev.${this.revisionDisplayRevNo})`;
+  }
+
   get canSave(): boolean {
+    if (this.isRevisionMode) return true;
     if (!this.detail?.qoId) return true; 
-    if (this.isRevisionMode) return this.detail?.status === 'A';
     return this.detail?.status === 'N' || this.detail?.status === 'R';
   }
   get canSubmit(): boolean {
@@ -149,7 +165,11 @@ export class QoDetailComponent implements OnInit {
 
   loadData(): void {
     this.loading = true;
-    this.sv.qoMasterDetail(this.arMasterId).subscribe({
+    const request$ = this.isRevisionMode
+      ? this.sv.revisionTemplate(this.arMasterId)
+      : this.sv.qoMasterDetail(this.arMasterId);
+
+    request$.subscribe({
       next: (data) => {
         this.detail = data;
         this.coerceDates();
@@ -780,4 +800,3 @@ export class QoDetailComponent implements OnInit {
     this.quotationPrint.print(this.printData, this.showVat, this.selectedVatType);
   }
 }
-

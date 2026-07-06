@@ -9,6 +9,7 @@ namespace Application.Features.QODT01.DTO
         public Guid? QoId { get; set; }                 // null = ลูกค้ายังไม่มีใบเสนอราคา
         public string? QoNo { get; set; }               // เลขที่ใบเสนอราคา (C18)
         public int? RevNo { get; set; }                 // Revision (E18)
+        public int MaxRevNo { get; set; }               // Max rev_no for this QoNo, used to calculate the next revision
         public string? QoSubType { get; set; }          // ประเภทเอกสารย่อย
         public DateTime? EndDate { get; set; }          // ราคามีผลถึง (M18)
         public string? ApprovedBy { get; set; }         // ผู้อนุมัติ (O18)
@@ -281,6 +282,7 @@ namespace Application.Features.QODT01.DTO
         public Guid? QoId { get; set; }
         public string? QoNo { get; set; }
         public int RevNo { get; set; }
+        public int MaxRevNo { get; set; }
         public string? QoSubType { get; set; }
         public string? QoSubTypeName { get; set; }
         public string? Status { get; set; }
@@ -376,4 +378,3 @@ namespace Application.Features.QODT01.DTO
         public bool? RevisionFlag { get; set; }
     }
 }
-

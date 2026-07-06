@@ -46,6 +46,12 @@ namespace Web.Controllers.QO
         {
             return Ok(await Mediator.Send(new QoMasterDetail.Query { ArMasterId = arMasterId }));
         }
+        [AllowAnonymous]
+        [HttpGet("revision-template")]
+        public async Task<ActionResult<object>> RevisionTemplate([FromQuery] Guid arMasterId)
+        {
+            return Ok(await Mediator.Send(new RevisionTemplate.Query { ArMasterId = arMasterId }));
+        }
 
         [AllowAnonymous]
         [HttpGet("available-goods")]

@@ -16,6 +16,7 @@ export interface QoQodt01ListDTO {
   qoId?: string;
   qoNo?: string;
   revNo?: number;
+  maxRevNo?: number;
   qoSubType?: string;
   endDate?: Date | string;
   approvedBy?: string;
@@ -266,6 +267,7 @@ export interface QoMasterDetailDTO {
   qoId?: string;
   qoNo?: string;
   revNo: number;
+  maxRevNo?: number;
   qoSubType?: string;
   qoSubTypeName?: string;
   status?: string;

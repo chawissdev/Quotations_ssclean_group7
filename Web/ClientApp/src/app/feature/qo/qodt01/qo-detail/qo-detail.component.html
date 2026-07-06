@@ -1,15 +1,17 @@
-﻿<div class="grid qo-detail-page" *ngIf="detail">
+<div class="grid qo-detail-page" *ngIf="detail">
   <div class="col-12">
     <div class="card p-fluid qo-detail-card">
       
       <div class="qo-page-header">
         <div class="qo-page-title">
           <h5 class="m-0">{{ 'label.QODT01.DetailPage' | translate }}</h5>
-          <p-tag [value]="statusKey ? (statusKey | translate) : (detail.statusName || ('label.QODT01.StatusN' | translate))" [severity]="statusSeverity"
+          <p-tag *ngIf="isRevisionMode" [value]="revisionBadgeText" severity="info"
+            styleClass="text-xs whitespace-nowrap" [ngStyle]="{'padding': '0.25rem 0.5rem'}"></p-tag>
+          <p-tag *ngIf="!isRevisionMode" [value]="statusKey ? (statusKey | translate) : (detail.statusName || ('label.QODT01.StatusN' | translate))" [severity]="statusSeverity"
             styleClass="text-xs whitespace-nowrap" [ngStyle]="{'padding': '0.25rem 0.5rem'}"></p-tag>
         </div>
         <div class="qo-page-actions flex gap-2">
-          <button pButton [label]="'label.QODT01.PrintReport' | translate" icon="pi pi-print" class="p-button-danger action-button w-auto" (click)="openPrintDialog()" [disabled]="!detail.qoId" [pTooltip]="'label.QODT01.PrintReportTooltip' | translate"></button>
+          <button pButton [label]="'label.QODT01.PrintReport' | translate" icon="pi pi-print" class="p-button-danger action-button w-auto" *ngIf="!isRevisionMode" (click)="openPrintDialog()" [disabled]="!detail.qoId" [pTooltip]="'label.QODT01.PrintReportTooltip' | translate"></button>
           <button pButton [label]="'label.QODT01.Save' | translate" icon="pi pi-save" class="p-button-success action-button w-auto" *ngIf="canSave" (click)="openSaveDialog()"></button>
           <button pButton [label]="'label.QODT01.Submit' | translate" icon="pi pi-send" class="p-button-warning action-button w-auto" *ngIf="canSubmit" (click)="submitQo()"></button>
           <button pButton [label]="'label.QODT01.Approve' | translate" icon="pi pi-check" class="p-button-success action-button w-auto" *ngIf="canApproveOrReject" (click)="approveQo()"></button>
@@ -40,7 +42,7 @@
 
               <div class="field qo-field">
                 <label>{{ 'label.QODT01.RevNo' | translate }}</label>
-                <input pInputText type="text" [value]="detail.revNo" [disabled]="true" class="p-inputtext-sm font-bold text-center" />
+                <input pInputText type="text" [value]="revisionDisplayRevNo" [disabled]="true" class="p-inputtext-sm font-bold text-center" />
               </div>
 
               <div class="field qo-field span-full">
@@ -86,7 +88,7 @@
 
               <div class="field qo-field qo-right-field">
                 <label>{{ 'label.ALL.Status' | translate }}</label>
-                <input pInputText type="text" [value]="statusKey ? (statusKey | translate) : (detail.statusName || ('label.QODT01.StatusN' | translate))" [disabled]="true" class="p-inputtext-sm text-center" />
+                <input pInputText type="text" [value]="displayStatusKey ? (displayStatusKey | translate) : (detail.statusName || ('label.QODT01.StatusN' | translate))" [disabled]="true" class="p-inputtext-sm text-center" />
               </div>
 
               <div class="field qo-field">
@@ -410,3 +412,4 @@
 <div *ngIf="loading" class="flex justify-content-center align-items-center position-fixed top-0 left-0 w-full h-full" style="background: rgba(0,0,0,0.15); z-index: 99999;">
   <p-progressSpinner></p-progressSpinner>
 </div>
+

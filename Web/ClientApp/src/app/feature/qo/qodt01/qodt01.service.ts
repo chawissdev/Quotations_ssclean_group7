@@ -1,4 +1,4 @@
-﻿import { HttpClient } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { QoQodt01DetailDTO, QoQodt01ListDTO, Qodt01ListQuery, QoMasterDetailDTO, CustomerForNewQuote, AvailableGood, AvailablePromotion, AvailableUnit, QoDetailItemDTO, PreviewDiscountResult } from '@app/models/qo/qo-qodt01.model';
@@ -22,6 +22,9 @@ export class Qodt01Service {
 
   qoMasterDetail = (arMasterId: string): Observable<QoMasterDetailDTO> =>
     this.http.get<QoMasterDetailDTO>(`qodt01/qo-master/${arMasterId}`);
+
+  revisionTemplate = (arMasterId: string): Observable<QoMasterDetailDTO> =>
+    this.http.get<QoMasterDetailDTO>(`qodt01/revision-template?arMasterId=${encodeURIComponent(arMasterId)}`);
 
   saveRevision = (data: QoMasterDetailDTO): Observable<string> =>
     this.http.post<string>('qodt01/save-revision', data);

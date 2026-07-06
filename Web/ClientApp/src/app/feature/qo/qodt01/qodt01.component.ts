@@ -1,4 +1,4 @@
-﻿import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { I18nService } from '@app/core/services/i18n.service';
@@ -131,6 +131,10 @@ export class Qodt01Component implements OnInit, OnDestroy {
   }
 
   
+  canCreateNewRevision(row: QoQodt01ListDTO): boolean {
+    return row.status === 'A' && row.isMaxRev === true;
+  }
+
   openNewRevision(row: QoQodt01ListDTO): void {
     this.router.navigate(['qo/detail', row.arMasterId], { queryParams: { mode: 'revision' } });
   }

@@ -47,12 +47,18 @@ namespace Application.Features.QODT01.Query
                 if (arMaster == null)
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01002");
 
+                var maxRevNo = await _context.Set<QoMaster>()
+                    .Where(x => x.OuCode == "1001" && x.ArCode == arMaster.ArCode)
+                    .Select(x => (int?)x.RevNo)
+                    .MaxAsync(cancellationToken) ?? -1;
+
                 var dto = new QoMasterDetailDTO
                 {
                     ArMasterId = arMaster.ArMasterId,
                     ArCode = arMaster.ArCode,
                     ArNameTha = arMaster.ArNameTha,
-                    ArName = isEn ? (arMaster.ArNameEng ?? arMaster.ArNameTha) : arMaster.ArNameTha
+                    ArName = isEn ? (arMaster.ArNameEng ?? arMaster.ArNameTha) : arMaster.ArNameTha,
+                    MaxRevNo = maxRevNo
                 };
 
                 // 2. หา QoMaster ที่กำลัง "ใช้งานอยู่" ของลูกค้านี้:
@@ -348,7 +354,6 @@ namespace Application.Features.QODT01.Query
                         });
                     }
                 }
-
                 return dto;
             }
 

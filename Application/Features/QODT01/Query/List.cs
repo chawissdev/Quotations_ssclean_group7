@@ -82,6 +82,9 @@ namespace Application.Features.QODT01.Query
                                               qo.Status == "C" ? "ยกเลิก" : "-"),
                                 IsRevision = qo.RevNo > 0,
                                 IsMaxRev = qo.IsMaxRev,
+                                MaxRevNo = _context.Set<QoMaster>()
+                                    .Where(m => m.OuCode == "1001" && m.QoNo == qo.QoNo)
+                                    .Max(m => m.RevNo),
                                 ArMasterId = ar.ArMasterId,
                                 ArCode = ar.ArCode,
                                 ArNameTha = ar.ArNameTha,
@@ -151,9 +154,7 @@ namespace Application.Features.QODT01.Query
                 // ใช้ MAX(rev_no) แทน is_max_rev ตรงๆ เพราะระหว่างที่ revision ใหม่ยังไม่ approve/cancel
                 // จะไม่มี revision ไหน is_max_rev=true เลย (pattern เดียวกับแฟ้มราคา QORT05/09)
                 if (request.OnlyRevision)
-                    query = query.Where(x => x.RevNo == _context.Set<QoMaster>()
-                        .Where(m => m.OuCode == "1001" && m.QoNo == x.QoNo)
-                        .Max(m => m.RevNo));
+                    query = query.Where(x => x.RevNo == x.MaxRevNo);
 
                 return await query.OrderBy(x => x.ArCode).ThenBy(x => x.RevNo).ToListAsync(cancellationToken);
             }

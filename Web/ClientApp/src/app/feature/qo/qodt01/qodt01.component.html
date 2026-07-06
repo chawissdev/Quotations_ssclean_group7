@@ -1,4 +1,4 @@
-﻿<div class="grid">
+<div class="grid">
   <div class="col-12">
     <div class="card">
       <h5>{{ 'label.QODT01.ListPageTitle' | translate }}</h5>
@@ -83,10 +83,10 @@
                 styleClass="text-xs whitespace-nowrap" [ngStyle]="{'padding': '0.25rem 0.5rem'}"></p-tag>
             </td>
             <td class="text-center">
-              <a *ngIf="row.status === 'A' && row.isMaxRev" href="javascript:void(0)" (click)="openNewRevision(row)" [title]="'label.QODT01.NewRevisionTooltip' | translate">
+              <a *ngIf="canCreateNewRevision(row)" href="javascript:void(0)" (click)="openNewRevision(row)" [title]="'label.QODT01.NewRevisionTooltip' | translate">
                 <i class="pi pi-plus-circle text-green-600" style="font-size: 1.25rem;"></i>
               </a>
-              <span *ngIf="!(row.status === 'A' && row.isMaxRev)">-</span>
+              <span *ngIf="!canCreateNewRevision(row)">-</span>
             </td>
           </tr>
         </ng-template>
