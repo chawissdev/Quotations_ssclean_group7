@@ -76,7 +76,7 @@ export class MenuService {
                 icon: "pi pi-file-edit",
                 items: [
                     {
-                        label: "Customer Registration",
+                        label: "Customers",
                         icon: "pi pi-users",
                         items: [
                             { label: 'Register Customer', icon: 'pi pi-fw pi-user-plus', routerLink: ['/qo/qort03'] },
@@ -84,17 +84,17 @@ export class MenuService {
                         ]
                     },
                     {
-                        label: "Product Price",
+                        label: "Pricing",
                         icon: "pi pi-tags",
                         items: [
-                            { label: 'Standard Price / Price List', icon: 'pi pi-fw pi-pencil', routerLink: ['/qo/qort05'] },
-                            { label: 'Approve Standard Price / Price List', icon: 'pi pi-fw pi-check-circle', routerLink: ['/qo/qort06'] },
+                            { label: 'Create Price List', icon: 'pi pi-fw pi-pencil', routerLink: ['/qo/qort05'] },
+                            { label: 'Approve Price List', icon: 'pi pi-fw pi-check-circle', routerLink: ['/qo/qort06'] },
                             { label: 'Request Price Change', icon: 'pi pi-fw pi-sync', routerLink: ['/qo/qort07'] },
                             
                         ]
                     },
                     {
-                        label: "Promotion",
+                        label: "Promotions",
                         icon: "pi pi-megaphone",
                         items: [
                             { label: 'Create Promotion', icon: 'pi pi-fw pi-pencil', routerLink: ['/qo/qort09'] },
@@ -103,7 +103,7 @@ export class MenuService {
                         ]
                     },
                     {
-                        label: 'Make Quotation',
+                        label: 'Quotations',
                         icon: "pi pi-file-edit",
                         items: [
                             { label: 'Domestic Quotation', icon: 'pi pi-fw pi-file', routerLink: ['/qo/qodt01'] }
@@ -118,3 +118,4 @@ export class MenuService {
         }])))
     }
 }
+
