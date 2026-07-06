@@ -1,4 +1,4 @@
-using Application.Behaviors;
+﻿using Application.Behaviors;
 using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 
 namespace Application.Features.QODT01.Command
 {
-    // ยกเลิกใบเสนอราคา (N/R → C) — pattern เดียวกับ QORT05/Cancel.cs
+    // ยกเลิกใบเสนอราคา (N/R → C) — รูปแบบเดียวกับ QORT05/Cancel.cs
     public class Cancel
     {
         public class Command : ICommand<string>
@@ -40,8 +40,6 @@ namespace Application.Features.QODT01.Command
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01011");
 
                 // คืน is_max_rev ให้ revision ก่อนหน้าที่ "อนุมัติแล้ว" ล่าสุด (pattern เดียวกับแฟ้มราคา QORT07)
-                // เคลียร์ทั้งกลุ่มก่อน แล้ว set ตัวที่ rev น้อยกว่า + status=A ตัวสูงสุดให้ active
-                // (rev 0 ที่ถูกยกเลิก: ไม่มีตัวก่อนหน้า → ไม่มีตัวไหนเป็น active)
                 var revisions = await _context.Set<QoMaster>()
                     .Where(x => x.OuCode == "1001" && x.QoNo == master.QoNo)
                     .ToListAsync(cancellationToken);

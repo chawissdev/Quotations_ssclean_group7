@@ -14,10 +14,7 @@ using System.Threading.Tasks;
 
 namespace Application.Features.QODT01.Command
 {
-    // แก้ไขใบเสนอราคาแบบปกติ (ไม่ใช่การทำ Revision ใหม่):
-    // update qo_master row เดิมตาม QoId — ไม่เพิ่ม rev_no, ไม่สร้าง row ใหม่,
-    // ไม่แตะ IsMaxRev/RevisionRemark (เก็บไว้ของเดิม)
-    // เข้าถึงได้จากหน้า list ผ่านเลขที่ใบเสนอราคา (ไม่ใช่ปุ่ม "+" New Revision)
+    // แก้ไขใบเสนอราคาเดิมโดยไม่เพิ่ม revision
     public class EditQo
     {
         public class Command : ICommand<Guid>
@@ -60,8 +57,6 @@ namespace Application.Features.QODT01.Command
                     ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01001");
 
                 // กันพลาด: ถ้าใบนี้ถูกทำ revision ใหม่ไปแล้ว (ไม่ใช่ revision ล่าสุด) ห้ามแก้ไขทับ
-                // ใช้ rev_no สูงสุดต่อ QoNo แทน is_max_rev เพราะช่วงที่ revision ใหม่ยังไม่ approve/cancel
-                // จะไม่มี revision ไหน is_max_rev=true (แต่ตัว draft ล่าสุดต้องแก้ไขได้)
                 var maxRevNo = await _context.Set<QoMaster>()
                     .Where(x => x.OuCode == "1001" && x.QoNo == master.QoNo)
                     .MaxAsync(x => x.RevNo, cancellationToken);
@@ -69,7 +64,7 @@ namespace Application.Features.QODT01.Command
                 if (master.RevNo != maxRevNo)
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01008");
 
-                // requirement B115: ราคามีผลถึง (end_date) กับจำนวนวัน (lead_time)
+                // ตรวจเงื่อนไขราคามีผลถึง/จำนวนวัน
                 bool hasEndDate = request.EndDate != null;
                 bool hasLeadTime = request.LeadTime != null && request.LeadTime > 0;
 
@@ -115,25 +110,20 @@ namespace Application.Features.QODT01.Command
 
                 var calculationItems = PromotionDiscountCalculator.NormalizeItemsForPromotionCalculation(request.Items);
 
-                // ตรวจโปรโมชันซ้ำซ้อน: สินค้าตัวเดียวห้ามเข้า >1 โปร (block save ตาม requirement QORT09 B45)
+                // ตรวจโปรโมชันซ้ำซ้อน: สินค้าตัวเดียวห้ามเข้า >1 โปร (block save ตามเงื่อนไขหน้าจอ QORT09 B45)
                 await PromotionOverlapValidator.ValidateAsync(_context, calculationItems, selectedProIds, cancellationToken);
 
-                // ส่ง master.ArCode เข้าไปด้วย เพื่อให้ตัวคำนวณ re-check สิทธิ์ลูกค้า
-                // (customer_cond / qo_pro_ar) ก่อนคิดส่วนลด เหมือนใน SaveQoRevision
-                // ย้ายมาไว้ก่อนสร้างบรรทัด detail เพื่อให้แยกบรรทัดราคาโปรได้ (ดูด้านล่าง)
+                // คำนวณโปรโมชั่นใหม่โดยใช้ลูกค้าของใบนี้
                 var discountResult = await PromotionDiscountCalculator.CalculateAsync(
                     _context, calculationItems, selectedProIds, cancellationToken, master.ArCode);
 
                 // บล็อกบันทึกถ้ามีโปรที่เลือกไว้แต่ไม่มีผล กันใบเสนอราคาค้างโปรที่ไม่มีผล
                 PromotionDiscountCalculator.ThrowIfUnusedPromotions(discountResult);
 
-                // แยกบรรทัด "ราคาโปร" (Promotion Price) ออกจากบรรทัดราคาปกติ ก่อนสร้าง detail จริง
-                // เดิมพึ่งพา frontend แยกให้ตอนกด "คำนวณใหม่" เท่านั้น — ถ้าผู้ใช้กดบันทึกโดยไม่กด
-                // คำนวณใหม่ก่อน ราคาโปรจะไม่มีผลอะไรเลย ย้าย logic มาทำที่ backend ให้ authoritative
-                // เหมือน FreeGoods/ProDiscounts ที่ทำอยู่แล้ว (Sky 2026-07-04)
+                // split ราคาโปรก่อนสร้าง detail ใหม่
                 var splitItems = PromotionDiscountCalculator.ApplyPromoPriceSplit(calculationItems, discountResult.PromoPrices);
 
-                // ── คำนวณยอดใหม่ตามรายการที่แก้ไข (logic เดียวกับ SaveQoRevision) ──
+                // สร้างรายการสินค้าและรวมยอดใหม่
                 var detailItemsToAdd = new List<QoDetailItem>();
                 decimal grossAmtTotal = 0, netAmtTotal = 0, vatAmtTotal = 0, totalAmtTotal = 0;
                 bool anyChildRevised = false;
@@ -243,7 +233,7 @@ namespace Application.Features.QODT01.Command
                     if (pd != null) dp.DiscAmt = pd.DiscAmt;
                 }
 
-                // ── ของแถม (PROFREE): append qo_detail บรรทัดใหม่ net 0 + "(ของแถม)" — ไม่นับรวม gross ──
+                // เพิ่มของแถมเป็นบรรทัดฟรี
                 foreach (var fg in discountResult.FreeGoods)
                 {
                     detailItemsToAdd.Add(new QoDetailItem
@@ -293,7 +283,7 @@ namespace Application.Features.QODT01.Command
                 master.LocalAmt = master.TotalAmt;
                 master.RevisionFlag = anyChildRevised;
 
-                // ── ลบรายการลูกเดิมของ QoId นี้ทั้งหมด แล้วเขียนใหม่ (เก็บ QoId เดิม) ──
+                // เขียนรายการลูกใหม่ทั้งหมดของใบเดิม
                 var oldItems = _context.Set<QoDetailItem>().Where(x => x.QoId == master.QoId);
                 var oldPros = _context.Set<QoDetailPro>().Where(x => x.QoId == master.QoId);
                 var oldContents = _context.Set<QoContent>().Where(x => x.QoId == master.QoId);

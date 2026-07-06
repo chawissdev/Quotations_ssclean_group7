@@ -1,4 +1,4 @@
-using Application.Exceptions;
+﻿using Application.Exceptions;
 using Application.Features.QODT01.DTO;
 using Application.Interfaces;
 using Domain.Entities.IN;
@@ -35,10 +35,10 @@ namespace Application.Features.QODT01.Query
 
             public async Task<QoMasterDetailDTO> Handle(Query request, CancellationToken cancellationToken)
             {
-                // ภาษาผู้ใช้ (normalize TH/EN) — ใช้เลือกชื่อลูกค้า/ชื่อพนักงาน/สถานะให้สลับภาษาได้ (pattern เดียวกับ QORT09 List.cs)
+                // ภาษาผู้ใช้ (normalize TH/EN) — ใช้เลือกชื่อลูกค้า/ชื่อพนักงาน/สถานะให้สลับภาษาได้ (รูปแบบเดียวกับ QORT09 List.cs)
                 var isEn = string.Equals(_user.Language, "EN", StringComparison.OrdinalIgnoreCase);
 
-                // 1. Fetch AR Master info
+                // โหลดข้อมูลลูกค้า
                 var arMaster = await _context.Set<QoArMaster>()
                     .Where(x => x.OuCode == "1001" && x.ArMasterId == request.ArMasterId)
                     .Select(ar => new { ar.ArMasterId, ar.ArCode, ar.ArNameTha, ar.ArNameEng, ar.SalesId, ar.PaymentCode, ar.SoSubtypeId })
@@ -61,10 +61,7 @@ namespace Application.Features.QODT01.Query
                     MaxRevNo = maxRevNo
                 };
 
-                // 2. หา QoMaster ที่กำลัง "ใช้งานอยู่" ของลูกค้านี้:
-                //    ก่อนอื่นหา revision ที่อนุมัติและ active (is_max_rev=true);
-                //    ถ้าไม่มี (ช่วงที่ revision ใหม่ยังไม่ approve/cancel — is_max_rev=false ทั้งหมด)
-                //    ให้ fallback เป็น revision ล่าสุด (rev_no สูงสุด) เพื่อโหลดใบที่กำลังแก้ไขอยู่
+                // หา QoMaster ที่กำลัง "ใช้งานอยู่" ของลูกค้านี้:
                 var qoMaster = await _context.Set<QoMaster>()
                         .Where(x => x.OuCode == "1001" && x.ArCode == arMaster.ArCode && x.IsMaxRev)
                         .FirstOrDefaultAsync(cancellationToken)
@@ -73,7 +70,7 @@ namespace Application.Features.QODT01.Query
                         .OrderByDescending(x => x.RevNo)
                         .FirstOrDefaultAsync(cancellationToken);
 
-                // Initialize collections
+                // เตรียม DTO สำหรับหน้ารายละเอียด
                 var savedItems = new List<QoDetailItem>();
                 var savedPros = new List<QoDetailPro>();
                 var savedContents = new List<QoContent>();
@@ -107,7 +104,7 @@ namespace Application.Features.QODT01.Query
                     dto.ShowVat = qoMaster.ShowVat;
                     dto.VatType = qoMaster.VatType;
                     dto.PlId = qoMaster.PlId;
-                    // editable fields (readback)
+                    // ใส่ค่าฟิลด์ที่แก้ไขได้จากใบเดิม
                     dto.QoDate = qoMaster.QoDate;
                     dto.EndDate = qoMaster.EndDate;
                     dto.LeadTime = qoMaster.LeadTime;
@@ -125,7 +122,7 @@ namespace Application.Features.QODT01.Query
                     dto.NetAmt = qoMaster.NetAmt;
                     dto.TotalAmt = qoMaster.TotalAmt;
 
-                    // Load saved items, promotions, and contents
+                    // โหลดรายการที่เคยบันทึกไว้
                     savedItems = await _context.Set<QoDetailItem>()
                         .Where(x => x.QoId == qoMaster.QoId)
                         .ToListAsync(cancellationToken);
@@ -140,7 +137,7 @@ namespace Application.Features.QODT01.Query
                 }
                 else
                 {
-                    // Fallback defaults for a blank form (ใบใหม่ ยังไม่เคยมี qo_master)
+                    // ค่าเริ่มต้นสำหรับใบใหม่
                     dto.RevNo = 0;
                     dto.Status = "N";
                     dto.StatusName = isEn ? "Normal" : "บันทึก";
@@ -162,7 +159,7 @@ namespace Application.Features.QODT01.Query
                         _context, arMaster.ArCode, DateTime.Today, cancellationToken);
                 }
 
-                // ── resolve ชื่อประกอบสำหรับแสดง (auto-fill display) ──
+                // เติมชื่อสำหรับแสดงผล
                 // พนักงานขาย: code -> "code - ชื่อ"
                 if (!string.IsNullOrEmpty(dto.QoSubType))
                 {
@@ -203,7 +200,7 @@ namespace Application.Features.QODT01.Query
                     }
                 }
 
-                // 3. Saved quote items only. The add-product dropdown is loaded by available-goods,
+                // โหลดเฉพาะรายการสินค้าที่บันทึกไว้
                 // so detail load should not scan every accessible price-list row just to find saved lines.
                 if (savedItems.Any())
                 {
@@ -275,7 +272,7 @@ namespace Application.Features.QODT01.Query
                     }
                 }
 
-                // 4. Saved quote promotions only. Available promotions for adding are loaded separately.
+                // โหลดเฉพาะโปรโมชั่นที่บันทึกไว้
                 if (savedPros.Any())
                 {
                     var savedProIds = savedPros.Where(x => x.ProId.HasValue)
@@ -330,7 +327,7 @@ namespace Application.Features.QODT01.Query
                     }
                 }
 
-                // 5. Saved attachments (Contents)
+                // โหลดเอกสารแนบที่บันทึกไว้
                 if (savedContents.Any())
                 {
                     var contentIds = savedContents.Select(x => x.ContentId).ToList();

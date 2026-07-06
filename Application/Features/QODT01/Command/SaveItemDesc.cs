@@ -1,4 +1,4 @@
-using Application.Interfaces;
+﻿using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace Application.Features.QODT01.Command
 {
-    // ปุ่ม "+" ข้างคำอธิบายเพิ่มเติมในตารางสินค้า/บริการ (requirement: qo_item_desc_id)
+    // ปุ่ม "+" ข้างคำอธิบายเพิ่มเติมในตารางสินค้า/บริการ (เงื่อนไขหน้าจอ: qo_item_desc_id)
     // บันทึก/อัปเดต item_desc ของ item นี้ใน master (qo_detail_desc) เพื่อใช้เป็นค่าเริ่มต้นครั้งถัดไป
     public class SaveItemDesc
     {

@@ -1,7 +1,4 @@
 ﻿// Application/Features/QODT01/PromotionOverlapValidator.cs
-// ตรวจ "โปรโมชันซ้ำซ้อน" (requirement QORT09 B45): สินค้าในออเดอร์ตัวเดียว ห้ามเข้าเงื่อนไขโปรที่เลือก
-// มากกว่า 1 โปรพร้อมกัน — เช็คตอน save QODT01 (ไม่ใช่ตอนสร้างโปร). ถ้าชน block save ให้ผู้ใช้
-// ไปเอาโปรออกเองในตารางโปร. เช็คตาม item_cond ของแต่ละโปร (ไม่เกี่ยววันหมดอายุ — กรองที่ available แล้ว)
 using Application.Exceptions;
 using Application.Features.QODT01.DTO;
 using Application.Interfaces;

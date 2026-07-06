@@ -1,4 +1,4 @@
-using Application.Interfaces;
+﻿using Application.Interfaces;
 using Domain.Entities.QO;
 using Microsoft.EntityFrameworkCore;
 using System;

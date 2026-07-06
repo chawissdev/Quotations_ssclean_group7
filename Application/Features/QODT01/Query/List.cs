@@ -1,4 +1,4 @@
-using Application.Features.QODT01.DTO;
+﻿using Application.Features.QODT01.DTO;
 using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
@@ -40,18 +40,10 @@ namespace Application.Features.QODT01.Query
 
             public async Task<List<QoQodt01ListDTO>> Handle(Query request, CancellationToken cancellationToken)
             {
-                // ภาษาผู้ใช้ (normalize TH/EN) — ใช้เลือกชื่อลูกค้า/สถานะให้สลับภาษาได้ (pattern เดียวกับ QORT09 List.cs)
+                // ภาษาผู้ใช้ (normalize TH/EN) — ใช้เลือกชื่อลูกค้า/สถานะให้สลับภาษาได้ (รูปแบบเดียวกับ QORT09 List.cs)
                 var isEn = string.Equals(_user.Language, "EN", StringComparison.OrdinalIgnoreCase);
 
-                // หน้าสอบถาม QODT01: รายแถว = ใบเสนอราคา revision ล่าสุด (is_max_rev)
-                // ของลูกค้าในประเทศ (country_flag = 'D'). ลูกค้าที่ยังไม่มีใบเสนอราคา
-                // ก็แสดงด้วย (qo_* เป็น null) เพื่อให้กดปุ่ม "New Revision/สร้างใหม่" ได้
-                // จาก qo_master ใช้เฉพาะ is_max_rev = true ("ดึงเฉพาะ Revision ล่าสุด" N14)
-                // หน้านี้แสดง "เฉพาะใบเสนอราคาที่มีจริง" (revision ล่าสุด)
-                // ใช้ inner join qo_master — ลูกค้าที่ยังไม่มีใบจะไม่ขึ้น
-                // (การสร้างใบใหม่ใช้ปุ่ม "+ เพิ่ม" ที่เลือกลูกค้าเอง)
-                // เงื่อนไขลูกค้า: ou=1001, country_flag='D' (ในประเทศ, req D105),
-                // ar_status='A' (อนุมัติแล้ว — กันกรณีลูกค้าถูก reject ภายหลัง)
+                // Query รายการใบเสนอราคาสำหรับหน้าค้นหา
                 var query = from qo in _context.Set<QoMaster>()
                             where qo.OuCode == "1001"
                             join ar in _context.Set<QoArMaster>()
@@ -95,7 +87,7 @@ namespace Application.Features.QODT01.Query
                                 CountryFlag = ar.CountryFlag
                             };
 
-                // ── filter ลูกค้า ──
+                // กรองลูกค้า
                 if (!string.IsNullOrWhiteSpace(request.SoSubtypeId))
                     query = query.Where(x => x.SoSubtypeId == request.SoSubtypeId);
 
@@ -114,13 +106,7 @@ namespace Application.Features.QODT01.Query
                 if (!string.IsNullOrWhiteSpace(request.SalesIdTo))
                     query = query.Where(x => x.SalesId != null && x.SalesId.CompareTo(request.SalesIdTo) <= 0);
 
-                // ── filter สถานะใบเสนอราคา (qo_master.status) ──
-                // "From/To สถานะ" = ช่วงตาม "ลำดับ" ที่ requirement กำหนด (C108-C113):
-                //   N(1) W(2) A(3) R(4) O(5) C(6)
-                // ห้ามใช้ String.CompareTo (เรียง alphabetical A<C<N<O<R<W) เพราะจะได้ช่วงผิด
-                // เช่น From=N To=A จะกลายเป็น range กลับด้าน → คืน 0 แถว
-                // วิธีแก้: แปลง from/to เป็นลำดับเลข แล้วเลือกเฉพาะ status code ที่อยู่ในช่วง
-                // ส่งเป็น IN (...) ซึ่ง EF แปลเป็น SQL ได้ตรงไปตรงมา
+                // กรองสถานะใบเสนอราคา
                 var statusOrder = new Dictionary<string, int>
                 {
                     ["N"] = 1, ["W"] = 2, ["A"] = 3, ["R"] = 4, ["O"] = 5, ["C"] = 6
@@ -145,14 +131,11 @@ namespace Application.Features.QODT01.Query
                     query = query.Where(x => x.Status != null && statusesInRange.Contains(x.Status));
                 }
 
-                // ── ค้นเลขที่ใบเสนอราคา (qo_no) ไม่ใช่ ar_code ──
+                // ค้นด้วยเลขที่ใบเสนอราคา
                 if (!string.IsNullOrWhiteSpace(request.QuoteNumber))
                     query = query.Where(x => x.QoNo != null && x.QoNo.Contains(request.QuoteNumber));
 
-                // "Latest Revision Only": ติ๊ก = แสดงเฉพาะ revision ล่าสุดของแต่ละใบ (rev_no สูงสุดต่อ QoNo)
-                // ไม่ติ๊ก = แสดงทุก revision (เห็นใบเก่าที่ถูก revise ไปแล้วด้วย เช่น Q0001 rev 0 + rev 1)
-                // ใช้ MAX(rev_no) แทน is_max_rev ตรงๆ เพราะระหว่างที่ revision ใหม่ยังไม่ approve/cancel
-                // จะไม่มี revision ไหน is_max_rev=true เลย (pattern เดียวกับแฟ้มราคา QORT05/09)
+                // เลือกแสดงเฉพาะ revision ล่าสุดถ้าผู้ใช้ติ๊ก
                 if (request.OnlyRevision)
                     query = query.Where(x => x.RevNo == x.MaxRevNo);
 

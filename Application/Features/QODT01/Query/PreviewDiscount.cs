@@ -1,9 +1,4 @@
-// Application/Features/QODT01/Query/PreviewDiscount.cs
-// ใช้สำหรับแท็บ "ข้อมูลโปรโมชั่น" ใน QODT01: คำนวณ preview ส่วนลดทันทีตอนผู้ใช้
-// เพิ่ม/ลบโปรโมชั่นใน grid โดยไม่ต้องกด "บันทึก" ก่อน (เดิมส่วนลดคำนวณเฉพาะตอน save
-// ทำให้ผู้ใช้เลือกโปรแล้วไม่เห็นผลลัพธ์ส่วนลดเลยในหน้านี้)
-// ใช้สูตรเดียวกับ SaveQoRevision ผ่าน PromotionDiscountCalculator เพื่อไม่ให้ผลลัพธ์ preview
-// ต่างจากผลลัพธ์ตอน save จริง
+﻿// Application/Features/QODT01/Query/PreviewDiscount.cs
 using Application.Features.QODT01.DTO;
 using Application.Interfaces;
 using Domain.Entities.IN;

@@ -1,4 +1,4 @@
-using Application.Behaviors;
+﻿using Application.Behaviors;
 using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 
 namespace Application.Features.QODT01.Command
 {
-    // ส่งกลับ (W → R) — pattern เดียวกับ QORT06/Reject.cs
+    // ส่งกลับ (W → R) — รูปแบบเดียวกับ QORT06/Reject.cs
     public class Reject
     {
         public class Command : ICommand<string>

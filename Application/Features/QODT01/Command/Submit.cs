@@ -1,4 +1,4 @@
-using Application.Behaviors;
+﻿using Application.Behaviors;
 using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 
 namespace Application.Features.QODT01.Command
 {
-    // ยืนยันส่งอนุมัติ (N/R → W) — pattern เดียวกับ QORT05/Confirm.cs และ QORT07/ConfirmRevision.cs
+    // ยืนยันส่งอนุมัติ (N/R → W) — รูปแบบเดียวกับ QORT05/Confirm.cs และ QORT07/ConfirmRevision.cs
     public class Submit
     {
         public class Command : ICommand<string>

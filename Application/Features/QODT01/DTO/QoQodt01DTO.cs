@@ -1,11 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace Application.Features.QODT01.DTO
 {
     public class QoQodt01ListDTO
     {
-        // ── ข้อมูลใบเสนอราคา (qo_master) — รายแถว = 1 ใบเสนอราคา (revision ล่าสุด) ──
+        //  ข้อมูลใบเสนอราคา (qo_master) — รายแถว = 1 ใบเสนอราคา (revision ล่าสุด) 
         public Guid? QoId { get; set; }                 // null = ลูกค้ายังไม่มีใบเสนอราคา
         public string? QoNo { get; set; }               // เลขที่ใบเสนอราคา (C18)
         public int? RevNo { get; set; }                 // Revision (E18)
@@ -19,7 +19,7 @@ namespace Application.Features.QODT01.DTO
         public bool IsRevision { get; set; }            // มีการทำ revision (rev_no > 0)
         public bool IsMaxRev { get; set; }              // revision ล่าสุดของใบนี้ (is_max_rev) — ใช้ filter "Latest Revision Only"
 
-        // ── ข้อมูลลูกค้า (qo_ar_master) ──
+        //  ข้อมูลลูกค้า (qo_ar_master) 
         public Guid ArMasterId { get; set; }
         public string ArCode { get; set; } = null!;     // ลูกค้า (F18)
         public string? ArNameTha { get; set; }
@@ -107,9 +107,7 @@ namespace Application.Features.QODT01.DTO
         public List<QoQodt01PromotionDTO> Promotions { get; set; } = new();
         public List<QoQodt01ContentDTO> Contents { get; set; } = new();
 
-        // ── ใบเสนอราคา revision ล่าสุด (qo_master/qo_detail) — ใช้สำหรับพิมพ์รายงาน ──
-        // ตาม requirement sheet "รายงาน": รายการ = item_desc, ราคา = u_price_ex,
-        // จำนวน = qty, total = qo_master.total_amt (ไม่ใช่ราคาตั้งจากแฟ้มราคา)
+        //  ใบเสนอราคา revision ล่าสุด (qo_master/qo_detail) — ใช้สำหรับพิมพ์รายงาน 
         public string? QoNo { get; set; }
         public int? RevNo { get; set; }
         public DateTime? QoDate { get; set; }
@@ -266,9 +264,7 @@ namespace Application.Features.QODT01.DTO
         public string? CreatedBy { get; set; }
     }
 
-    // ──────────────────────────────────────────────────────────────
     // DTOs for QO Master / New Revision page (/qo/detail/:id)
-    // ──────────────────────────────────────────────────────────────
 
     public class QoMasterDetailDTO
     {
@@ -300,7 +296,7 @@ namespace Application.Features.QODT01.DTO
         public string? PlCode { get; set; }         // รหัส/ชื่อแฟ้มราคา สำหรับแสดงแทน GUID ดิบ
         public string? PlNameTha { get; set; }
 
-        // ── Editable fields ตาม requirement หน้ารายละเอียด (B54-B80, B115) ──
+        //  Editable fields ตามเงื่อนไขหน้าจอ หน้ารายละเอียด (B54-B80, B115) 
         public DateTime? QoDate { get; set; }          // วันที่เสนอราคา (M55)
         public DateTime? EndDate { get; set; }         // ราคามีผลถึง (M57) — กรอกอย่างใดอย่างหนึ่งกับ LeadTime
         public int? LeadTime { get; set; }             // จำนวนวันนับจากวันที่เสนอราคา (R57)
@@ -310,7 +306,7 @@ namespace Application.Features.QODT01.DTO
         public string? QoTitle { get; set; }           // หัวเรื่อง (C73)
         public string? LetterClosing { get; set; }     // คำลงท้าย (C79)
 
-        // ── สรุปยอด/ส่วนลด (จาก qo_master) — สำหรับแสดงด้านล่างกล่องแท็บ ──
+        //  สรุปยอด/ส่วนลด (จาก qo_master) — สำหรับแสดงด้านล่างกล่องแท็บ 
         public decimal? GrossAmt { get; set; }     // รวมจำนวนเงิน (ก่อนหักส่วนลด)
         public decimal? DiscRate { get; set; }     // ส่วนลด % (มูลค่าส่วนลด %)
         public decimal? DiscAmt { get; set; }      // ส่วนลดจำนวนเงิน
@@ -361,7 +357,7 @@ namespace Application.Features.QODT01.DTO
         public string? CurrCode { get; set; }
         public string? Status { get; set; }
         public string? StatusName { get; set; }
-        public string? ProType { get; set; }     // ประเภทโปรโมชั่น — สำหรับแสดงคอลัมน์ตาม requirement
+        public string? ProType { get; set; }     // ประเภทโปรโมชั่น — สำหรับแสดงคอลัมน์ตามเงื่อนไขหน้าจอ
         public decimal? DiscAmt { get; set; }    // disc_amt — ส่วนลดที่โปรนี้ให้ (โปรส่วนลด) แสดงในใบเสนอราคา
         public bool Selected { get; set; }       // true = user has selected this promotion
         public bool? RevisionFlag { get; set; }

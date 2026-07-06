@@ -31,7 +31,7 @@ namespace Application.Features.QODT01.Command
             public string? VatType { get; set; }
             public Guid? PlId { get; set; }
 
-            // Editable fields ตาม requirement (B54-B80, B115)
+            // ฟิลด์ที่ผู้ใช้แก้ได้จากหน้ารายละเอียด
             public DateTime? QoDate { get; set; }
             public DateTime? EndDate { get; set; }
             public int? LeadTime { get; set; }
@@ -54,7 +54,7 @@ namespace Application.Features.QODT01.Command
 
             public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
-                // 1. Find the customer info
+                // โหลดข้อมูลลูกค้า
                 var ar = await _context.Set<QoArMaster>()
                     .Where(x => x.OuCode == "1001" && x.ArMasterId == request.ArMasterId)
                     .FirstOrDefaultAsync(cancellationToken);
@@ -62,7 +62,7 @@ namespace Application.Features.QODT01.Command
                 if (ar == null)
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01002");
 
-                // requirement B115: ราคามีผลถึง (end_date) กับจำนวนวัน (lead_time)
+                // ตรวจเงื่อนไขราคามีผลถึง/จำนวนวัน
                 bool hasEndDate = request.EndDate != null;
                 bool hasLeadTime = request.LeadTime != null && request.LeadTime > 0;
 
@@ -86,14 +86,7 @@ namespace Application.Features.QODT01.Command
                         throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01014");
                 }
 
-                // Resolve a valid PlId. qo_master.pl_id is NOT NULL and has FK
-                // (qo_master_pl_fk) -> qo_price_master(pl_id). It must never be
-                // Guid.Empty, otherwise the INSERT fails with an FK violation.
-                //
-                // ใช้ PriceListResolver แทนการ query qo_price_ar ตรง ๆ เพราะแบบเดิม
-                // มองเห็นแค่แฟ้ม customer_cond=1 (ระบุชื่อลูกค้า) → ลูกค้าที่ใช้แต่แฟ้ม
-                // มาตรฐานกลาง (cond=0) จะ resolve ไม่เจอแล้ว throw error เสมอ
-                // (ดู requirement QORT05 row 61-62 / B120 "default price list")
+                // หาแฟ้มราคาที่ใช้บันทึกลง qo_master
                 Guid? resolvedPlId = request.PlId;
                 if (resolvedPlId == null || resolvedPlId == Guid.Empty)
                 {
@@ -101,13 +94,13 @@ namespace Application.Features.QODT01.Command
                         _context, ar.ArCode, request.QoDate ?? DateTime.Today, cancellationToken);
                 }
 
-                // 2. ต้นฉบับสำหรับทำ revision ใหม่ = revision ที่ "อนุมัติและ active" (is_max_rev=true)
+                // หาใบต้นฉบับที่ใช้สร้าง revision ใหม่
                 //    logic เดียวกับแฟ้มราคา (QORT07): สร้าง revision ใหม่ได้จากตัวที่อนุมัติแล้วเท่านั้น
                 var sourceMaster = await _context.Set<QoMaster>()
                     .Where(x => x.OuCode == "1001" && x.ArCode == ar.ArCode && x.IsMaxRev)
                     .FirstOrDefaultAsync(cancellationToken);
 
-                // revision ล่าสุด (rev_no สูงสุด) ของลูกค้านี้ — ใช้ตรวจว่ามีใบแล้วหรือยัง + เดินเลข rev
+                // หา revision ล่าสุดเพื่อออกเลข revision ถัดไป
                 var latestMaster = await _context.Set<QoMaster>()
                     .Where(x => x.OuCode == "1001" && x.ArCode == ar.ArCode)
                     .OrderByDescending(x => x.RevNo)
@@ -118,8 +111,8 @@ namespace Application.Features.QODT01.Command
 
                 if (latestMaster == null)
                 {
-                    // ── ลูกค้าใหม่ ยังไม่เคยมีใบเสนอราคา → สร้างใบแรก (rev 0) ──
-                    // เลขที่ใบเสนอราคา: prefix "Q" + running 4 หลัก (Q0001, Q0002, ...)
+                    // ลูกค้าใหม่: สร้างใบแรก rev 0
+                    // ออกเลขที่ใบเสนอราคาใหม่
                     const string prefix = "Q";
                     const int digit = 4;
 
@@ -141,13 +134,11 @@ namespace Application.Features.QODT01.Command
                 }
                 else
                 {
-                    // ── ทำ revision ใหม่ ──
-                    // ต้องมี revision ที่อนุมัติและ active (is_max_rev) เป็นต้นฉบับ; ถ้าไม่มี แปลว่า
-                    // มี revision ค้างที่ยังไม่ approve/cancel อยู่ → ห้ามสร้างซ้อน (message.QODT01009)
+                    // ลูกค้าเดิม: สร้าง revision ใหม่
                     if (sourceMaster == null)
                         throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01009", latestMaster.QoNo);
 
-                    // ปลด is_max_rev ของต้นฉบับ — ระหว่างรอ approve จะไม่มี revision ไหน is_max_rev=true เลย
+                    // ปลด revision เดิมระหว่างรออนุมัติ revision ใหม่
                     // (คืนค่าให้ตอน approve/cancel — pattern เดียวกับแฟ้มราคา QORT07)
                     sourceMaster.IsMaxRev = false;
                     _context.Set<QoMaster>().Update(sourceMaster);
@@ -156,7 +147,7 @@ namespace Application.Features.QODT01.Command
                     newRevNo = latestMaster.RevNo + 1;   // เดินเลขจาก rev สูงสุด (กันชนกับ revision ที่ถูกยกเลิกไปแล้ว)
                 }
 
-                // Final PlId for the new master (request -> resolved -> old master).
+                // เลือกแฟ้มราคาสุดท้ายสำหรับ master
                 Guid finalPlId = (resolvedPlId.HasValue && resolvedPlId != Guid.Empty)
                     ? resolvedPlId.Value
                     : (sourceMaster?.PlId ?? Guid.Empty);
@@ -164,7 +155,7 @@ namespace Application.Features.QODT01.Command
                 if (finalPlId == Guid.Empty)
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01012");
 
-                // Create new QoMaster revision
+                // สร้าง qo_master ของใบใหม่
                 var newMaster = new QoMaster
                 {
                     QoId = Guid.NewGuid(),
@@ -175,8 +166,6 @@ namespace Application.Features.QODT01.Command
                     // ใบแรก (rev 0) = active ทันที (is_max_rev=true); revision ใหม่ = false จนกว่าจะ approve
                     IsMaxRev = latestMaster == null,
                     // ประเภทเอกสารย่อย (B106): ถ้าเป็น new revision (มี sourceMaster) ห้ามแก้
-                    // → สืบทอดจาก sourceMaster เสมอ; ถ้าเป็นใบใหม่ใช้ค่าที่ผู้ใช้กรอก (request.QoSubType)
-                    // fallback ตามลำดับ: sourceMaster -> ผู้ใช้กรอก -> so_subtype ของลูกค้า -> "1"
                     QoSubType = sourceMaster?.QoSubType ?? request.QoSubType ?? ar.SoSubtypeId?.ToString() ?? "1",
                     // วันที่เสนอราคา: ใช้ค่าที่ผู้ใช้ระบุ ถ้าไม่ระบุ default = วันนี้
                     QoDate = AsUnspecified(request.QoDate ?? DateTime.Today),
@@ -202,25 +191,17 @@ namespace Application.Features.QODT01.Command
                     CloseStatus = false
                 };
 
-                // ดึง "ประเภทโปรโมชัน" (ชื่อประเภทไทย) ของโปรที่ถูกเลือก เพื่อเก็บลง
-                // qo_detail_pro.pro_type ตาม requirement Q85/D127 ("แสดง description
-                // เป็นประเภทโปรโมชัน") — ก่อนหน้านี้เก็บ pro.Status (สถานะอนุมัติ) ผิด
+                // เตรียมข้อมูลโปรโมชั่นสำหรับบันทึก
                 var selectedProIds = request.Promotions
                     .Where(x => x.ProId != Guid.Empty)
                     .Select(x => x.ProId).Distinct().ToList();
 
                 var calculationItems = PromotionDiscountCalculator.NormalizeItemsForPromotionCalculation(request.Items);
 
-                // ตรวจโปรโมชันซ้ำซ้อน: สินค้าตัวเดียวห้ามเข้า >1 โปร (block save ตาม requirement QORT09 B45)
+                // ตรวจโปรโมชันซ้ำซ้อน: สินค้าตัวเดียวห้ามเข้า >1 โปร (block save ตามเงื่อนไขหน้าจอ QORT09 B45)
                 await PromotionOverlapValidator.ValidateAsync(_context, calculationItems, selectedProIds, cancellationToken);
 
-                // ── คำนวณส่วนลดจากโปรโมชั่นที่เลือก (ส่วนลดท้ายบิล) ──
-                // ใช้ PromotionDiscountCalculator ตัวเดียวกับที่ PreviewDiscount เรียกใช้
-                // (ดึง logic ออกมาจากตรงนี้) เพื่อไม่ให้สูตรคำนวณส่วนลดเพี้ยนกันระหว่าง
-                // ตอน preview (เลือกโปรแล้วเห็นทันที) กับตอน save จริง
-                // ส่ง ar.ArCode เข้าไปด้วย เพื่อให้ตัวคำนวณ re-check สิทธิ์ลูกค้า
-                // (customer_cond / qo_pro_ar) ก่อนคิดส่วนลด — กันกรณี client ส่ง proId ที่ลูกค้า
-                // ไม่เข้าเงื่อนไขมา — ย้ายมาไว้ก่อนสร้างบรรทัด detail เพื่อให้แยกบรรทัดราคาโปรได้ (ดูด้านล่าง)
+                // คำนวณโปรโมชั่นใหม่ก่อนบันทึกจริง
                 var discountResult = await PromotionDiscountCalculator.CalculateAsync(
                     _context, calculationItems, selectedProIds, cancellationToken, ar.ArCode);
 
@@ -228,23 +209,18 @@ namespace Application.Features.QODT01.Command
                 PromotionDiscountCalculator.ThrowIfUnusedPromotions(discountResult);
 
                 // แยกบรรทัด "ราคาโปร" (Promotion Price) ออกจากบรรทัดราคาปกติ ก่อนสร้าง detail จริง
-                // เดิมพึ่งพา frontend แยกให้ตอนกด "คำนวณใหม่" เท่านั้น — ถ้าผู้ใช้กดบันทึกโดยไม่กด
-                // คำนวณใหม่ก่อน ราคาโปรจะไม่มีผลอะไรเลย ย้าย logic มาทำที่ backend ให้ authoritative
-                // เหมือน FreeGoods/ProDiscounts ที่ทำอยู่แล้ว (Sky 2026-07-04)
                 var splitItems = PromotionDiscountCalculator.ApplyPromoPriceSplit(calculationItems, discountResult.PromoPrices);
 
-                // Pattern เดียวกับ QORT05/Save.cs: save master (SaveChanges) ก่อน
-                // แล้วค่อย insert รายการลูก เพื่อกัน FK violation (qo_detail_qo_id_fkey)
-                // ระหว่าง loop จะ "เก็บ entity ลูกไว้ใน list" ยังไม่ add เข้า context
+                // รูปแบบเดียวกับ QORT05/Save.cs: save master (SaveChanges) ก่อน
                 var detailItemsToAdd = new List<QoDetailItem>();
 
-                // Add detail items and accumulate totals
+                // สร้างรายการสินค้าและรวมยอด
                 decimal grossAmtTotal = 0;
                 decimal netAmtTotal = 0;
                 decimal vatAmtTotal = 0;
                 decimal totalAmtTotal = 0;
 
-                // Roll-up flag: qo_master.revision_flag = true ถ้ามีรายการลูกใด
+                // รวม revision flag จากรายการลูก
                 // (สินค้า/โปร/แนบ) ถูกแก้ไขจริง (revision_flag = true) อย่างน้อยหนึ่งรายการ
                 bool anyChildRevised = false;
 
@@ -326,7 +302,7 @@ namespace Application.Features.QODT01.Command
                     }
                 }
 
-                // Collect selected promotions
+                // สร้างรายการโปรโมชั่นที่เลือก
                 var detailProsToAdd = new List<QoDetailPro>();
                 foreach (var pro in request.Promotions.Where(x => x.ProId != Guid.Empty))
                 {
@@ -357,7 +333,7 @@ namespace Application.Features.QODT01.Command
                     if (pd != null) dp.DiscAmt = pd.DiscAmt;
                 }
 
-                // ── ของแถม (PROFREE): append เป็น qo_detail บรรทัดใหม่ ราคาสุทธิ 0 ──
+                //  ของแถม (PROFREE): append เป็น qo_detail บรรทัดใหม่ ราคาสุทธิ 0 
                 // ไม่นับรวม gross/ยอดรวม (แสดงเฉย ๆ ว่าลูกค้าได้ของแถม) + ใส่ "(ของแถม)" กำกับ
                 foreach (var fg in discountResult.FreeGoods)
                 {
@@ -381,7 +357,7 @@ namespace Application.Features.QODT01.Command
                     });
                 }
 
-                // Collect attachments
+                // สร้างรายการเอกสารแนบ
                 var contentsToAdd = new List<QoContent>();
                 int seq = 1;
                 foreach (var content in request.Contents)
@@ -400,9 +376,7 @@ namespace Application.Features.QODT01.Command
                     });
                 }
 
-                // ── Phase 1: บันทึก qo_master ลง DB ก่อน (ตาม pattern QORT05/Save.cs) ──
-                // ส่วนลดท้ายบิล (totDiscAmtTotal) หักออกจากยอดสุทธิ/ยอดรวมหลังคำนวณ VAT แล้ว
-                // (ไม่ใช่หักจาก gross ก่อนคิด VAT) ตาม requirement การคำนวณโปรโมชั่น
+                //  Phase 1: บันทึก qo_master ลง DB ก่อน (ตาม pattern QORT05/Save.cs) 
                 newMaster.GrossAmt = grossAmtTotal;
                 newMaster.DiscRate = discRateTotal;
                 newMaster.DiscAmt = totDiscAmtTotal;
@@ -415,7 +389,7 @@ namespace Application.Features.QODT01.Command
                 await _context.Set<QoMaster>().AddAsync(newMaster, cancellationToken);
                 await _context.SaveChangesAsync(cancellationToken);
 
-                // ── Phase 2: master มีใน DB แล้ว insert รายการลูกได้ FK ไม่ violate ──
+                // บันทึกรายการลูกหลัง master
                 if (detailItemsToAdd.Count > 0)
                     await _context.Set<QoDetailItem>().AddRangeAsync(detailItemsToAdd, cancellationToken);
                 if (detailProsToAdd.Count > 0)

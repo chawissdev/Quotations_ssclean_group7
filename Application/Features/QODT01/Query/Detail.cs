@@ -1,4 +1,4 @@
-using Application.Exceptions;
+﻿using Application.Exceptions;
 using Application.Features.QODT01.DTO;
 using Application.Interfaces;
 using Domain.Entities.IN;
@@ -203,10 +203,6 @@ namespace Application.Features.QODT01.Query
                     .ToListAsync(cancellationToken);
 
                 // ราคาขาย (Price Details) — หาแฟ้มราคาทุกแฟ้มที่ลูกค้าเข้าถึงได้
-                // (รวม customer_cond=0 แฟ้มกลาง) ผ่าน PriceListResolver มาตรฐานเดียว
-                // กับ QoMasterDetail/SaveQoRevision เดิม query qo_price_ar ตรง ๆ
-                // เห็นแค่ cond=1 → Tab ราคาขายว่างสำหรับลูกค้าที่ใช้แฟ้มมาตรฐานกลาง
-                // is_max_rev ก่อน; ถ้าไม่มี (ช่วง revision ค้าง) fallback เป็น rev ล่าสุด
                 var selectedPlId = await _context.Set<QoMaster>()
                     .Where(x => x.OuCode == "1001" && x.ArCode == detail.ArCode && x.IsMaxRev)
                     .Select(x => (Guid?)x.PlId)
@@ -232,8 +228,6 @@ namespace Application.Features.QODT01.Query
                         .ToDictionaryAsync(x => x.PlId, cancellationToken);
 
                     // แสดงเฉพาะรายการที่ active (line_status = 'A') — ตัดรายการที่ถูก
-                    // ยกเลิก/ปิดใช้งาน ('C') ออก ไม่ให้หลุดเข้าเอกสารที่ส่งลูกค้า
-                    // (มาตรฐานเดียวกับ QoMasterDetail.cs)
                     var priceDetails = await _context.Set<QoPriceDetail>()
                         .Where(x => plIds.Contains(x.PlId) && x.OuCode == "1001" && x.LineStatus == "A")
                         .ToListAsync(cancellationToken);
@@ -311,10 +305,7 @@ namespace Application.Features.QODT01.Query
                     .OrderByDescending(x => x.Id)
                     .ToListAsync(cancellationToken);
 
-                // ── ใบเสนอราคา revision ล่าสุด (qo_master) + รายการที่ save จริง (qo_detail) ──
-                // ใช้สำหรับพิมพ์รายงานให้ตรงกับที่ผู้ใช้กรอก ไม่ใช่ราคาตั้งจากแฟ้มราคา
-                // is_max_rev ก่อน; ถ้าไม่มี (ช่วง revision ยังไม่ approve/cancel) fallback เป็น rev ล่าสุด
-                // เพื่อให้พิมพ์ใบที่กำลังแก้ไขอยู่ได้
+                //  ใบเสนอราคา revision ล่าสุด (qo_master) + รายการที่ save จริง (qo_detail) 
                 var qoMaster = await _context.Set<QoMaster>()
                         .Where(x => x.OuCode == "1001" && x.ArCode == detail.ArCode && x.IsMaxRev)
                         .FirstOrDefaultAsync(cancellationToken)

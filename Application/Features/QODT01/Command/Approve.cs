@@ -1,4 +1,4 @@
-using Application.Behaviors;
+﻿using Application.Behaviors;
 using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities.QO;
@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 
 namespace Application.Features.QODT01.Command
 {
-    // อนุมัติใบเสนอราคา (W → A) — pattern เดียวกับ QORT06/Approve.cs
+    // อนุมัติใบเสนอราคา (W → A) — รูปแบบเดียวกับ QORT06/Approve.cs
     public class Approve
     {
         public class Command : ICommand<string>
@@ -36,8 +36,6 @@ namespace Application.Features.QODT01.Command
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QODT01003", master.QoNo);
 
                 // is_max_rev: ระหว่างรอ approve ทุก revision ของใบนี้ = false;
-                // ตอน approve → เคลียร์ทั้งกลุ่ม (QoNo เดียวกัน) แล้ว set ตัวที่อนุมัติเป็น active
-                // (pattern เดียวกับแฟ้มราคา QORT06/Approve.cs)
                 var revisions = await _context.Set<QoMaster>()
                     .Where(x => x.OuCode == "1001" && x.QoNo == master.QoNo)
                     .ToListAsync(cancellationToken);

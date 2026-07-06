@@ -1,4 +1,4 @@
-using Application.Interfaces;
+﻿using Application.Interfaces;
 using Domain.Entities.QO;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -10,9 +10,6 @@ using System.Threading.Tasks;
 namespace Application.Features.QODT01.Query
 {
     // รายชื่อลูกค้าสำหรับปุ่ม "+ เพิ่ม" (สร้างใบเสนอราคาใหม่)
-    // เงื่อนไข: ในประเทศ (country_flag='D') + อนุมัติแล้ว (ar_status='A') + ยังใช้งานอยู่ (active=true)
-    //          + ยังไม่มีใบเสนอราคา (ไม่มี qo_master ของ ar_code นั้น)
-    // ลูกค้าที่มีใบอยู่แล้วให้ใช้ปุ่ม "New Revision" รายแถวแทน
     public class CustomersForNewQuote
     {
         public class Item
