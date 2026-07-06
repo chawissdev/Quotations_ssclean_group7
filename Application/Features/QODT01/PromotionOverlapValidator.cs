@@ -36,6 +36,7 @@ namespace Application.Features.QODT01
             if (orderItems.Count == 0) return;
 
             var masters = await context.Set<QoProMaster>()
+                .AsNoTracking()
                 .Where(x => selectedProIds.Contains(x.ProId))
                 .Select(x => new { x.ProId, x.ItemCond, x.ProTypeId })
                 .ToListAsync(cancellationToken);
@@ -43,12 +44,14 @@ namespace Application.Features.QODT01
             var proTypeIds = masters.Where(x => x.ProTypeId.HasValue).Select(x => x.ProTypeId!.Value).Distinct().ToList();
             var proTypeById = proTypeIds.Any()
                 ? await context.Set<QoProType>()
+                    .AsNoTracking()
                     .Where(x => proTypeIds.Contains(x.ProTypeId))
                     .ToDictionaryAsync(x => x.ProTypeId, x => x.ProType, cancellationToken)
                 : new Dictionary<Guid, decimal?>();
 
             // รายการสินค้าที่ร่วมโปร (pro_item_type=1) ต่อโปร — ใช้ตัดสิน scope ตาม item_cond
             var details = await context.Set<QoProDetail>()
+                .AsNoTracking()
                 .Where(x => selectedProIds.Contains(x.ProId) && x.Active && x.ProItemType == 1 && x.ItemId.HasValue)
                 .Select(x => new { x.ProId, ItemId = x.ItemId!.Value })
                 .ToListAsync(cancellationToken);

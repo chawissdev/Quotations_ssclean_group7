@@ -128,27 +128,31 @@ namespace Application.Features.QODT01
             if (selectedProIds != null && selectedProIds.Any())
             {
                 var selectedProMasters = await context.Set<QoProMaster>()
+                    .AsNoTracking()
                     .Where(x => selectedProIds.Contains(x.ProId))
                     .ToListAsync(cancellationToken);
 
                 var selectedProConds = await context.Set<QoProCond>()
+                    .AsNoTracking()
                     .Where(x => selectedProIds.Contains(x.ProId))
+                    .ToListAsync(cancellationToken);
+
+                var allProDetails = await context.Set<QoProDetail>()
+                    .AsNoTracking()
+                    .Where(x => selectedProIds.Contains(x.ProId) && x.Active && (x.ProItemType == 1 || x.ProItemType == 2))
                     .ToListAsync(cancellationToken);
 
                 // รายการสินค้าที่เข้าร่วม (pro_item_type = 1 = สินค้าที่ซื้อ) ต่อโปร
                 // ใช้กำหนดขอบเขตการคำนวณตาม item_cond/except_proitem
-                var proDetails = await context.Set<QoProDetail>()
-                    .Where(x => selectedProIds.Contains(x.ProId) && x.Active && x.ProItemType == 1)
-                    .ToListAsync(cancellationToken);
+                var proDetails = allProDetails.Where(x => x.ProItemType == 1).ToList();
 
                 // รายการสินค้าแถม (pro_item_type = 2) ต่อโปร — ใช้คำนวณ PROFREE
-                var proFreeDetails = await context.Set<QoProDetail>()
-                    .Where(x => selectedProIds.Contains(x.ProId) && x.Active && x.ProItemType == 2)
-                    .ToListAsync(cancellationToken);
+                var proFreeDetails = allProDetails.Where(x => x.ProItemType == 2).ToList();
 
-                // qo_pro_ar สำหรับ re-check customer eligibility (customer_cond 1/2)
-                var proArs = (arCode != null)
+                var needsCustomerEligibility = arCode != null && selectedProMasters.Any(x => (x.CustomerCond ?? 0) != 0);
+                var proArs = needsCustomerEligibility
                     ? await context.Set<QoProAr>()
+                        .AsNoTracking()
                         .Where(x => selectedProIds.Contains(x.ProId))
                         .ToListAsync(cancellationToken)
                     : new List<QoProAr>();
@@ -158,6 +162,7 @@ namespace Application.Features.QODT01
                     .Select(x => x.ProTypeId!.Value).Distinct().ToList();
                 var typeCodeByTypeId = typeIds.Any()
                     ? await context.Set<QoProType>()
+                        .AsNoTracking()
                         .Where(x => typeIds.Contains(x.ProTypeId))
                         .ToDictionaryAsync(x => x.ProTypeId, x => x.ProType, cancellationToken)
                     : new Dictionary<Guid, decimal?>();
@@ -289,8 +294,9 @@ namespace Application.Features.QODT01
 
                     var sourcePriceRows = sourcePlIds.Any()
                         ? await context.Set<QoPriceDetail>()
+                            .AsNoTracking()
                             .Where(d => freeItemIds.Contains(d.ItemId) && sourcePlIds.Contains(d.PlId))
-                            .Join(context.Set<QoPriceMaster>().Where(m => m.OuCode == "1001" && m.Status == "A"),
+                            .Join(context.Set<QoPriceMaster>().AsNoTracking().Where(m => m.OuCode == "1001" && m.Status == "A"),
                                   d => d.PlId,
                                   m => m.PlId,
                                   (d, m) => new FreePriceRow
@@ -307,8 +313,9 @@ namespace Application.Features.QODT01
 
                     var fallbackPriceRows = missingPriceItemIds.Any()
                         ? await context.Set<QoPriceDetail>()
+                            .AsNoTracking()
                             .Where(d => missingPriceItemIds.Contains(d.ItemId) && d.LineStatus == "A")
-                            .Join(context.Set<QoPriceMaster>().Where(m => m.OuCode == "1001" && m.Status == "A" && m.IsMaxRev),
+                            .Join(context.Set<QoPriceMaster>().AsNoTracking().Where(m => m.OuCode == "1001" && m.Status == "A" && m.IsMaxRev),
                                   d => d.PlId,
                                   m => m.PlId,
                                   (d, m) => new FreePriceRow
@@ -861,7 +868,7 @@ namespace Application.Features.QODT01
                 //   ขั้นที่เต็ม → chunk = to_qty ของขั้นนั้น (ปัดลงเป็นจำนวนเต็ม: to_qty มักเป็น .99
                 //     เพื่อกั้นช่วง เช่น 29999.99 = "ไม่ถึง 30000" → ขอบเขตจริงคือ 29999 ตามชีต)
                 //   ขั้นสุดท้ายที่ยังไม่เต็ม → chunk = baseValue - ผลรวม chunk ของขั้นก่อนหน้า
-                decimal chunk = tierFull ? Math.Floor(to) : (baseValue - consumed);
+                decimal chunk = tierFull ? (Math.Floor(to) - consumed) : (baseValue - consumed);
                 if (chunk < 0) chunk = 0;
 
                 if (c.DiscType == 1)

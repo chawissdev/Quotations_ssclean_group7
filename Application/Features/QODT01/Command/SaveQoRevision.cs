@@ -304,6 +304,7 @@ namespace Application.Features.QODT01.Command
                 {
                     // qo_pro_master.pro_type_id -> qo_pro_type.pro_name_tha
                     var proMasters = await _context.Set<QoProMaster>()
+                        .AsNoTracking()
                         .Where(x => selectedProIds.Contains(x.ProId))
                         .Select(x => new { x.ProId, x.ProTypeId })
                         .ToListAsync(cancellationToken);
@@ -312,6 +313,7 @@ namespace Application.Features.QODT01.Command
                         .Select(x => x.ProTypeId!.Value).Distinct().ToList();
 
                     var typeNames = await _context.Set<QoProType>()
+                        .AsNoTracking()
                         .Where(x => typeIds.Contains(x.ProTypeId))
                         .ToDictionaryAsync(x => x.ProTypeId, x => x.ProNameTha, cancellationToken);
 
