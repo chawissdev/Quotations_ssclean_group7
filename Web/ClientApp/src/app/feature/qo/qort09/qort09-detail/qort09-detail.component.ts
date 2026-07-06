@@ -109,6 +109,7 @@ export class Qort09DetailComponent implements OnInit {
 
   // รายการสินค้า/บริการ (group) สำหรับ dropdown เลือกสินค้า — แหล่งเดียวกับ QORT05
   products: any[] = [];
+  freeProducts: any[] = [];
   // ค่าที่เลือกใน dropdown เพิ่มสินค้า (productValue = "F1"/"S1")
   newBuyItem: { productValue?: string | null } = { productValue: null };
   newFreeItem: { productValue?: string | null } = { productValue: null };
@@ -186,6 +187,7 @@ export class Qort09DetailComponent implements OnInit {
 
     // โหลดรายการสินค้า/บริการ สำหรับ dropdown เลือกสินค้า
     this.sv.products().subscribe(p => this.products = p ?? []);
+    this.sv.freeProducts().subscribe(p => this.freeProducts = p ?? []);
   }
 
   // โหลด "ร่าง" revision จาก template (ยังไม่บันทึก DB) — ทุกบรรทัด default revisionFlag='N' (คงเดิม)
@@ -231,9 +233,9 @@ export class Qort09DetailComponent implements OnInit {
   }
 
   // products มาเป็น group (สินค้า/บริการ) — flatten หาตัวจริงจาก value ("F1"/"S1")
-  private findProduct(value?: string | null): any {
+  private findProduct(value?: string | null, source = this.products): any {
     if (!value) return undefined;
-    for (const group of this.products) {
+    for (const group of source) {
       const found = group.items?.find((p: any) => p.value === value);
       if (found) return found;
     }
@@ -258,7 +260,7 @@ export class Qort09DetailComponent implements OnInit {
 
   // เพิ่มสินค้าแถม (proItemType=2) จาก dropdown
   addFreeItemFromDropdown(): void {
-    const product = this.findProduct(this.newFreeItem.productValue);
+    const product = this.findProduct(this.newFreeItem.productValue, this.freeProducts);
     if (!product) { this.ms.warning(this.translate.instant('label.QORT09.PleaseSelectFreeItem')); return; }
     this.data.details.push({
       proDetId: '', proItemType: 2,

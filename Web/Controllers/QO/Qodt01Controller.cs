@@ -52,6 +52,12 @@ namespace Web.Controllers.QO
         {
             return Ok(await Mediator.Send(new RevisionTemplate.Query { ArMasterId = arMasterId }));
         }
+        [AllowAnonymous]
+        [HttpGet("available-price-lists")]
+        public async Task<ActionResult<object>> AvailablePriceLists([FromQuery] AvailablePriceLists.Query query)
+        {
+            return Ok(await Mediator.Send(query));
+        }
 
         [AllowAnonymous]
         [HttpGet("available-goods")]

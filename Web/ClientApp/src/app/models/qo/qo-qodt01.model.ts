@@ -373,6 +373,8 @@ export interface FreeGoodItem {
   itemName?: string;
   qty: number;
   unitId: number;
+  unitCode?: string;
+  unitName?: string;
   uPriceList: number;
   ratioSetupName?: string;
 }
@@ -382,6 +384,17 @@ export interface CustomerForNewQuote {
   arCode: string;
   arNameTha?: string;
   displayName: string;
+}
+
+
+export interface AvailablePriceList {
+  plId: string;
+  plCode: string;
+  revNo?: number;
+  plNameTha?: string;
+  plNameEng?: string;
+  customerCond?: string;
+  displayName?: string;
 }
 
 export interface AvailableGood {

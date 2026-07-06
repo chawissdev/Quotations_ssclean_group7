@@ -13,7 +13,7 @@ export interface ListQuery {
   proNo?: string;
   proDescTh?: string;
   proTypeId?: string;
-  arCode?: string; 
+  arCode?: string;
   currCode?: string;
   status?: string;
   startDateFrom?: string;
@@ -33,11 +33,11 @@ export class Qort09Service {
 
   master = (): Observable<QoProMasterData> =>
     this.http.get<QoProMasterData>('qort09/master');
-
-  // รายการสินค้า/บริการที่เข้าร่วมโปร — ดึงจาก price list ที่อนุมัติ + ราคายังมีผล + is_max_rev=true
-  // (endpoint เฉพาะ QORT09 ไม่ใช้ qort05/products ที่เช็คแค่ in_goods ตาม requirement)
   products = (): Observable<any[]> =>
     this.http.get<any[]>('qort09/products');
+
+  freeProducts = (): Observable<any[]> =>
+    this.http.get<any[]>('qort09/free-products');
 
   // controller คืน Guid (plain) — pattern เดียวกับ QORT05
   save = (data: Partial<QoProMasterDetailDTO>): Observable<string> =>

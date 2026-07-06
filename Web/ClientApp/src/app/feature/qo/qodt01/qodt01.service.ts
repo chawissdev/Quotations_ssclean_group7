@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { QoQodt01DetailDTO, QoQodt01ListDTO, Qodt01ListQuery, QoMasterDetailDTO, CustomerForNewQuote, AvailableGood, AvailablePromotion, AvailableUnit, QoDetailItemDTO, PreviewDiscountResult } from '@app/models/qo/qo-qodt01.model';
+import { QoQodt01DetailDTO, QoQodt01ListDTO, Qodt01ListQuery, QoMasterDetailDTO, CustomerForNewQuote, AvailableGood, AvailablePriceList, AvailablePromotion, AvailableUnit, QoDetailItemDTO, PreviewDiscountResult } from '@app/models/qo/qo-qodt01.model';
 
 @Injectable({ providedIn: 'root' })
 export class Qodt01Service {
@@ -48,6 +48,13 @@ export class Qodt01Service {
   cancelQo = (qoId: string, note: string): Observable<string> =>
     this.http.post('qodt01/cancel', { qoId, note }, { responseType: 'text' });
 
+  availablePriceLists = (arCode?: string, selectedPlId?: string): Observable<AvailablePriceList[]> => {
+    const params: string[] = [];
+    if (arCode) params.push(`arCode=${encodeURIComponent(arCode)}`);
+    if (selectedPlId) params.push(`selectedPlId=${encodeURIComponent(selectedPlId)}`);
+    const query = params.length ? `?${params.join('&')}` : '';
+    return this.http.get<AvailablePriceList[]>(`qodt01/available-price-lists${query}`);
+  };
   availableGoods = (arCode?: string, activeOn?: Date | string, plId?: string): Observable<AvailableGood[]> => {
     const params: string[] = [];
     if (arCode) params.push(`arCode=${encodeURIComponent(arCode)}`);

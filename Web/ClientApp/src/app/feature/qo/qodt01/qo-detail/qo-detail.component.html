@@ -52,11 +52,18 @@
 
               <div class="field qo-field">
                 <label>{{ 'label.QODT01.PriceList' | translate }} <span>*</span></label>
-                
-                <input pInputText type="text"
-                       [value]="detail.plCode ? (detail.plCode + (detail.plNameTha ? ' - ' + detail.plNameTha : '')) : (detail.plId || '')"
-                       [disabled]="true" [placeholder]="'label.QODT01.PriceListPlaceholder' | translate"
-                       class="p-inputtext-sm" />
+                <p-dropdown
+                  [(ngModel)]="detail.plId"
+                  [options]="priceListOptions"
+                  optionLabel="displayName"
+                  optionValue="plId"
+                  [filter]="true"
+                  [showClear]="false"
+                  [disabled]="!canSave"
+                  styleClass="w-full p-inputtext-sm"
+                  appendTo="body"
+                  (onChange)="onPriceListChange()"
+                ></p-dropdown>
               </div>
 
               <div class="field qo-field span-2">

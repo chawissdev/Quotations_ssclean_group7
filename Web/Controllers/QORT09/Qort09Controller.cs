@@ -29,11 +29,14 @@ namespace Web.Controllers.QO
         public async Task<ActionResult> GetMaster()
             => Ok(await Mediator.Send(new Q9Query.Master.Query()));
 
-        // รายการสินค้าที่เข้าร่วมโปร — ดึงจาก price list ที่อนุมัติ + ราคายังมีผล + is_max_rev=true
-        // (แยกจาก qort05/products ที่เช็คแค่ in_goods ตาม requirement QORT09)
         [AllowAnonymous]
         [HttpGet("products")]
         public async Task<ActionResult> GetProducts([FromQuery] Q9Query.Products.Query query)
+            => Ok(await Mediator.Send(query));
+
+        [AllowAnonymous]
+        [HttpGet("free-products")]
+        public async Task<ActionResult> GetFreeProducts([FromQuery] Q9Query.FreeProducts.Query query)
             => Ok(await Mediator.Send(query));
 
         [AllowAnonymous]

@@ -1,24 +1,24 @@
 ﻿// Application/Features/QODT01/PromotionDiscountCalculator.cs
-// à¸„à¸³à¸™à¸§à¸“à¸ªà¹ˆà¸§à¸™à¸¥à¸”à¸—à¹‰à¸²à¸¢à¸šà¸´à¸¥à¸ˆà¸²à¸à¹‚à¸›à¸£à¹‚à¸¡à¸Šà¸±à¹ˆà¸™à¸—à¸µà¹ˆà¹€à¸¥à¸·à¸­à¸ â€” à¸”à¸¶à¸‡à¸­à¸­à¸à¸¡à¸²à¸ˆà¸²à¸ SaveQoRevision.cs à¹€à¸”à¸´à¸¡à¹€à¸žà¸·à¹ˆà¸­à¹ƒà¸«à¹‰
-// à¹ƒà¸Šà¹‰à¸ªà¸¹à¸•à¸£à¹€à¸”à¸µà¸¢à¸§à¸à¸±à¸™à¹„à¸”à¹‰à¸—à¸±à¹‰à¸‡à¸•à¸­à¸™ "à¸šà¸±à¸™à¸—à¸¶à¸" (SaveQoRevision) à¹à¸¥à¸°à¸•à¸­à¸™ "preview" (PreviewDiscount)
-// à¹‚à¸”à¸¢à¹„à¸¡à¹ˆà¸—à¸³à¹ƒà¸«à¹‰à¸ªà¸¹à¸•à¸£à¹€à¸žà¸µà¹‰à¸¢à¸™à¹„à¸›à¸ˆà¸²à¸à¸à¸±à¸™
+// คำนวณส่วนลดท้ายบิลจากโปรโมชั่นที่เลือก — ดึงออกมาจาก SaveQoRevision.cs เดิมเพื่อให้
+// ใช้สูตรเดียวกันได้ทั้งตอน "บันทึก" (SaveQoRevision) และตอน "preview" (PreviewDiscount)
+// โดยไม่ทำให้สูตรเพี้ยนไปจากกัน
 //
-// à¸­à¹‰à¸²à¸‡à¸­à¸´à¸‡à¸ªà¹€à¸›à¸: Requirement/P4_KKS-FINC-QO-MASTER.xlsx sheet "à¸à¸²à¸£à¸„à¸³à¸™à¸§à¸“à¹‚à¸›à¸£à¹‚à¸¡à¸Šà¸±à¹ˆà¸™" + QORT09
-// (worked example PRODC001-004, PROPRICE001). à¸ªà¸£à¸¸à¸›à¸à¸Žà¸—à¸µà¹ˆ implement à¸—à¸µà¹ˆà¸™à¸µà¹ˆ:
-//   1) eligibility gate à¸£à¸°à¸”à¸±à¸šà¹‚à¸›à¸£: customer_cond/qo_pro_ar + min_buy_amt/max_buy_amt
-//      (min/max_buy à¸„à¸´à¸”à¸ˆà¸²à¸ "à¸¡à¸¹à¸¥à¸„à¹ˆà¸²à¸šà¸²à¸—à¸£à¸§à¸¡à¸šà¸´à¸¥" à¹€à¸ªà¸¡à¸­ à¹„à¸¡à¹ˆà¸‚à¸¶à¹‰à¸™à¸à¸±à¸š base_on â€” à¸”à¸¹ QORT09 C69/C70)
-//   2) à¸‚à¸­à¸šà¹€à¸‚à¸•à¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆà¹€à¸‚à¹‰à¸²à¸£à¹ˆà¸§à¸¡ (item_cond/except_proitem + qo_pro_detail): baseValue à¹à¸¥à¸°
-//      à¸à¸²à¸™à¸„à¸³à¸™à¸§à¸“ % à¸•à¹‰à¸­à¸‡à¸„à¸´à¸”à¸ˆà¸²à¸ "à¹€à¸‰à¸žà¸²à¸°à¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆà¹€à¸‚à¹‰à¸²à¸£à¹ˆà¸§à¸¡à¹‚à¸›à¸£" à¹„à¸¡à¹ˆà¹ƒà¸Šà¹ˆà¸—à¸±à¹‰à¸‡à¸šà¸´à¸¥ (PRODC001/002/003)
-//   3) base_on (Q=à¸›à¸£à¸´à¸¡à¸²à¸“à¸Šà¸´à¹‰à¸™, A=à¸¡à¸¹à¸¥à¸„à¹ˆà¸²) à¹€à¸¥à¸·à¸­à¸à¸à¸²à¸™à¸ªà¸³à¸«à¸£à¸±à¸šà¸‚à¸±à¹‰à¸™à¸šà¸±à¸™à¹„à¸” from_qty/to_qty
-//   4) collect_status=false â†’ à¸¥à¸”à¸Šà¸±à¹‰à¸™à¹€à¸”à¸µà¸¢à¸§ (à¹€à¸¥à¸·à¸­à¸à¸‚à¸±à¹‰à¸™à¸—à¸µà¹ˆà¸•à¸£à¸‡); true â†’ à¸ªà¸°à¸ªà¸¡à¸‚à¸±à¹‰à¸™à¸šà¸±à¸™à¹„à¸”
-//      (à¸„à¸´à¸”à¹à¸šà¸šà¸ à¸²à¸©à¸µ à¸ªà¹ˆà¸§à¸™à¹€à¸à¸´à¸™à¹à¸•à¹ˆà¸¥à¸°à¸‚à¸±à¹‰à¸™à¸„à¸´à¸”à¹€à¸£à¸•à¸‚à¸­à¸‡à¸‚à¸±à¹‰à¸™à¸™à¸±à¹‰à¸™ â€” QORT09 B98-B105)
-//   5) base_every (à¸—à¸¸à¸à¸¢à¸­à¸”à¸‹à¸·à¹‰à¸­) â€” à¸›à¸±à¸”à¹€à¸¨à¸©à¸¥à¸‡ (floor) à¸—à¸±à¹‰à¸‡ disc_type=1(à¹€à¸‡à¸´à¸™) à¹à¸¥à¸° 2(%): à¸à¸²à¸™à¸ˆà¸£à¸´à¸‡à¸—à¸µà¹ˆà¹„à¸”à¹‰à¸ªà¹ˆà¸§à¸™à¸¥à¸”
-//      à¸„à¸·à¸­ floor(baseValue/base_every)*base_every à¹„à¸¡à¹ˆà¹ƒà¸Šà¹ˆ baseValue à¹€à¸•à¹‡à¸¡à¸ˆà¸³à¸™à¸§à¸™
-//      (Sky 2026-07-06: à¸¢à¸·à¸™à¸¢à¸±à¸™à¹€à¸›à¸¥à¸µà¹ˆà¸¢à¸™à¸ˆà¸²à¸à¹€à¸”à¸´à¸¡ "à¹„à¸¡à¹ˆà¸›à¸±à¸”à¹€à¸¨à¸©" à¹à¸¡à¹‰à¸ˆà¸°à¸‚à¸±à¸”à¸à¸±à¸šà¸•à¸±à¸§à¸­à¸¢à¹ˆà¸²à¸‡ PRODC001 à¹€à¸”à¸´à¸¡à¹ƒà¸™à¸ªà¹€à¸›à¸
-//      à¸—à¸µà¹ˆà¹ƒà¸«à¹‰à¸œà¸¥ 9/2*5=22.5 à¹à¸šà¸šà¹„à¸¡à¹ˆà¸›à¸±à¸” â€” à¸•à¸­à¸™à¸™à¸µà¹‰à¸•à¸±à¹‰à¸‡à¹ƒà¸ˆà¹ƒà¸«à¹‰à¸œà¸¥à¸¥à¸±à¸žà¸˜à¹Œà¹€à¸›à¹‡à¸™ floor(9/2)*5=20 à¹à¸—à¸™
-//      à¹€à¸”à¸´à¸¡ disc_type=1 à¸•à¹‰à¸­à¸‡à¸¡à¸µ flag_every=true à¸”à¹‰à¸§à¸¢à¸–à¸¶à¸‡à¸ˆà¸°à¹ƒà¸Šà¹‰ base_every à¹„à¸”à¹‰ à¹à¸•à¹ˆà¹à¸—à¹‡à¸šà¸ªà¹ˆà¸§à¸™à¸¥à¸”à¹ƒà¸™ QORT09 UI
-//      à¹„à¸¡à¹ˆà¸¡à¸µà¸Šà¹ˆà¸­à¸‡à¸•à¸´à¹Šà¸ flag_every à¹€à¸¥à¸¢ (à¸¡à¸µà¹à¸„à¹ˆà¹à¸—à¹‡à¸šà¹à¸–à¸¡) à¸ˆà¸¶à¸‡à¹€à¸›à¸¥à¸µà¹ˆà¸¢à¸™à¸¡à¸²à¹€à¸Šà¹‡à¸„à¹à¸„à¹ˆ base_every>0 à¸žà¸­ à¹„à¸¡à¹ˆà¸•à¹‰à¸­à¸‡à¸žà¸¶à¹ˆà¸‡ flag_every)
-//   6) max_pro_amt: cap à¸ªà¹ˆà¸§à¸™à¸¥à¸”à¸•à¹ˆà¸­à¹‚à¸›à¸£ ; à¸ªà¹ˆà¸§à¸™à¸¥à¸”à¸£à¸§à¸¡à¹„à¸¡à¹ˆà¹€à¸à¸´à¸™à¸¡à¸¹à¸¥à¸„à¹ˆà¸²à¸šà¸´à¸¥
+// อ้างอิงสเปก: Requirement/P4_KKS-FINC-QO-MASTER.xlsx sheet "การคำนวณโปรโมชั่น" + QORT09
+// (worked example PRODC001-004, PROPRICE001). สรุปกฎที่ implement ที่นี่:
+//   1) eligibility gate ระดับโปร: customer_cond/qo_pro_ar + min_buy_amt/max_buy_amt
+//      (min/max_buy คิดจาก "มูลค่าบาทรวมบิล" เสมอ ไม่ขึ้นกับ base_on — ดู QORT09 C69/C70)
+//   2) ขอบเขตสินค้าที่เข้าร่วม (item_cond/except_proitem + qo_pro_detail): baseValue และ
+//      ฐานคำนวณ % ต้องคิดจาก "เฉพาะสินค้าที่เข้าร่วมโปร" ไม่ใช่ทั้งบิล (PRODC001/002/003)
+//   3) base_on (Q=ปริมาณชิ้น, A=มูลค่า) เลือกฐานสำหรับขั้นบันได from_qty/to_qty
+//   4) collect_status=false → ลดชั้นเดียว (เลือกขั้นที่ตรง); true → สะสมขั้นบันได
+//      (คิดแบบภาษี ส่วนเกินแต่ละขั้นคิดเรตของขั้นนั้น — QORT09 B98-B105)
+//   5) base_every (ทุกยอดซื้อ) — ปัดเศษลง (floor) ทั้ง disc_type=1(เงิน) และ 2(%): ฐานจริงที่ได้ส่วนลด
+//      คือ floor(baseValue/base_every)*base_every ไม่ใช่ baseValue เต็มจำนวน
+//      (Sky 2026-07-06: ยืนยันเปลี่ยนจากเดิม "ไม่ปัดเศษ" แม้จะขัดกับตัวอย่าง PRODC001 เดิมในสเปก
+//      ที่ให้ผล 9/2*5=22.5 แบบไม่ปัด — ตอนนี้ตั้งใจให้ผลลัพธ์เป็น floor(9/2)*5=20 แทน
+//      เดิม disc_type=1 ต้องมี flag_every=true ด้วยถึงจะใช้ base_every ได้ แต่แท็บส่วนลดใน QORT09 UI
+//      ไม่มีช่องติ๊ก flag_every เลย (มีแค่แท็บแถม) จึงเปลี่ยนมาเช็คแค่ base_every>0 พอ ไม่ต้องพึ่ง flag_every)
+//   6) max_pro_amt: cap ส่วนลดต่อโปร ; ส่วนลดรวมไม่เกินมูลค่าบิล
 using Application.Exceptions;
 using Application.Features.QODT01.DTO;
 using Application.Interfaces;
@@ -41,57 +41,71 @@ namespace Application.Features.QODT01
             public decimal DiscRate { get; set; }
             public decimal DiscAmt { get; set; }
             public decimal TotDiscAmt { get; set; }
-            // à¸£à¸²à¸¢à¸à¸²à¸£à¸‚à¸­à¸‡à¹à¸–à¸¡ (PROFREE) à¸—à¸µà¹ˆà¸•à¹‰à¸­à¸‡ append à¹€à¸›à¹‡à¸™ qo_detail à¸šà¸£à¸£à¸—à¸±à¸”à¹ƒà¸«à¸¡à¹ˆ (à¸£à¸²à¸„à¸²à¸ªà¸¸à¸—à¸˜à¸´ 0)
+            // รายการของแถม (PROFREE) ที่ต้อง append เป็น qo_detail บรรทัดใหม่ (ราคาสุทธิ 0)
             public List<FreeGoodLine> FreeGoods { get; set; } = new();
-            // à¸ªà¹ˆà¸§à¸™à¸¥à¸”à¹à¸¢à¸à¸£à¸²à¸¢à¹‚à¸›à¸£ (à¹€à¸‰à¸žà¸²à¸°à¹‚à¸›à¸£à¸›à¸£à¸°à¹€à¸ à¸—à¸ªà¹ˆà¸§à¸™à¸¥à¸”) â€” à¹€à¸à¹‡à¸šà¸¥à¸‡ qo_detail_pro.disc_amt à¹à¸ªà¸”à¸‡à¹ƒà¸™à¹ƒà¸šà¹€à¸ªà¸™à¸­à¸£à¸²à¸„à¸²
+            // ส่วนลดแยกรายโปร (เฉพาะโปรประเภทส่วนลด) — เก็บลง qo_detail_pro.disc_amt แสดงในใบเสนอราคา
             public List<ProDiscount> ProDiscounts { get; set; } = new();
-            // à¸£à¸²à¸„à¸²à¹‚à¸›à¸£à¹‚à¸¡à¸Šà¸±à¸™ (PROPRICE) â€” FE à¹€à¸­à¸²à¹„à¸› split à¸šà¸£à¸£à¸—à¸±à¸”à¸ªà¸´à¸™à¸„à¹‰à¸² (à¸šà¸£à¸£à¸—à¸±à¸”à¹‚à¸›à¸£ readonly)
+            // ราคาโปรโมชัน (PROPRICE) — FE เอาไป split บรรทัดสินค้า (บรรทัดโปร readonly)
             public List<PromoPriceLine> PromoPrices { get; set; } = new();
-            // à¹‚à¸›à¸£à¸—à¸µà¹ˆà¸–à¸¹à¸à¹€à¸¥à¸·à¸­à¸à¹„à¸§à¹‰ à¹à¸•à¹ˆà¸„à¸³à¸™à¸§à¸“à¹à¸¥à¹‰à¸§à¹„à¸¡à¹ˆà¸¡à¸µà¸œà¸¥à¸­à¸°à¹„à¸£à¹€à¸¥à¸¢ (à¹„à¸¡à¹ˆà¹€à¸‚à¹‰à¸²à¹€à¸‡à¸·à¹ˆà¸­à¸™à¹„à¸‚/à¹„à¸¡à¹ˆà¸¡à¸µà¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆà¹€à¸‚à¹‰à¸²à¸£à¹ˆà¸§à¸¡/à¸¥à¸¹à¸à¸„à¹‰à¸²à¹„à¸¡à¹ˆà¸¡à¸µà¸ªà¸´à¸—à¸˜à¸´à¹Œ à¸¯à¸¥à¸¯)
-            // à¹ƒà¸Šà¹‰à¹€à¸•à¸·à¸­à¸™à¸œà¸¹à¹‰à¹ƒà¸Šà¹‰à¹„à¸¡à¹ˆà¹ƒà¸«à¹‰à¸„à¹‰à¸²à¸‡à¹‚à¸›à¸£à¸—à¸µà¹ˆà¹„à¸¡à¹ˆà¸¡à¸µà¸œà¸¥à¸•à¸´à¸”à¸­à¸¢à¸¹à¹ˆà¹ƒà¸™à¹ƒà¸šà¹€à¸ªà¸™à¸­à¸£à¸²à¸„à¸² (Sky 2026-07-04)
+            // โปรที่ถูกเลือกไว้ แต่คำนวณแล้วไม่มีผลอะไรเลย (ไม่เข้าเงื่อนไข/ไม่มีสินค้าที่เข้าร่วม/ลูกค้าไม่มีสิทธิ์ ฯลฯ)
+            // ใช้เตือนผู้ใช้ไม่ให้ค้างโปรที่ไม่มีผลติดอยู่ในใบเสนอราคา (Sky 2026-07-04)
             public List<UnusedPromotion> UnusedPromotions { get; set; } = new();
         }
 
-        // à¹‚à¸›à¸£à¸—à¸µà¹ˆà¹€à¸¥à¸·à¸­à¸à¹„à¸§à¹‰à¹à¸•à¹ˆà¹„à¸¡à¹ˆà¸¡à¸µà¸œà¸¥à¸•à¹ˆà¸­à¸à¸²à¸£à¸„à¸³à¸™à¸§à¸“à¹€à¸¥à¸¢
+        // โปรที่เลือกไว้แต่ไม่มีผลต่อการคำนวณเลย
         public class UnusedPromotion
         {
             public Guid ProId { get; set; }
             public string? ProName { get; set; }
         }
 
-        // à¸ªà¹ˆà¸§à¸™à¸¥à¸”à¸—à¸µà¹ˆà¹‚à¸›à¸£à¸«à¸™à¸¶à¹ˆà¸‡à¹ƒà¸«à¹‰ (à¸«à¸¥à¸±à¸‡ cap max_pro_amt) â€” à¸ˆà¸±à¸šà¸„à¸¹à¹ˆà¸à¸±à¸š qo_detail_pro à¸”à¹‰à¸§à¸¢ ProId
+        // ส่วนลดที่โปรหนึ่งให้ (หลัง cap max_pro_amt) — จับคู่กับ qo_detail_pro ด้วย ProId
         public class ProDiscount
         {
             public Guid ProId { get; set; }
             public decimal DiscAmt { get; set; }
         }
 
-        // à¸šà¸£à¸£à¸—à¸±à¸”à¸£à¸²à¸„à¸²à¹‚à¸›à¸£ (PROPRICE) 1 à¸£à¸²à¸¢à¸à¸²à¸£: à¸ªà¸´à¸™à¸„à¹‰à¸²à¸™à¸µà¹‰à¹„à¸”à¹‰à¸£à¸²à¸„à¸²à¹‚à¸›à¸£ PromoPrice à¸ˆà¸³à¸™à¸§à¸™ PromoQty (min(à¸‹à¸·à¹‰à¸­, max_qty))
+        // บรรทัดราคาโปร (PROPRICE) 1 รายการ: สินค้านี้ได้ราคาโปร PromoPrice จำนวน PromoQty (min(ซื้อ, max_qty))
         public class PromoPriceLine
         {
             public int ItemId { get; set; }
             public decimal PromoQty { get; set; }
             public decimal PromoPrice { get; set; }
-            // à¹€à¸à¹‡à¸šà¹„à¸§à¹‰à¹ƒà¸Šà¹‰à¹€à¸Šà¹‡à¸„ UnusedPromotions à¹€à¸—à¹ˆà¸²à¸™à¸±à¹‰à¸™ (à¹„à¸¡à¹ˆà¹„à¸”à¹‰à¸ªà¹ˆà¸‡à¸­à¸­à¸à¹„à¸› FE)
+            // เก็บไว้ใช้เช็ค UnusedPromotions เท่านั้น (ไม่ได้ส่งออกไป FE)
             public Guid ProId { get; set; }
         }
 
-        // 1 à¸šà¸£à¸£à¸—à¸±à¸”à¸‚à¸­à¸‡à¹à¸–à¸¡à¸—à¸µà¹ˆà¸„à¸³à¸™à¸§à¸“à¹„à¸”à¹‰ â€” à¸œà¸¹à¹‰à¹€à¸£à¸µà¸¢à¸ (SaveQoRevision) à¹€à¸­à¸²à¹„à¸› insert à¹€à¸›à¹‡à¸™ qo_detail net=0
+        // 1 บรรทัดของแถมที่คำนวณได้ — ผู้เรียก (SaveQoRevision) เอาไป insert เป็น qo_detail net=0
         public class FreeGoodLine
         {
             public int ItemId { get; set; }
-            public decimal Qty { get; set; }            // à¸ˆà¸³à¸™à¸§à¸™à¸—à¸µà¹ˆà¹à¸–à¸¡ (à¸£à¸§à¸¡à¹à¸¥à¹‰à¸§)
-            public Guid ProDetId { get; set; }          // qo_pro_detail à¸•à¹‰à¸™à¸—à¸²à¸‡ (pro_item_type=2)
+            public decimal Qty { get; set; }            // จำนวนที่แถม (รวมแล้ว)
+            public Guid ProDetId { get; set; }          // qo_pro_detail ต้นทาง (pro_item_type=2)
             public Guid ProId { get; set; }
-            public int UnitId { get; set; }             // à¸«à¸™à¹ˆà¸§à¸¢à¸™à¸±à¸š (à¸ˆà¸²à¸ price list)
-            public decimal UPriceList { get; set; }     // à¸£à¸²à¸„à¸²à¸›à¸à¸•à¸´ (à¸ˆà¸²à¸ price list) â€” à¹à¸ªà¸”à¸‡à¹ƒà¸™à¹ƒà¸šà¹€à¸ªà¸™à¸­à¸£à¸²à¸„à¸²
-            public Guid PlId { get; set; }              // à¹à¸Ÿà¹‰à¸¡à¸£à¸²à¸„à¸²à¸—à¸µà¹ˆà¹ƒà¸Šà¹‰à¸”à¸¶à¸‡à¸£à¸²à¸„à¸²
-            public long? RatioSetupId { get; set; }     // à¸­à¸±à¸•à¸£à¸²à¸šà¸£à¸£à¸ˆà¸¸ (in_ratio_setup) â€” à¹ƒà¸Šà¹‰à¹à¸ªà¸”à¸‡à¸„à¸­à¸¥à¸±à¸¡à¸™à¹Œà¸­à¸±à¸•à¸£à¸²à¸šà¸£à¸£à¸ˆà¸¸
+            public int UnitId { get; set; }             // หน่วยนับ (จาก price list)
+            public decimal UPriceList { get; set; }     // ราคาปกติ (จาก price list) — แสดงในใบเสนอราคา
+            public Guid PlId { get; set; }              // แฟ้มราคาที่ใช้ดึงราคา
+            public long? RatioSetupId { get; set; }     // อัตราบรรจุ (in_ratio_setup) — ใช้แสดงคอลัมน์อัตราบรรจุ
+        }
+
+        private class FreePriceRow
+        {
+            public int ItemId { get; set; }
+            public decimal? ExfacPrice { get; set; }
+            public Guid PlId { get; set; }
+        }
+
+        private class RatioSetupUnitRow
+        {
+            public long RatioSetupId { get; set; }
+            public int ItemId { get; set; }
+            public int UnitId { get; set; }
         }
 
         /// <summary>
-        /// à¸„à¸³à¸™à¸§à¸“à¸ªà¹ˆà¸§à¸™à¸¥à¸”à¸—à¹‰à¸²à¸¢à¸šà¸´à¸¥à¸ˆà¸²à¸à¸£à¸²à¸¢à¸à¸²à¸£à¸ªà¸´à¸™à¸„à¹‰à¸² (Items) à¹à¸¥à¸°à¹‚à¸›à¸£à¹‚à¸¡à¸Šà¸±à¹ˆà¸™à¸—à¸µà¹ˆà¸–à¸¹à¸à¹€à¸¥à¸·à¸­à¸ (selectedProIds)
-        /// arCode = à¸£à¸«à¸±à¸ªà¸¥à¸¹à¸à¸„à¹‰à¸²à¸‚à¸­à¸‡à¸šà¸´à¸¥ (à¹ƒà¸Šà¹‰ re-check customer eligibility); à¸ªà¹ˆà¸‡ null à¹„à¸”à¹‰à¸–à¹‰à¸²à¹„à¸¡à¹ˆà¸•à¹‰à¸­à¸‡à¹€à¸Šà¹‡à¸„
+        /// คำนวณส่วนลดท้ายบิลจากรายการสินค้า (Items) และโปรโมชั่นที่ถูกเลือก (selectedProIds)
+        /// arCode = รหัสลูกค้าของบิล (ใช้ re-check customer eligibility); ส่ง null ได้ถ้าไม่ต้องเช็ค
         /// </summary>
         public static async Task<Result> CalculateAsync(
             ICleanDbContext context,
@@ -105,9 +119,9 @@ namespace Application.Features.QODT01
             var freeGoods = new List<FreeGoodLine>();
             var proDiscounts = new List<ProDiscount>();
             var promoPrices = new List<PromoPriceLine>();
-            // ProId à¸‚à¸­à¸‡à¹‚à¸›à¸£à¸—à¸µà¹ˆ "à¸¡à¸µà¸œà¸¥à¸ˆà¸£à¸´à¸‡" à¸­à¸¢à¹ˆà¸²à¸‡à¸™à¹‰à¸­à¸¢ 1 à¸­à¸¢à¹ˆà¸²à¸‡ (à¸ªà¹ˆà¸§à¸™à¸¥à¸”>0 / à¸¡à¸µà¸‚à¸­à¸‡à¹à¸–à¸¡ / à¸¡à¸µà¸šà¸£à¸£à¸—à¸±à¸”à¸£à¸²à¸„à¸²à¹‚à¸›à¸£)
-            // à¹€à¸à¹‡à¸šà¹à¸¢à¸à¸•à¸£à¸‡à¸™à¸µà¹‰à¹à¸—à¸™à¸à¸²à¸£à¹„à¸›à¹„à¸¥à¹ˆà¸”à¸¹ freeGoods/proDiscounts à¸—à¸µà¸«à¸¥à¸±à¸‡ à¹€à¸žà¸£à¸²à¸° freeGoods à¸ˆà¸°à¸–à¸¹à¸ regroup
-            // by ItemId à¸—à¹‰à¸²à¸¢à¸Ÿà¸±à¸‡à¸à¹Œà¸Šà¸±à¸™ (à¹€à¸«à¸¥à¸·à¸­à¹à¸„à¹ˆ ProId à¹à¸£à¸à¸•à¹ˆà¸­ item) à¸—à¸³à¹ƒà¸«à¹‰à¹€à¸Šà¹‡à¸„à¸¢à¹‰à¸­à¸™à¸«à¸¥à¸±à¸‡à¹„à¸¡à¹ˆà¹à¸¡à¹ˆà¸™à¸–à¹‰à¸²à¸¡à¸µà¸«à¸¥à¸²à¸¢à¹‚à¸›à¸£à¹à¸–à¸¡à¸Šà¸™à¸à¸±à¸™
+            // ProId ของโปรที่ "มีผลจริง" อย่างน้อย 1 อย่าง (ส่วนลด>0 / มีของแถม / มีบรรทัดราคาโปร)
+            // เก็บแยกตรงนี้แทนการไปไล่ดู freeGoods/proDiscounts ทีหลัง เพราะ freeGoods จะถูก regroup
+            // by ItemId ท้ายฟังก์ชัน (เหลือแค่ ProId แรกต่อ item) ทำให้เช็คย้อนหลังไม่แม่นถ้ามีหลายโปรแถมชนกัน
             var usedProIds = new HashSet<Guid>();
             var unusedPromotions = new List<UnusedPromotion>();
 
@@ -121,25 +135,25 @@ namespace Application.Features.QODT01
                     .Where(x => selectedProIds.Contains(x.ProId))
                     .ToListAsync(cancellationToken);
 
-                // à¸£à¸²à¸¢à¸à¸²à¸£à¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆà¹€à¸‚à¹‰à¸²à¸£à¹ˆà¸§à¸¡ (pro_item_type = 1 = à¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆà¸‹à¸·à¹‰à¸­) à¸•à¹ˆà¸­à¹‚à¸›à¸£
-                // à¹ƒà¸Šà¹‰à¸à¸³à¸«à¸™à¸”à¸‚à¸­à¸šà¹€à¸‚à¸•à¸à¸²à¸£à¸„à¸³à¸™à¸§à¸“à¸•à¸²à¸¡ item_cond/except_proitem
+                // รายการสินค้าที่เข้าร่วม (pro_item_type = 1 = สินค้าที่ซื้อ) ต่อโปร
+                // ใช้กำหนดขอบเขตการคำนวณตาม item_cond/except_proitem
                 var proDetails = await context.Set<QoProDetail>()
                     .Where(x => selectedProIds.Contains(x.ProId) && x.Active && x.ProItemType == 1)
                     .ToListAsync(cancellationToken);
 
-                // à¸£à¸²à¸¢à¸à¸²à¸£à¸ªà¸´à¸™à¸„à¹‰à¸²à¹à¸–à¸¡ (pro_item_type = 2) à¸•à¹ˆà¸­à¹‚à¸›à¸£ â€” à¹ƒà¸Šà¹‰à¸„à¸³à¸™à¸§à¸“ PROFREE
+                // รายการสินค้าแถม (pro_item_type = 2) ต่อโปร — ใช้คำนวณ PROFREE
                 var proFreeDetails = await context.Set<QoProDetail>()
                     .Where(x => selectedProIds.Contains(x.ProId) && x.Active && x.ProItemType == 2)
                     .ToListAsync(cancellationToken);
 
-                // qo_pro_ar à¸ªà¸³à¸«à¸£à¸±à¸š re-check customer eligibility (customer_cond 1/2)
+                // qo_pro_ar สำหรับ re-check customer eligibility (customer_cond 1/2)
                 var proArs = (arCode != null)
                     ? await context.Set<QoProAr>()
                         .Where(x => selectedProIds.Contains(x.ProId))
                         .ToListAsync(cancellationToken)
                     : new List<QoProAr>();
 
-                // proType code à¸£à¸²à¸¢à¹‚à¸›à¸£ (qo_pro_type.pro_type: 1=à¸ªà¹ˆà¸§à¸™à¸¥à¸”, 2=à¹à¸–à¸¡, 3=Promotion Price)
+                // proType code รายโปร (qo_pro_type.pro_type: 1=ส่วนลด, 2=แถม, 3=Promotion Price)
                 var typeIds = selectedProMasters.Where(x => x.ProTypeId.HasValue)
                     .Select(x => x.ProTypeId!.Value).Distinct().ToList();
                 var typeCodeByTypeId = typeIds.Any()
@@ -157,12 +171,12 @@ namespace Application.Features.QODT01
                     if (!IsPromotionActive(proMaster, today))
                         continue;
 
-                    // â”€â”€ (1) eligibility: à¸¥à¸¹à¸à¸„à¹‰à¸² â”€â”€
+                    // ── (1) eligibility: ลูกค้า ──
                     if (!IsCustomerEligible(proMaster, arCode, proArs))
                         continue;
 
-                    // â”€â”€ Promotion Price (proType=3): à¹„à¸¡à¹ˆà¸„à¸´à¸”à¸ªà¹ˆà¸§à¸™à¸¥à¸”/à¹à¸–à¸¡ â€” à¸„à¸·à¸™à¸šà¸£à¸£à¸—à¸±à¸”à¸£à¸²à¸„à¸²à¹‚à¸›à¸£à¹ƒà¸«à¹‰ FE split â”€â”€
-                    //   à¸£à¸²à¸„à¸²à¹‚à¸›à¸£ = exw_price, à¸ˆà¸³à¸à¸±à¸”à¸ˆà¸³à¸™à¸§à¸™ = max_qty (null = à¸—à¸¸à¸à¸ˆà¸³à¸™à¸§à¸™) à¸ˆà¸²à¸ qo_pro_detail (pro_item_type=1)
+                    // ── Promotion Price (proType=3): ไม่คิดส่วนลด/แถม — คืนบรรทัดราคาโปรให้ FE split ──
+                    //   ราคาโปร = exw_price, จำกัดจำนวน = max_qty (null = ทุกจำนวน) จาก qo_pro_detail (pro_item_type=1)
                     if (ProTypeCode(proMaster) == 3m)
                     {
                         foreach (var pd in proDetails.Where(d => d.ProId == proMaster.ProId
@@ -185,35 +199,35 @@ namespace Application.Features.QODT01
                         continue;
                     }
 
-                    // â”€â”€ (2) à¸‚à¸­à¸šà¹€à¸‚à¸•à¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆà¹€à¸‚à¹‰à¸²à¸£à¹ˆà¸§à¸¡ â†’ à¸à¸²à¸™à¸„à¸³à¸™à¸§à¸“à¸‚à¸­à¸‡à¹‚à¸›à¸£à¸™à¸µà¹‰ â”€â”€
+                    // ── (2) ขอบเขตสินค้าที่เข้าร่วม → ฐานคำนวณของโปรนี้ ──
                     var scopedItems = ScopeItems(items, proMaster, proDetails);
                     decimal scopedGross = scopedItems.Where(x => x.Qty > 0).Sum(x => x.UPriceEx * x.Qty);
                     decimal scopedQty = scopedItems.Where(x => x.Qty > 0).Sum(x => x.Qty);
                     if (scopedGross <= 0 && scopedQty <= 0)
-                        continue; // à¹„à¸¡à¹ˆà¸¡à¸µà¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆà¹€à¸‚à¹‰à¸²à¸£à¹ˆà¸§à¸¡ â†’ à¹„à¸¡à¹ˆà¹„à¸”à¹‰à¸ªà¹ˆà¸§à¸™à¸¥à¸”
+                        continue; // ไม่มีสินค้าที่เข้าร่วม → ไม่ได้ส่วนลด
 
-                    // â”€â”€ (1) eligibility: min/max à¸¢à¸­à¸”à¸‹à¸·à¹‰à¸­ à¸„à¸´à¸”à¸ˆà¸²à¸ "à¸¡à¸¹à¸¥à¸„à¹ˆà¸²à¹€à¸‰à¸žà¸²à¸°à¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆà¸£à¹ˆà¸§à¸¡à¸£à¸²à¸¢à¸à¸²à¸£" (scopedGross)
-                    //   à¹„à¸¡à¹ˆà¹ƒà¸Šà¹ˆà¸¢à¸­à¸”à¸—à¸±à¹‰à¸‡à¸šà¸´à¸¥ â€” à¹€à¸à¸“à¸‘à¹Œà¸‚à¸±à¹‰à¸™à¸•à¹ˆà¸³à¸•à¹‰à¸­à¸‡à¸­à¸¢à¸¹à¹ˆà¸à¸²à¸™à¹€à¸”à¸µà¸¢à¸§à¸à¸±à¸šà¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆà¹„à¸”à¹‰à¸ªà¹ˆà¸§à¸™à¸¥à¸” (Sky 2026-07-02)
+                    // ── (1) eligibility: min/max ยอดซื้อ คิดจาก "มูลค่าเฉพาะสินค้าที่ร่วมรายการ" (scopedGross)
+                    //   ไม่ใช่ยอดทั้งบิล — เกณฑ์ขั้นต่ำต้องอยู่ฐานเดียวกับสินค้าที่ได้ส่วนลด (Sky 2026-07-02)
                     if (proMaster.MinBuyAmt.HasValue && scopedGross < proMaster.MinBuyAmt.Value)
                         continue;
                     if (proMaster.MaxBuyAmt.HasValue && scopedGross > proMaster.MaxBuyAmt.Value)
                         continue;
 
-                    // â”€â”€ (3) à¸à¸²à¸™à¸‚à¸±à¹‰à¸™à¸šà¸±à¸™à¹„à¸”: Q=à¸›à¸£à¸´à¸¡à¸²à¸“à¸Šà¸´à¹‰à¸™, A=à¸¡à¸¹à¸¥à¸„à¹ˆà¸² (default A) â€” à¸„à¸´à¸”à¸ˆà¸²à¸à¸‚à¸­à¸šà¹€à¸‚à¸•à¹‚à¸›à¸£ â”€â”€
+                    // ── (3) ฐานขั้นบันได: Q=ปริมาณชิ้น, A=มูลค่า (default A) — คิดจากขอบเขตโปร ──
                     decimal baseValue = proMaster.BaseOn == "Q" ? scopedQty : scopedGross;
 
-                    // â”€â”€ all_fg (à¸ªà¹ˆà¸§à¸™à¸¥à¸”à¸—à¹‰à¸²à¸¢à¸šà¸´à¸¥): à¸à¸²à¸™à¸—à¸µà¹ˆà¹ƒà¸Šà¹‰à¸„à¸´à¸” "%" = à¸¢à¸­à¸”à¸£à¸§à¸¡à¸—à¸±à¹‰à¸‡à¸šà¸´à¸¥ à¹„à¸¡à¹ˆà¹ƒà¸Šà¹ˆà¹€à¸‰à¸žà¸²à¸°à¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆà¹€à¸‚à¹‰à¸²à¸£à¹ˆà¸§à¸¡
-                    //   à¸¡à¸µà¸œà¸¥à¹€à¸‰à¸žà¸²à¸° disc_type=2 (%) à¹€à¸—à¹ˆà¸²à¸™à¸±à¹‰à¸™ â€” à¸ªà¹ˆà¸§à¸™à¸¥à¸”à¸ˆà¸³à¸™à¸§à¸™à¹€à¸‡à¸´à¸™ (disc_type=1) à¸„à¸´à¸”à¹€à¸—à¹ˆà¸²à¹€à¸”à¸´à¸¡à¹„à¸¡à¹ˆà¸§à¹ˆà¸² all_fg
-                    //   (à¸à¸²à¸£à¸ˆà¸±à¸šà¸‚à¸±à¹‰à¸™ from/to_qty à¸¢à¸±à¸‡à¹ƒà¸Šà¹‰ baseValue à¸—à¸µà¹ˆ scoped à¸•à¸²à¸¡à¹€à¸”à¸´à¸¡)
+                    // ── all_fg (ส่วนลดท้ายบิล): ฐานที่ใช้คิด "%" = ยอดรวมทั้งบิล ไม่ใช่เฉพาะสินค้าที่เข้าร่วม
+                    //   มีผลเฉพาะ disc_type=2 (%) เท่านั้น — ส่วนลดจำนวนเงิน (disc_type=1) คิดเท่าเดิมไม่ว่า all_fg
+                    //   (การจับขั้น from/to_qty ยังใช้ baseValue ที่ scoped ตามเดิม)
                     decimal percentBase = proMaster.AllFg == true ? grossAmtTotal : scopedGross;
 
-                    // à¸‚à¸±à¹‰à¸™à¸—à¸±à¹‰à¸‡à¸«à¸¡à¸”à¸‚à¸­à¸‡à¹‚à¸›à¸£à¸™à¸µà¹‰ à¹€à¸£à¸µà¸¢à¸‡à¸ˆà¸²à¸à¸™à¹‰à¸­à¸¢à¹„à¸›à¸¡à¸²à¸
+                    // ขั้นทั้งหมดของโปรนี้ เรียงจากน้อยไปมาก
                     var conds = selectedProConds
                         .Where(c => c.ProId == proMaster.ProId)
                         .OrderBy(c => c.FromQty ?? decimal.MinValue)
                         .ToList();
 
-                    // à¹‚à¸›à¸£à¸›à¸£à¸°à¹€à¸ à¸— "à¹à¸–à¸¡" = à¸¡à¸µà¸£à¸²à¸¢à¸à¸²à¸£à¸ªà¸´à¸™à¸„à¹‰à¸²à¹à¸–à¸¡ (pro_item_type=2) â†’ à¸„à¸³à¸™à¸§à¸“à¸‚à¸­à¸‡à¹à¸–à¸¡ à¹„à¸¡à¹ˆà¸„à¸´à¸”à¸ªà¹ˆà¸§à¸™à¸¥à¸”à¹€à¸‡à¸´à¸™
+                    // โปรประเภท "แถม" = มีรายการสินค้าแถม (pro_item_type=2) → คำนวณของแถม ไม่คิดส่วนลดเงิน
                     var freeDetailsForPro = proFreeDetails.Where(d => d.ProId == proMaster.ProId).ToList();
                     if (freeDetailsForPro.Count > 0)
                     {
@@ -223,14 +237,14 @@ namespace Application.Features.QODT01
                             freeGoods.AddRange(freeGoodsForPro);
                             usedProIds.Add(proMaster.ProId);
                         }
-                        continue; // à¹‚à¸›à¸£à¹à¸–à¸¡à¹„à¸¡à¹ˆà¸šà¸§à¸à¸ªà¹ˆà¸§à¸™à¸¥à¸”à¹€à¸‡à¸´à¸™à¸—à¹‰à¸²à¸¢à¸šà¸´à¸¥
+                        continue; // โปรแถมไม่บวกส่วนลดเงินท้ายบิล
                     }
 
-                    // â”€â”€ (4) à¸„à¸´à¸”à¸ªà¹ˆà¸§à¸™à¸¥à¸”: base_multi (à¸„à¸¥à¸°à¹„à¸”à¹‰) à¸•à¸±à¸”à¸ªà¸´à¸™à¸§à¹ˆà¸²à¸„à¸´à¸”à¸£à¸§à¸¡à¸—à¸±à¹‰à¸‡à¸à¸­à¸‡à¸«à¸£à¸·à¸­à¸—à¸µà¸¥à¸°à¸ªà¸´à¸™à¸„à¹‰à¸² â”€â”€
-                    //   à¸„à¸¥à¸°à¹„à¸”à¹‰ (default / base_multi != false) = à¸£à¸§à¸¡à¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆà¸£à¹ˆà¸§à¸¡à¸£à¸²à¸¢à¸à¸²à¸£à¹€à¸›à¹‡à¸™à¸à¸²à¸™à¹€à¸”à¸µà¸¢à¸§
-                    //   à¸„à¸¥à¸°à¹„à¸¡à¹ˆà¹„à¸”à¹‰ (à¸¡à¸µà¸­à¸¢à¹ˆà¸²à¸‡à¸™à¹‰à¸­à¸¢ 1 à¸‚à¸±à¹‰à¸™ base_multi=false) = à¸„à¸´à¸”à¸—à¸µà¸¥à¸°à¸ªà¸´à¸™à¸„à¹‰à¸²à¸”à¹‰à¸§à¸¢à¸£à¸²à¸„à¸²/à¸›à¸£à¸´à¸¡à¸²à¸“à¸ˆà¸£à¸´à¸‡
-                    //     à¸‚à¸­à¸‡à¸•à¸±à¸§à¸™à¸±à¹‰à¸™ (u_price_ex à¹„à¸¡à¹ˆà¹ƒà¸Šà¹ˆà¸£à¸²à¸„à¸²à¹€à¸‰à¸¥à¸µà¹ˆà¸¢) à¹à¸¥à¹‰à¸§à¸£à¸§à¸¡à¸¢à¸­à¸”. à¹‚à¸«à¸¡à¸”à¸‚à¸±à¹‰à¸™à¸šà¸±à¸™à¹„à¸” FE à¸šà¸±à¸‡à¸„à¸±à¸šà¸—à¸¸à¸à¸‚à¸±à¹‰à¸™
-                    //     base_multi à¹€à¸—à¹ˆà¸²à¸à¸±à¸™à¸­à¸¢à¸¹à¹ˆà¹à¸¥à¹‰à¸§ à¸ˆà¸¶à¸‡à¹„à¸¡à¹ˆà¸¡à¸µà¸›à¸±à¸à¸«à¸²à¸à¸²à¸™ consumed à¹„à¸¡à¹ˆà¸•à¸£à¸‡à¸à¸±à¸™
+                    // ── (4) คิดส่วนลด: base_multi (คละได้) ตัดสินว่าคิดรวมทั้งกองหรือทีละสินค้า ──
+                    //   คละได้ (default / base_multi != false) = รวมสินค้าที่ร่วมรายการเป็นฐานเดียว
+                    //   คละไม่ได้ (มีอย่างน้อย 1 ขั้น base_multi=false) = คิดทีละสินค้าด้วยราคา/ปริมาณจริง
+                    //     ของตัวนั้น (u_price_ex ไม่ใช่ราคาเฉลี่ย) แล้วรวมยอด. โหมดขั้นบันได FE บังคับทุกขั้น
+                    //     base_multi เท่ากันอยู่แล้ว จึงไม่มีปัญหาฐาน consumed ไม่ตรงกัน
                     bool cumulative = proMaster.CollectStatus == true;
                     bool mixAllowed = !conds.Any(c => c.BaseMulti == false);
 
@@ -245,12 +259,12 @@ namespace Application.Features.QODT01
                         foreach (var it in scopedItems.Where(x => x.Qty > 0))
                         {
                             decimal itemBase = proMaster.BaseOn == "Q" ? it.Qty : (it.UPriceEx * it.Qty);
-                            decimal itemVal = it.UPriceEx * it.Qty; // à¸à¸²à¸™ % à¸‚à¸­à¸‡à¸ªà¸´à¸™à¸„à¹‰à¸²à¸•à¸±à¸§à¸™à¸±à¹‰à¸™ (à¸£à¸²à¸„à¸²à¸ˆà¸£à¸´à¸‡)
+                            decimal itemVal = it.UPriceEx * it.Qty; // ฐาน % ของสินค้าตัวนั้น (ราคาจริง)
                             discForThisPro += CalcDiscountForBase(cumulative, itemBase, itemVal, conds);
                         }
                     }
 
-                    // â”€â”€ (6) cap à¸ªà¹ˆà¸§à¸™à¸¥à¸”à¸ªà¸¹à¸‡à¸ªà¸¸à¸”à¸•à¹ˆà¸­à¹‚à¸›à¸£ (max_pro_amt) â”€â”€
+                    // ── (6) cap ส่วนลดสูงสุดต่อโปร (max_pro_amt) ──
                     if (proMaster.MaxProAmt.HasValue && discForThisPro > proMaster.MaxProAmt.Value)
                         discForThisPro = proMaster.MaxProAmt.Value;
 
@@ -259,12 +273,11 @@ namespace Application.Features.QODT01
                     totDiscAmtTotal += discForThisPro;
                 }
 
-                // à¸ªà¹ˆà¸§à¸™à¸¥à¸”à¸£à¸§à¸¡à¸•à¹‰à¸­à¸‡à¹„à¸¡à¹ˆà¹€à¸à¸´à¸™à¸¡à¸¹à¸¥à¸„à¹ˆà¸²à¸ªà¸´à¸™à¸„à¹‰à¸²à¸£à¸§à¸¡
+                // ส่วนลดรวมต้องไม่เกินมูลค่าสินค้ารวม
                 if (totDiscAmtTotal > grossAmtTotal)
                     totDiscAmtTotal = grossAmtTotal;
 
-                // â”€â”€ à¹€à¸•à¸´à¸¡à¸£à¸²à¸„à¸²à¸›à¸à¸•à¸´/à¸«à¸™à¹ˆà¸§à¸¢à¹ƒà¸«à¹‰à¸šà¸£à¸£à¸—à¸±à¸”à¸‚à¸­à¸‡à¹à¸–à¸¡ à¸ˆà¸²à¸ price list (status=A, is_max_rev) â”€â”€
-                // à¸£à¸§à¸¡à¸ˆà¸³à¸™à¸§à¸™à¹à¸–à¸¡à¸‚à¸­à¸‡ item à¹€à¸”à¸µà¸¢à¸§à¸à¸±à¸™à¸‚à¹‰à¸²à¸¡à¹‚à¸›à¸£ (à¸à¸±à¸™à¸šà¸£à¸£à¸—à¸±à¸”à¸‹à¹‰à¸³) à¹à¸¥à¹‰à¸§ join à¸£à¸²à¸„à¸²à¹à¸Ÿà¹‰à¸¡à¸¥à¹ˆà¸²à¸ªà¸¸à¸”
+                // Enrich free goods. Price is optional from price lists; unit always comes from in_ratio_setup.
                 if (freeGoods.Count > 0)
                 {
                     var freeItemIds = freeGoods.Select(f => f.ItemId).Distinct().ToList();
@@ -274,18 +287,66 @@ namespace Application.Features.QODT01
                         .Distinct()
                         .ToList();
 
-                    var freePriceQuery = context.Set<QoPriceDetail>()
-                        .Where(d => freeItemIds.Contains(d.ItemId));
+                    var sourcePriceRows = sourcePlIds.Any()
+                        ? await context.Set<QoPriceDetail>()
+                            .Where(d => freeItemIds.Contains(d.ItemId) && sourcePlIds.Contains(d.PlId))
+                            .Join(context.Set<QoPriceMaster>().Where(m => m.OuCode == "1001" && m.Status == "A"),
+                                  d => d.PlId,
+                                  m => m.PlId,
+                                  (d, m) => new FreePriceRow
+                                  {
+                                      ItemId = d.ItemId,
+                                      ExfacPrice = d.ExfacPrice,
+                                      PlId = d.PlId
+                                  })
+                            .ToListAsync(cancellationToken)
+                        : new List<FreePriceRow>();
 
-                    if (sourcePlIds.Any())
-                        freePriceQuery = freePriceQuery.Where(d => sourcePlIds.Contains(d.PlId));
+                    var foundPriceItemIds = sourcePriceRows.Select(x => x.ItemId).ToHashSet();
+                    var missingPriceItemIds = freeItemIds.Where(id => !foundPriceItemIds.Contains(id)).ToList();
 
-                    var priceRows = await freePriceQuery
-                        .Join(context.Set<QoPriceMaster>().Where(m => m.OuCode == "1001" && m.Status == "A"),
-                              d => d.PlId, m => m.PlId, (d, m) => new { d.ItemId, d.UnitId, d.ExfacPrice, d.PlId, d.RatioSetupId })
-                        .ToListAsync(cancellationToken);
+                    var fallbackPriceRows = missingPriceItemIds.Any()
+                        ? await context.Set<QoPriceDetail>()
+                            .Where(d => missingPriceItemIds.Contains(d.ItemId) && d.LineStatus == "A")
+                            .Join(context.Set<QoPriceMaster>().Where(m => m.OuCode == "1001" && m.Status == "A" && m.IsMaxRev),
+                                  d => d.PlId,
+                                  m => m.PlId,
+                                  (d, m) => new FreePriceRow
+                                  {
+                                      ItemId = d.ItemId,
+                                      ExfacPrice = d.ExfacPrice,
+                                      PlId = d.PlId
+                                  })
+                            .ToListAsync(cancellationToken)
+                        : new List<FreePriceRow>();
 
+                    var priceRows = sourcePriceRows.Concat(fallbackPriceRows).ToList();
                     var priceByItem = priceRows
+                        .GroupBy(x => x.ItemId)
+                        .ToDictionary(g => g.Key, g => g.First());
+
+                    var proDetIds = freeGoods.Select(f => f.ProDetId).Distinct().ToList();
+                    var packSizeByProDet = proFreeDetails
+                        .Where(d => proDetIds.Contains(d.ProDetId) && d.PackSizeId.HasValue)
+                        .GroupBy(d => d.ProDetId)
+                        .ToDictionary(g => g.Key, g => (long)g.First().PackSizeId!.Value);
+                    var packSizeIds = packSizeByProDet.Values.Distinct().ToArray();
+
+                    var ratioRows = (await context.QueryAsync<RatioSetupUnitRow>(
+                        @"select rs.ratio_setup_id as ""RatioSetupId"",
+                                 rs.item_id as ""ItemId"",
+                                 rs.unit_id as ""UnitId""
+                          from ""in"".in_ratio_setup rs
+                          where rs.ou_code = '1001'
+                            and (rs.ratio_setup_id = any(@PackSizeIds) or rs.item_id = any(@ItemIds))
+                          order by rs.ratio, rs.ratio_setup_id",
+                        new { PackSizeIds = packSizeIds, ItemIds = freeItemIds.ToArray() },
+                        cancellationToken)).ToList();
+
+                    var ratioById = ratioRows
+                        .GroupBy(x => x.RatioSetupId)
+                        .ToDictionary(g => g.Key, g => g.First());
+                    var ratioByItem = ratioRows
                         .GroupBy(x => x.ItemId)
                         .ToDictionary(g => g.Key, g => g.First());
 
@@ -295,22 +356,32 @@ namespace Application.Features.QODT01
                         {
                             var first = g.First();
                             priceByItem.TryGetValue(g.Key, out var p);
+
+                            RatioSetupUnitRow? ratio = null;
+                            if (packSizeByProDet.TryGetValue(first.ProDetId, out var packSizeId))
+                                ratioById.TryGetValue(packSizeId, out ratio);
+
+                            if (ratio == null)
+                                ratioByItem.TryGetValue(g.Key, out ratio);
+
+                            var unitId = ratio?.UnitId ?? 0;
+                            var ratioSetupId = ratio?.RatioSetupId;
+
                             return new FreeGoodLine
                             {
                                 ItemId = g.Key,
                                 Qty = g.Sum(x => x.Qty),
                                 ProDetId = first.ProDetId,
                                 ProId = first.ProId,
-                                UnitId = (int)(p?.UnitId ?? 0),
+                                UnitId = unitId,
                                 UPriceList = p?.ExfacPrice ?? 0,
                                 PlId = p?.PlId ?? Guid.Empty,
-                                RatioSetupId = p?.RatioSetupId,
+                                RatioSetupId = ratioSetupId,
                             };
                         })
                         .ToList();
                 }
-
-                // à¹‚à¸›à¸£à¸—à¸µà¹ˆà¹€à¸¥à¸·à¸­à¸à¹„à¸§à¹‰à¹à¸•à¹ˆà¹„à¸¡à¹ˆà¹€à¸„à¸¢ "à¸¡à¸µà¸œà¸¥" à¸­à¸°à¹„à¸£à¹€à¸¥à¸¢à¸•à¸¥à¸­à¸” foreach à¸”à¹‰à¸²à¸™à¸šà¸™
+                // โปรที่เลือกไว้แต่ไม่เคย "มีผล" อะไรเลยตลอด foreach ด้านบน
                 unusedPromotions = selectedProMasters
                     .Where(m => !usedProIds.Contains(m.ProId))
                     .Select(m => new UnusedPromotion { ProId = m.ProId, ProName = m.ProDescTh })
@@ -335,9 +406,9 @@ namespace Application.Features.QODT01
         }
 
         /// <summary>
-        /// à¹‚à¸¢à¸™ RestException à¸–à¹‰à¸²à¸¡à¸µà¹‚à¸›à¸£à¸—à¸µà¹ˆà¹€à¸¥à¸·à¸­à¸à¹„à¸§à¹‰à¹à¸•à¹ˆà¸„à¸³à¸™à¸§à¸“à¹à¸¥à¹‰à¸§à¹„à¸¡à¹ˆà¸¡à¸µà¸œà¸¥à¸­à¸°à¹„à¸£à¹€à¸¥à¸¢ â€” à¹€à¸£à¸µà¸¢à¸à¸ˆà¸²à¸à¸—à¸±à¹‰à¸‡ 3 à¸ˆà¸¸à¸”à¸—à¸µà¹ˆà¹ƒà¸Šà¹‰
-        /// CalculateAsync (PreviewDiscount à¸•à¸­à¸™ "à¸„à¸³à¸™à¸§à¸“à¹ƒà¸«à¸¡à¹ˆ", SaveQoRevision à¸•à¸­à¸™à¸ªà¸£à¹‰à¸²à¸‡ revision à¹ƒà¸«à¸¡à¹ˆ,
-        /// EditQo à¸•à¸­à¸™à¸šà¸±à¸™à¸—à¸¶à¸à¹à¸à¹‰à¹„à¸‚) à¹€à¸žà¸·à¹ˆà¸­à¹„à¸¡à¹ˆà¹ƒà¸«à¹‰à¹ƒà¸šà¹€à¸ªà¸™à¸­à¸£à¸²à¸„à¸²à¸„à¹‰à¸²à¸‡à¹‚à¸›à¸£à¸—à¸µà¹ˆà¹„à¸¡à¹ˆà¸¡à¸µà¸œà¸¥ (Sky 2026-07-04)
+        /// โยน RestException ถ้ามีโปรที่เลือกไว้แต่คำนวณแล้วไม่มีผลอะไรเลย — เรียกจากทั้ง 3 จุดที่ใช้
+        /// CalculateAsync (PreviewDiscount ตอน "คำนวณใหม่", SaveQoRevision ตอนสร้าง revision ใหม่,
+        /// EditQo ตอนบันทึกแก้ไข) เพื่อไม่ให้ใบเสนอราคาค้างโปรที่ไม่มีผล (Sky 2026-07-04)
         /// </summary>
         public static void ThrowIfUnusedPromotions(Result result)
         {
@@ -348,11 +419,11 @@ namespace Application.Features.QODT01
         }
 
         /// <summary>
-        /// à¹à¸¢à¸à¸šà¸£à¸£à¸—à¸±à¸”à¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆà¹„à¸”à¹‰ "à¸£à¸²à¸„à¸²à¹‚à¸›à¸£" (Promotion Price, proType=3) à¸­à¸­à¸à¸ˆà¸²à¸à¸šà¸£à¸£à¸—à¸±à¸”à¸£à¸²à¸„à¸²à¸›à¸à¸•à¸´ à¸à¹ˆà¸­à¸™ insert à¸ˆà¸£à¸´à¸‡
-        /// à¹€à¸”à¸´à¸¡ frontend à¸—à¸³à¹€à¸­à¸‡à¸•à¸­à¸™à¸à¸” "à¸„à¸³à¸™à¸§à¸“à¹ƒà¸«à¸¡à¹ˆ" à¹€à¸—à¹ˆà¸²à¸™à¸±à¹‰à¸™ (applyPromoPriceSplit à¹ƒà¸™ qo-detail.component.ts) â€”
-        /// à¸–à¹‰à¸²à¸œà¸¹à¹‰à¹ƒà¸Šà¹‰à¸à¸” "à¸šà¸±à¸™à¸—à¸¶à¸" à¹‚à¸”à¸¢à¹„à¸¡à¹ˆà¹€à¸„à¸¢à¸à¸”à¸„à¸³à¸™à¸§à¸“à¹ƒà¸«à¸¡à¹ˆà¸à¹ˆà¸­à¸™ à¸šà¸£à¸£à¸—à¸±à¸”à¸ˆà¸°à¹„à¸¡à¹ˆà¸–à¸¹à¸à¹à¸¢à¸à¹€à¸¥à¸¢ à¹‚à¸›à¸£à¸£à¸²à¸„à¸²à¸ˆà¸¶à¸‡à¹„à¸¡à¹ˆà¸¡à¸µà¸œà¸¥à¸­à¸°à¹„à¸£à¸à¸±à¸š
-        /// à¸‚à¹‰à¸­à¸¡à¸¹à¸¥à¸—à¸µà¹ˆà¸šà¸±à¸™à¸—à¸¶à¸à¸ˆà¸£à¸´à¸‡ (à¹€à¸‡à¸µà¸¢à¸šà¹† à¹„à¸¡à¹ˆ error) â€” à¸¢à¹‰à¸²à¸¢ logic à¹€à¸”à¸µà¸¢à¸§à¸à¸±à¸™à¸¡à¸²à¸—à¸³à¸—à¸µà¹ˆ backend à¹ƒà¸«à¹‰à¹€à¸›à¹‡à¸™ authoritative
-        /// à¹€à¸«à¸¡à¸·à¸­à¸™ FreeGoods/ProDiscounts à¸—à¸µà¹ˆà¸—à¸³à¸­à¸¢à¸¹à¹ˆà¹à¸¥à¹‰à¸§ à¹„à¸¡à¹ˆà¸•à¹‰à¸­à¸‡à¸žà¸¶à¹ˆà¸‡à¸§à¹ˆà¸² frontend preview à¹„à¸§à¹‰à¸à¹ˆà¸­à¸™à¸«à¸£à¸·à¸­à¸¢à¸±à¸‡ (Sky 2026-07-04)
+        /// แยกบรรทัดสินค้าที่ได้ "ราคาโปร" (Promotion Price, proType=3) ออกจากบรรทัดราคาปกติ ก่อน insert จริง
+        /// เดิม frontend ทำเองตอนกด "คำนวณใหม่" เท่านั้น (applyPromoPriceSplit ใน qo-detail.component.ts) —
+        /// ถ้าผู้ใช้กด "บันทึก" โดยไม่เคยกดคำนวณใหม่ก่อน บรรทัดจะไม่ถูกแยกเลย โปรราคาจึงไม่มีผลอะไรกับ
+        /// ข้อมูลที่บันทึกจริง (เงียบๆ ไม่ error) — ย้าย logic เดียวกันมาทำที่ backend ให้เป็น authoritative
+        /// เหมือน FreeGoods/ProDiscounts ที่ทำอยู่แล้ว ไม่ต้องพึ่งว่า frontend preview ไว้ก่อนหรือยัง (Sky 2026-07-04)
         /// </summary>
         public static List<QoDetailItemDTO> ApplyPromoPriceSplit(
             List<QoDetailItemDTO> items, List<PromoPriceLine> promoPrices)
@@ -362,7 +433,7 @@ namespace Application.Features.QODT01
 
             foreach (var pp in promoPrices)
             {
-                // à¸«à¸²à¸šà¸£à¸£à¸—à¸±à¸”à¸•à¹‰à¸™à¸‰à¸šà¸±à¸š (à¸¢à¸±à¸‡à¹„à¸¡à¹ˆà¹ƒà¸Šà¹ˆà¸šà¸£à¸£à¸—à¸±à¸”à¸—à¸µà¹ˆà¸£à¸°à¸šà¸šà¸ªà¸£à¹‰à¸²à¸‡à¹€à¸­à¸‡ â€” à¸£à¸²à¸„à¸²à¹‚à¸›à¸£/à¸‚à¸­à¸‡à¹à¸–à¸¡)
+                // หาบรรทัดต้นฉบับ (ยังไม่ใช่บรรทัดที่ระบบสร้างเอง — ราคาโปร/ของแถม)
                 var baseIdx = result.FindIndex(i => i.ItemId == pp.ItemId && i.Qty > 0
                     && i.ItemDesc != "(Promotion Price)" && i.ItemDesc != "(Free)");
                 if (baseIdx < 0) continue;
@@ -396,13 +467,13 @@ namespace Application.Features.QODT01
 
                 if (remainder > 0)
                 {
-                    // à¹à¸à¹‰ qty à¸šà¸£à¸£à¸—à¸±à¸”à¹€à¸”à¸´à¸¡à¸—à¸µà¹ˆà¹€à¸«à¸¥à¸·à¸­ (à¹à¸à¹‰à¸•à¸£à¸‡ object à¹„à¸”à¹‰à¸›à¸¥à¸­à¸”à¸ à¸±à¸¢ â€” request DTO à¹ƒà¸Šà¹‰à¸„à¸£à¸±à¹‰à¸‡à¹€à¸”à¸µà¸¢à¸§à¹„à¸¡à¹ˆ reuse à¸•à¹ˆà¸­)
+                    // แก้ qty บรรทัดเดิมที่เหลือ (แก้ตรง object ได้ปลอดภัย — request DTO ใช้ครั้งเดียวไม่ reuse ต่อ)
                     baseItem.Qty = remainder;
                     result.Insert(baseIdx + 1, promoLine);
                 }
                 else
                 {
-                    // à¸‹à¸·à¹‰à¸­à¸žà¸­à¸”à¸µà¸ˆà¸³à¸™à¸§à¸™à¸—à¸µà¹ˆà¹„à¸”à¹‰à¸£à¸²à¸„à¸²à¹‚à¸›à¸£à¸—à¸±à¹‰à¸‡à¸«à¸¡à¸” â€” à¹à¸—à¸™à¸—à¸µà¹ˆà¸šà¸£à¸£à¸—à¸±à¸”à¹€à¸”à¸´à¸¡à¸”à¹‰à¸§à¸¢à¸šà¸£à¸£à¸—à¸±à¸”à¸£à¸²à¸„à¸²à¹‚à¸›à¸£à¹„à¸›à¹€à¸¥à¸¢
+                    // ซื้อพอดีจำนวนที่ได้ราคาโปรทั้งหมด — แทนที่บรรทัดเดิมด้วยบรรทัดราคาโปรไปเลย
                     result[baseIdx] = promoLine;
                 }
             }
@@ -411,19 +482,19 @@ namespace Application.Features.QODT01
         }
 
         /// <summary>
-        /// à¸„à¸³à¸™à¸§à¸“ "à¸‚à¸­à¸‡à¹à¸–à¸¡" (PROFREE) â€” à¸„à¸·à¸™à¸£à¸²à¸¢à¸à¸²à¸£à¸ªà¸´à¸™à¸„à¹‰à¸²à¹à¸–à¸¡à¸žà¸£à¹‰à¸­à¸¡à¸ˆà¸³à¸™à¸§à¸™
-        /// à¸ˆà¸³à¸™à¸§à¸™à¸Šà¸¸à¸”à¹à¸–à¸¡:
-        ///   flag_every=true  â†’ floor(baseValue / base_every)  (à¹€à¸Šà¹ˆà¸™ à¸—à¸¸à¸ 12 à¸Šà¸´à¹‰à¸™à¹à¸–à¸¡ 1: à¸‹à¸·à¹‰à¸­ 95 â†’ 7 à¸Šà¸¸à¸”)
-        ///   flag_every=false â†’ 1 à¸–à¹‰à¸² baseValue à¸­à¸¢à¸¹à¹ˆà¹ƒà¸™à¸Šà¹ˆà¸§à¸‡ from-to à¸‚à¸­à¸‡à¸‚à¸±à¹‰à¸™ (à¹€à¸‚à¹‰à¸²à¸‚à¸±à¹‰à¸™ = à¹„à¸”à¹‰à¸„à¸£à¸±à¹‰à¸‡à¹€à¸”à¸µà¸¢à¸§)
-        /// à¹à¸–à¸¡à¹à¸•à¹ˆà¸¥à¸° item = à¸ˆà¸³à¸™à¸§à¸™à¸Šà¸¸à¸” Ã— free_qty(à¸‚à¸­à¸‡à¸‚à¸±à¹‰à¸™) Ã— qty(à¸‚à¸­à¸‡ item à¹à¸–à¸¡à¹ƒà¸™ qo_pro_detail)
-        /// free_link=true: à¸œà¸¹à¸ 1:1 à¸•à¸²à¸¡ free_link_seq (à¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆà¸‹à¸·à¹‰à¸­ seq N â†’ à¹à¸–à¸¡ item à¹à¸–à¸§à¸—à¸µà¹ˆ seq N à¹€à¸—à¹ˆà¸²à¸™à¸±à¹‰à¸™)
-        /// free_link=false: à¹„à¸”à¹‰à¹à¸–à¸¡à¸—à¸¸à¸ item à¹ƒà¸™à¸à¸¥à¸¸à¹ˆà¸¡à¹à¸–à¸¡
+        /// คำนวณ "ของแถม" (PROFREE) — คืนรายการสินค้าแถมพร้อมจำนวน
+        /// จำนวนชุดแถม:
+        ///   flag_every=true  → floor(baseValue / base_every)  (เช่น ทุก 12 ชิ้นแถม 1: ซื้อ 95 → 7 ชุด)
+        ///   flag_every=false → 1 ถ้า baseValue อยู่ในช่วง from-to ของขั้น (เข้าขั้น = ได้ครั้งเดียว)
+        /// แถมแต่ละ item = จำนวนชุด × free_qty(ของขั้น) × qty(ของ item แถมใน qo_pro_detail)
+        /// free_link=true: ผูก 1:1 ตาม free_link_seq (สินค้าที่ซื้อ seq N → แถม item แถวที่ seq N เท่านั้น)
+        /// free_link=false: ได้แถมทุก item ในกลุ่มแถม
         ///
-        /// à¸„à¸¥à¸°à¹„à¸”à¹‰ (base_multi à¸‚à¸­à¸‡à¸—à¸¸à¸à¸‚à¸±à¹‰à¸™ != false â€” à¸„à¹ˆà¸² default): à¸žà¸¤à¸•à¸´à¸à¸£à¸£à¸¡à¸”à¹‰à¸²à¸™à¸šà¸™à¸—à¸±à¹‰à¸‡à¸«à¸¡à¸” â€” baseValue/à¸¡à¸¹à¸¥à¸„à¹ˆà¸²à¸—à¸µà¹ˆà¸‹à¸·à¹‰à¸­
-        ///   à¸•à¹ˆà¸­à¸¥à¸´à¸‡à¸„à¹Œ à¸„à¸·à¸­à¸¢à¸­à¸”à¸£à¸§à¸¡à¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆà¸£à¹ˆà¸§à¸¡à¸£à¸²à¸¢à¸à¸²à¸£ (à¸«à¸£à¸·à¸­à¸£à¹ˆà¸§à¸¡à¸¥à¸´à¸‡à¸„à¹Œà¹€à¸”à¸µà¸¢à¸§à¸à¸±à¸™) à¸—à¸±à¹‰à¸‡à¸à¸­à¸‡ à¸«à¸²à¸‚à¸±à¹‰à¸™à¸—à¸µà¹ˆà¸•à¸£à¸‡à¸„à¸£à¸±à¹‰à¸‡à¹€à¸”à¸µà¸¢à¸§
-        /// à¸„à¸¥à¸°à¹„à¸¡à¹ˆà¹„à¸”à¹‰ (à¸¡à¸µà¸­à¸¢à¹ˆà¸²à¸‡à¸™à¹‰à¸­à¸¢ 1 à¸‚à¸±à¹‰à¸™ base_multi=false): à¸„à¸´à¸”à¹à¸¢à¸à¸—à¸µà¸¥à¸°à¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆà¸‹à¸·à¹‰à¸­ â€” à¹à¸•à¹ˆà¸¥à¸°à¸ªà¸´à¸™à¸„à¹‰à¸²à¸«à¸²à¸‚à¸±à¹‰à¸™à¸‚à¸­à¸‡à¸•à¸±à¸§à¹€à¸­à¸‡
-        ///   à¸ˆà¸²à¸à¸à¸²à¸™à¸‚à¸­à¸‡à¸•à¸±à¸§à¹€à¸­à¸‡ (à¸•à¸²à¸¡ base_on) à¹à¸¥à¹‰à¸§à¸£à¸§à¸¡ "à¸ˆà¸³à¸™à¸§à¸™à¸Šà¸¸à¸” Ã— free_qty" à¸‚à¸­à¸‡à¸—à¸¸à¸à¸ªà¸´à¸™à¸„à¹‰à¸²à¹€à¸‚à¹‰à¸²à¸”à¹‰à¸§à¸¢à¸à¸±à¸™ à¹à¸—à¸™à¸—à¸µà¹ˆà¸ˆà¸°à¸£à¸§à¸¡à¸¢à¸­à¸”
-        ///   à¸ªà¸´à¸™à¸„à¹‰à¸²à¸à¹ˆà¸­à¸™à¹à¸¥à¹‰à¸§à¸«à¸²à¸‚à¸±à¹‰à¸™à¸„à¸£à¸±à¹‰à¸‡à¹€à¸”à¸µà¸¢à¸§ (à¸ªà¸´à¸™à¸„à¹‰à¸²à¹à¸•à¹ˆà¸¥à¸°à¸•à¸±à¸§à¸ˆà¸¶à¸‡à¸­à¸²à¸ˆà¸•à¸à¸„à¸™à¸¥à¸°à¸‚à¸±à¹‰à¸™/à¹„à¸”à¹‰à¸­à¸±à¸•à¸£à¸²à¹„à¸¡à¹ˆà¹€à¸—à¹ˆà¸²à¸à¸±à¸™)
+        /// คละได้ (base_multi ของทุกขั้น != false — ค่า default): พฤติกรรมด้านบนทั้งหมด — baseValue/มูลค่าที่ซื้อ
+        ///   ต่อลิงค์ คือยอดรวมสินค้าที่ร่วมรายการ (หรือร่วมลิงค์เดียวกัน) ทั้งกอง หาขั้นที่ตรงครั้งเดียว
+        /// คละไม่ได้ (มีอย่างน้อย 1 ขั้น base_multi=false): คิดแยกทีละสินค้าที่ซื้อ — แต่ละสินค้าหาขั้นของตัวเอง
+        ///   จากฐานของตัวเอง (ตาม base_on) แล้วรวม "จำนวนชุด × free_qty" ของทุกสินค้าเข้าด้วยกัน แทนที่จะรวมยอด
+        ///   สินค้าก่อนแล้วหาขั้นครั้งเดียว (สินค้าแต่ละตัวจึงอาจตกคนละขั้น/ได้อัตราไม่เท่ากัน)
         /// </summary>
         private static List<FreeGoodLine> CalculateFreeGoods(
             QoProMaster pro,
@@ -436,19 +507,19 @@ namespace Application.Features.QODT01
             var result = new List<FreeGoodLine>();
             if (freeDetails.Count == 0) return result;
 
-            // buyDetails à¸—à¸µà¹ˆ caller à¸ªà¹ˆà¸‡à¸¡à¸²à¹€à¸›à¹‡à¸™à¸‚à¸­à¸‡ "à¸—à¸¸à¸à¹‚à¸›à¸£à¸—à¸µà¹ˆà¹€à¸¥à¸·à¸­à¸" à¸£à¸§à¸¡à¸à¸±à¸™ à¸•à¹‰à¸­à¸‡à¸à¸£à¸­à¸‡à¹€à¸‰à¸žà¸²à¸°à¹‚à¸›à¸£à¸™à¸µà¹‰à¸à¹ˆà¸­à¸™
-            // à¸à¸±à¸™à¸ªà¸´à¸™à¸„à¹‰à¸²à¹‚à¸›à¸£à¸­à¸·à¹ˆà¸™à¸—à¸µà¹ˆà¸šà¸±à¸‡à¹€à¸­à¸´à¸ free_link_seq à¸•à¸£à¸‡à¸à¸±à¸™à¸«à¸¥à¸¸à¸”à¹€à¸‚à¹‰à¸²à¸¡à¸²à¸›à¸™
+            // buyDetails ที่ caller ส่งมาเป็นของ "ทุกโปรที่เลือก" รวมกัน ต้องกรองเฉพาะโปรนี้ก่อน
+            // กันสินค้าโปรอื่นที่บังเอิญ free_link_seq ตรงกันหลุดเข้ามาปน
             var proBuyDetails = buyDetails.Where(b => b.ProId == pro.ProId).ToList();
 
-            // à¸„à¸¥à¸°à¹„à¸”à¹‰/à¹„à¸¡à¹ˆà¹„à¸”à¹‰ (base_multi) â€” à¹€à¸«à¸¡à¸·à¸­à¸™à¸à¸±à¹ˆà¸‡à¸ªà¹ˆà¸§à¸™à¸¥à¸”: à¸–à¹‰à¸²à¸¡à¸µà¸­à¸¢à¹ˆà¸²à¸‡à¸™à¹‰à¸­à¸¢ 1 à¸‚à¸±à¹‰à¸™à¸•à¸±à¹‰à¸‡ "à¸„à¸¥à¸°à¹„à¸¡à¹ˆà¹„à¸”à¹‰" à¹ƒà¸«à¹‰à¸„à¸´à¸”à¹à¸¢à¸à¸—à¸µà¸¥à¸°à¸ªà¸´à¸™à¸„à¹‰à¸²
+            // คละได้/ไม่ได้ (base_multi) — เหมือนฝั่งส่วนลด: ถ้ามีอย่างน้อย 1 ขั้นตั้ง "คละไม่ได้" ให้คิดแยกทีละสินค้า
             bool mixAllowed = !conds.Any(c => c.BaseMulti == false);
 
-            // à¸à¸²à¸™à¸‚à¸­à¸‡à¸ªà¸´à¸™à¸„à¹‰à¸²à¸•à¸±à¸§à¹€à¸”à¸µà¸¢à¸§ à¸•à¸²à¸¡ base_on (Q=à¸›à¸£à¸´à¸¡à¸²à¸“à¸Šà¸´à¹‰à¸™, A=à¸¡à¸¹à¸¥à¸„à¹ˆà¸²à¸ªà¸´à¸™à¸„à¹‰à¸²)
+            // ฐานของสินค้าตัวเดียว ตาม base_on (Q=ปริมาณชิ้น, A=มูลค่าสินค้า)
             decimal ItemBase(QoDetailItemDTO i) => pro.BaseOn == "Q" ? i.Qty : (i.UPriceEx * i.Qty);
 
             if (!mixAllowed)
             {
-                // à¸„à¸¥à¸°à¹„à¸¡à¹ˆà¹„à¸”à¹‰: à¸«à¸²à¸‚à¸±à¹‰à¸™à¸‚à¸­à¸‡à¸ªà¸´à¸™à¸„à¹‰à¸²à¹à¸•à¹ˆà¸¥à¸°à¸•à¸±à¸§à¸ˆà¸²à¸à¸à¸²à¸™à¸‚à¸­à¸‡à¸•à¸±à¸§à¹€à¸­à¸‡ à¹à¸¥à¹‰à¸§à¸£à¸§à¸¡ "à¸ˆà¸³à¸™à¸§à¸™à¸Šà¸¸à¸” Ã— free_qty" à¹€à¸‚à¹‰à¸²à¸”à¹‰à¸§à¸¢à¸à¸±à¸™
+                // คละไม่ได้: หาขั้นของสินค้าแต่ละตัวจากฐานของตัวเอง แล้วรวม "จำนวนชุด × free_qty" เข้าด้วยกัน
                 decimal SetUnitsForItem(decimal value)
                 {
                     if (value <= 0) return 0;
@@ -506,10 +577,10 @@ namespace Application.Features.QODT01
                 return result;
             }
 
-            // â”€â”€ à¸„à¸¥à¸°à¹„à¸”à¹‰ (à¸žà¸¤à¸•à¸´à¸à¸£à¸£à¸¡à¹€à¸”à¸´à¸¡) â”€â”€
+            // ── คละได้ (พฤติกรรมเดิม) ──
             if (baseValue <= 0) return result;
 
-            // à¸«à¸²à¸‚à¸±à¹‰à¸™à¸—à¸µà¹ˆ baseValue à¹€à¸‚à¹‰à¸²à¹€à¸‡à¸·à¹ˆà¸­à¸™à¹„à¸‚ (flag_every: à¸‚à¸­à¸šà¸¥à¹ˆà¸²à¸‡ from; à¸›à¸à¸•à¸´: from<=base<=to)
+            // หาขั้นที่ baseValue เข้าเงื่อนไข (flag_every: ขอบล่าง from; ปกติ: from<=base<=to)
             var matchedTier = conds.FirstOrDefault(c =>
                 (!c.FromQty.HasValue || baseValue >= c.FromQty) &&
                 (c.FlagEvery == true || !c.ToQty.HasValue || baseValue <= c.ToQty));
@@ -529,7 +600,7 @@ namespace Application.Features.QODT01
 
             if (pro.FreeLink == true)
             {
-                // Linked freebies must use the purchased item base (à¸•à¸²à¸¡ base_on) for that link, not raw qty.
+                // Linked freebies must use the purchased item base (ตาม base_on) for that link, not raw qty.
                 var boughtValBySeq = proBuyDetails
                     .Where(b => b.ItemId.HasValue && b.FreeLinkSeq.HasValue)
                     .Select(b => new
@@ -563,7 +634,7 @@ namespace Application.Features.QODT01
             }
             else
             {
-                // à¹„à¸¡à¹ˆà¸œà¸¹à¸: à¹à¸–à¸¡à¸—à¸¸à¸ item à¹ƒà¸™à¸à¸¥à¸¸à¹ˆà¸¡à¹à¸–à¸¡
+                // ไม่ผูก: แถมทุก item ในกลุ่มแถม
                 foreach (var f in freeDetails.Where(f => f.ItemId.HasValue))
                 {
                     result.Add(new FreeGoodLine
@@ -580,8 +651,8 @@ namespace Application.Features.QODT01
         }
 
         /// <summary>
-        /// re-check à¸ªà¸´à¸—à¸˜à¸´à¹Œà¸¥à¸¹à¸à¸„à¹‰à¸²: customer_cond 0=à¸—à¸¸à¸à¸„à¸™, 1=à¹€à¸‰à¸žà¸²à¸°à¸—à¸µà¹ˆà¸­à¸¢à¸¹à¹ˆà¹ƒà¸™ qo_pro_ar,
-        /// 2=à¸—à¸¸à¸à¸„à¸™à¸¢à¸à¹€à¸§à¹‰à¸™à¸—à¸µà¹ˆà¸­à¸¢à¸¹à¹ˆà¹ƒà¸™ qo_pro_ar. à¸–à¹‰à¸²à¹„à¸¡à¹ˆà¸£à¸¹à¹‰ arCode (null) à¸­à¸™à¸¸à¸à¸²à¸•à¸œà¹ˆà¸²à¸™ (à¸„à¸‡ behavior à¹€à¸”à¸´à¸¡)
+        /// re-check สิทธิ์ลูกค้า: customer_cond 0=ทุกคน, 1=เฉพาะที่อยู่ใน qo_pro_ar,
+        /// 2=ทุกคนยกเว้นที่อยู่ใน qo_pro_ar. ถ้าไม่รู้ arCode (null) อนุญาตผ่าน (คง behavior เดิม)
         /// </summary>
         private static bool IsCustomerEligible(QoProMaster pro, string? arCode, List<QoProAr> proArs)
         {
@@ -597,11 +668,11 @@ namespace Application.Features.QODT01
         }
 
         /// <summary>
-        /// à¸„à¸±à¸”à¹€à¸‰à¸žà¸²à¸°à¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆà¹€à¸‚à¹‰à¸²à¸£à¹ˆà¸§à¸¡à¹‚à¸›à¸£à¸•à¸²à¸¡ item_cond:
-        ///   0 = à¸—à¸¸à¸à¸£à¸²à¸¢à¸à¸²à¸£à¹ƒà¸™à¸šà¸´à¸¥
-        ///   1 = à¹€à¸‰à¸žà¸²à¸° item_id à¸—à¸µà¹ˆà¸­à¸¢à¸¹à¹ˆà¹ƒà¸™ qo_pro_detail (pro_item_type=1)
-        ///   2 = à¸—à¸¸à¸à¸£à¸²à¸¢à¸à¸²à¸£ à¸¢à¸à¹€à¸§à¹‰à¸™ item_id à¹ƒà¸™ qo_pro_detail
-        /// except_proitem (à¹€à¸‰à¸žà¸²à¸°à¸ªà¸´à¸™à¸„à¹‰à¸²à¸£à¸²à¸„à¸²à¸›à¸à¸•à¸´) = à¸•à¸±à¸”à¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆà¸£à¸²à¸„à¸²à¹€à¸ªà¸™à¸­à¸•à¹ˆà¸³à¸à¸§à¹ˆà¸² list (à¸–à¸¹à¸à¹‚à¸›à¸£à¸­à¸·à¹ˆà¸™à¸¥à¸”à¸£à¸²à¸„à¸²à¹à¸¥à¹‰à¸§) à¸­à¸­à¸
+        /// คัดเฉพาะสินค้าที่เข้าร่วมโปรตาม item_cond:
+        ///   0 = ทุกรายการในบิล
+        ///   1 = เฉพาะ item_id ที่อยู่ใน qo_pro_detail (pro_item_type=1)
+        ///   2 = ทุกรายการ ยกเว้น item_id ใน qo_pro_detail
+        /// except_proitem (เฉพาะสินค้าราคาปกติ) = ตัดสินค้าที่ราคาเสนอต่ำกว่า list (ถูกโปรอื่นลดราคาแล้ว) ออก
         /// </summary>
 
         private static bool IsPromotionActive(QoProMaster pro, DateTime activeOn)
@@ -626,9 +697,9 @@ namespace Application.Features.QODT01
                 scoped = items.Where(i => proItemIds.Contains(i.ItemId));
             else if (itemCond == 2)
                 scoped = items.Where(i => !proItemIds.Contains(i.ItemId));
-            // itemCond == 0 â†’ à¸—à¸±à¹‰à¸‡à¸šà¸´à¸¥
+            // itemCond == 0 → ทั้งบิล
 
-            // except_proitem = à¹€à¸‰à¸žà¸²à¸°à¸ªà¸´à¸™à¸„à¹‰à¸²à¸£à¸²à¸„à¸²à¸›à¸à¸•à¸´: à¸•à¸±à¸”à¸£à¸²à¸¢à¸à¸²à¸£à¸—à¸µà¹ˆà¸–à¸¹à¸à¸¥à¸”à¸£à¸²à¸„à¸² (UPriceEx < UPriceList) à¸­à¸­à¸
+            // except_proitem = เฉพาะสินค้าราคาปกติ: ตัดรายการที่ถูกลดราคา (UPriceEx < UPriceList) ออก
             if (pro.ExcceptProitem == true)
                 scoped = scoped.Where(i => i.UPriceEx >= i.UPriceList);
 
@@ -636,17 +707,17 @@ namespace Application.Features.QODT01
         }
 
         /// <summary>
-        /// à¸„à¸´à¸”à¸ªà¹ˆà¸§à¸™à¸¥à¸”à¸‚à¸­à¸‡ "à¸à¸²à¸™à¹€à¸”à¸µà¸¢à¸§" (baseValue) â€” à¹€à¸¥à¸·à¸­à¸à¹‚à¸«à¸¡à¸”à¸‚à¸±à¹‰à¸™à¸šà¸±à¸™à¹„à¸”à¸«à¸£à¸·à¸­à¸Šà¸±à¹‰à¸™à¹€à¸”à¸µà¸¢à¸§
-        /// à¹ƒà¸Šà¹‰à¹„à¸”à¹‰à¸—à¸±à¹‰à¸‡à¸à¸£à¸“à¸µà¸„à¸¥à¸°à¹„à¸”à¹‰ (baseValue = à¸¢à¸­à¸”à¸£à¸§à¸¡à¸ªà¸´à¸™à¸„à¹‰à¸²à¸£à¹ˆà¸§à¸¡à¸£à¸²à¸¢à¸à¸²à¸£) à¹à¸¥à¸°à¸„à¸¥à¸°à¹„à¸¡à¹ˆà¹„à¸”à¹‰ (baseValue = à¸‚à¸­à¸‡à¸ªà¸´à¸™à¸„à¹‰à¸²à¸•à¸±à¸§à¹€à¸”à¸µà¸¢à¸§)
+        /// คิดส่วนลดของ "ฐานเดียว" (baseValue) — เลือกโหมดขั้นบันไดหรือชั้นเดียว
+        /// ใช้ได้ทั้งกรณีคละได้ (baseValue = ยอดรวมสินค้าร่วมรายการ) และคละไม่ได้ (baseValue = ของสินค้าตัวเดียว)
         /// </summary>
         private static decimal CalcDiscountForBase(bool cumulative, decimal baseValue, decimal percentBase, List<QoProCond> conds)
         {
             if (cumulative)
                 return CalculateCumulative(baseValue, percentBase, conds);
 
-            // à¸¥à¸”à¸Šà¸±à¹‰à¸™à¹€à¸”à¸µà¸¢à¸§: à¹€à¸¥à¸·à¸­à¸à¸‚à¸±à¹‰à¸™à¸—à¸µà¹ˆ baseValue à¸•à¸à¸­à¸¢à¸¹à¹ˆ
-            //   â€¢ flag_every (à¸¥à¸”à¸‹à¹‰à¸³à¸—à¸¸à¸ à¹† base_every): to_qty = à¹€à¸žà¸”à¸²à¸™à¸ˆà¸³à¸™à¸§à¸™à¸—à¸µà¹ˆà¸™à¸±à¸š à¹„à¸¡à¹ˆà¹ƒà¸Šà¹ˆà¸›à¸£à¸°à¸•à¸¹à¸à¸±à¹‰à¸™ â†’ match à¸”à¹‰à¸§à¸¢ from_qty à¸­à¸¢à¹ˆà¸²à¸‡à¹€à¸”à¸µà¸¢à¸§
-            //   â€¢ à¸‚à¸±à¹‰à¸™à¸›à¸à¸•à¸´: from_qty <= baseValue <= to_qty
+            // ลดชั้นเดียว: เลือกขั้นที่ baseValue ตกอยู่
+            //   • flag_every (ลดซ้ำทุก ๆ base_every): to_qty = เพดานจำนวนที่นับ ไม่ใช่ประตูกั้น → match ด้วย from_qty อย่างเดียว
+            //   • ขั้นปกติ: from_qty <= baseValue <= to_qty
             var matchedCond = conds.FirstOrDefault(c =>
                 (!c.FromQty.HasValue || baseValue >= c.FromQty) &&
                 (c.FlagEvery == true || !c.ToQty.HasValue || baseValue <= c.ToQty));
@@ -657,12 +728,12 @@ namespace Application.Features.QODT01
         }
 
         /// <summary>
-        /// à¸„à¸³à¸™à¸§à¸“à¸ªà¹ˆà¸§à¸™à¸¥à¸” "à¸¥à¸”à¸Šà¸±à¹‰à¸™à¹€à¸”à¸µà¸¢à¸§" à¸‚à¸­à¸‡à¸‚à¸±à¹‰à¸™à¸—à¸µà¹ˆà¸•à¸£à¸‡
-        ///   base_every (à¸–à¹‰à¸²à¸¡à¸µà¸„à¹ˆà¸² > 0) à¸›à¸±à¸”à¹€à¸¨à¸©à¸¥à¸‡à¸à¹ˆà¸­à¸™à¹€à¸ªà¸¡à¸­ à¹„à¸¡à¹ˆà¸§à¹ˆà¸² disc_type à¹„à¸«à¸™:
+        /// คำนวณส่วนลด "ลดชั้นเดียว" ของขั้นที่ตรง
+        ///   base_every (ถ้ามีค่า > 0) ปัดเศษลงก่อนเสมอ ไม่ว่า disc_type ไหน:
         ///     effectiveBase = floor(baseValue / base_every) * base_every
-        ///   disc_type 2 = % à¸‚à¸­à¸‡ percentBase à¸•à¸²à¸¡à¸ªà¸±à¸”à¸ªà¹ˆà¸§à¸™ effectiveBase/baseValue (à¸à¸±à¸™à¸à¸²à¸™à¸«à¸™à¹ˆà¸§à¸¢à¸•à¹ˆà¸²à¸‡à¸à¸±à¸™à¸•à¸­à¸™ base_on=Q)
-        ///   disc_type 1 = à¸ˆà¸³à¸™à¸§à¸™à¹€à¸‡à¸´à¸™ ; multiplier = floor(baseValue / base_every)
-        /// (Sky 2026-07-06: à¹€à¸›à¸¥à¸µà¹ˆà¸¢à¸™à¸ˆà¸²à¸ "à¹„à¸¡à¹ˆà¸›à¸±à¸”à¹€à¸¨à¸©" à¹€à¸”à¸´à¸¡ â€” à¸”à¸¹à¸£à¸²à¸¢à¸¥à¸°à¹€à¸­à¸µà¸¢à¸”à¸—à¸µà¹ˆà¸„à¸­à¸¡à¹€à¸¡à¸™à¸•à¹Œà¸«à¸±à¸§à¹„à¸Ÿà¸¥à¹Œà¸‚à¹‰à¸­ 5)
+        ///   disc_type 2 = % ของ percentBase ตามสัดส่วน effectiveBase/baseValue (กันฐานหน่วยต่างกันตอน base_on=Q)
+        ///   disc_type 1 = จำนวนเงิน ; multiplier = floor(baseValue / base_every)
+        /// (Sky 2026-07-06: เปลี่ยนจาก "ไม่ปัดเศษ" เดิม — ดูรายละเอียดที่คอมเมนต์หัวไฟล์ข้อ 5)
         /// </summary>
         private static decimal CalculateTierDiscount(decimal baseValue, QoProCond cond, decimal percentBase)
         {
@@ -675,15 +746,15 @@ namespace Application.Features.QODT01
 
             if (cond.DiscType == 2)
             {
-                // % à¸„à¸´à¸”à¸ˆà¸²à¸à¸à¸²à¸™ percentBase (à¹€à¸‰à¸žà¸²à¸°à¸ªà¸´à¸™à¸„à¹‰à¸²à¸—à¸µà¹ˆà¹€à¸‚à¹‰à¸²à¸£à¹ˆà¸§à¸¡ à¸«à¸£à¸·à¸­à¸—à¸±à¹‰à¸‡à¸šà¸´à¸¥à¸–à¹‰à¸² all_fg)
-                // à¸›à¸±à¸”à¹€à¸¨à¸© baseValue à¸¥à¸‡à¸•à¸²à¸¡ base_every à¸à¹ˆà¸­à¸™ à¹à¸¥à¹‰à¸§à¹à¸›à¸¥à¸‡à¹€à¸›à¹‡à¸™à¸ªà¸±à¸”à¸ªà¹ˆà¸§à¸™à¸‚à¸­à¸‡ percentBase
-                // (percentBase à¸­à¸²à¸ˆà¸„à¸™à¸¥à¸°à¸«à¸™à¹ˆà¸§à¸¢à¸à¸±à¸š baseValue à¸–à¹‰à¸² base_on=Q â€” à¹ƒà¸Šà¹‰à¸­à¸±à¸•à¸£à¸²à¸ªà¹ˆà¸§à¸™à¹à¸—à¸™à¸„à¹ˆà¸²à¸•à¸£à¸‡ à¹†)
+                // % คิดจากฐาน percentBase (เฉพาะสินค้าที่เข้าร่วม หรือทั้งบิลถ้า all_fg)
+                // ปัดเศษ baseValue ลงตาม base_every ก่อน แล้วแปลงเป็นสัดส่วนของ percentBase
+                // (percentBase อาจคนละหน่วยกับ baseValue ถ้า base_on=Q — ใช้อัตราส่วนแทนค่าตรง ๆ)
                 decimal percentRatio = hasBaseEvery && baseValue > 0
                     ? Math.Floor(baseValue / cond.BaseEvery!.Value) * cond.BaseEvery.Value / baseValue
                     : 1m;
                 discount = (percentBase * percentRatio) * (cond.DiscAmt.Value / 100m);
             }
-            else // disc_type 1 = à¸ˆà¸³à¸™à¸§à¸™à¹€à¸‡à¸´à¸™
+            else // disc_type 1 = จำนวนเงิน
             {
                 if (hasBaseEvery)
                 {
@@ -700,54 +771,54 @@ namespace Application.Features.QODT01
         }
 
         /// <summary>
-        /// à¸ªà¸°à¸ªà¸¡à¸‚à¸±à¹‰à¸™à¸šà¸±à¸™à¹„à¸” (collect_status=true) â€” "à¸„à¸´à¸”à¹€à¸›à¹‡à¸™à¸‚à¸±à¹‰à¸™ à¹† à¸ªà¹ˆà¸§à¸™à¹€à¸à¸´à¸™à¸‚à¸±à¹‰à¸™ 2 à¸„à¸´à¸”à¹€à¸£à¸•à¸‚à¸±à¹‰à¸™ 2"
-        /// (QORT09 B98-B105). à¹‚à¸¡à¹€à¸”à¸¥à¸•à¸²à¸¡à¸•à¸±à¸§à¸­à¸¢à¹ˆà¸²à¸‡ worked example PRODC004 (rows 56-64):
-        ///   - à¸—à¸¸à¸à¸‚à¸±à¹‰à¸™à¸—à¸µà¹ˆ "à¹€à¸•à¹‡à¸¡à¸‚à¸±à¹‰à¸™" (baseValue >= to_qty à¸‚à¸­à¸‡à¸‚à¸±à¹‰à¸™à¸™à¸±à¹‰à¸™): chunk = to_qty à¸‚à¸­à¸‡à¸‚à¸±à¹‰à¸™à¸™à¸±à¹‰à¸™
-        ///   - à¸‚à¸±à¹‰à¸™à¸ªà¸¸à¸”à¸—à¹‰à¸²à¸¢à¸—à¸µà¹ˆ baseValue à¸•à¸à¸„à¹‰à¸²à¸‡à¸­à¸¢à¸¹à¹ˆ (à¸¢à¸±à¸‡à¹„à¸¡à¹ˆà¹€à¸•à¹‡à¸¡): chunk = baseValue - à¸œà¸¥à¸£à¸§à¸¡ to_qty à¸‚à¸­à¸‡à¸‚à¸±à¹‰à¸™à¸à¹ˆà¸­à¸™à¸«à¸™à¹‰à¸²
-        ///   - à¸ªà¹ˆà¸§à¸™à¸¥à¸”à¸‚à¸­à¸‡à¹à¸•à¹ˆà¸¥à¸°à¸‚à¸±à¹‰à¸™:
-        ///       disc_type 1 (à¸ˆà¸³à¸™à¸§à¸™à¹€à¸‡à¸´à¸™) â†’ +disc_amt à¸‚à¸­à¸‡à¸‚à¸±à¹‰à¸™à¸™à¸±à¹‰à¸™ (flat à¸•à¹ˆà¸­à¸‚à¸±à¹‰à¸™ â€” PRODC004 à¸•à¸±à¸§à¸­à¸¢à¹ˆà¸²à¸‡à¹à¸£à¸ 150/300/800/1000)
-        ///       disc_type 2 (%)        â†’ +(chunk à¹à¸›à¸¥à¸‡à¹€à¸›à¹‡à¸™à¸šà¸²à¸—) * disc_amt%
-        /// à¸•à¸±à¸§à¸­à¸¢à¹ˆà¸²à¸‡ %: à¸¢à¸­à¸” 91,584 â†’ à¸‚à¸±à¹‰à¸™1 chunk 29,999*5% + à¸‚à¸±à¹‰à¸™2 chunk 49,999*10% + à¸‚à¸±à¹‰à¸™3 chunk 11,586*15% = 8,237.75
-        /// à¸«à¸¡à¸²à¸¢à¹€à¸«à¸•à¸¸: chunk à¸«à¸™à¹ˆà¸§à¸¢à¹€à¸”à¸µà¸¢à¸§à¸à¸±à¸š baseValue (Q=à¸Šà¸´à¹‰à¸™, A=à¸šà¸²à¸—) â€” à¸–à¹‰à¸² base_on=Q à¹à¸›à¸¥à¸‡à¹€à¸›à¹‡à¸™à¸šà¸²à¸—à¸”à¹‰à¸§à¸¢à¸ªà¸±à¸”à¸ªà¹ˆà¸§à¸™ percentBase
-        /// (percentBase = scopedGross à¸›à¸à¸•à¸´, à¸«à¸£à¸·à¸­à¸¢à¸­à¸”à¸—à¸±à¹‰à¸‡à¸šà¸´à¸¥à¸–à¹‰à¸² all_fg)
+        /// สะสมขั้นบันได (collect_status=true) — "คิดเป็นขั้น ๆ ส่วนเกินขั้น 2 คิดเรตขั้น 2"
+        /// (QORT09 B98-B105). โมเดลตามตัวอย่าง worked example PRODC004 (rows 56-64):
+        ///   - ทุกขั้นที่ "เต็มขั้น" (baseValue >= to_qty ของขั้นนั้น): chunk = to_qty ของขั้นนั้น
+        ///   - ขั้นสุดท้ายที่ baseValue ตกค้างอยู่ (ยังไม่เต็ม): chunk = baseValue - ผลรวม to_qty ของขั้นก่อนหน้า
+        ///   - ส่วนลดของแต่ละขั้น:
+        ///       disc_type 1 (จำนวนเงิน) → +chunk * disc_amt ของขั้นนั้น
+        ///       disc_type 2 (%)        → +(chunk แปลงเป็นบาท) * disc_amt%
+        /// ตัวอย่าง %: ยอด 91,584 → ขั้น1 chunk 29,999*5% + ขั้น2 chunk 49,999*10% + ขั้น3 chunk 11,586*15% = 8,237.75
+        /// หมายเหตุ: chunk หน่วยเดียวกับ baseValue (Q=ชิ้น, A=บาท) — ถ้า base_on=Q แปลงเป็นบาทด้วยสัดส่วน percentBase
+        /// (percentBase = scopedGross ปกติ, หรือยอดทั้งบิลถ้า all_fg)
         /// </summary>
         private static decimal CalculateCumulative(decimal baseValue, decimal percentBase, List<QoProCond> conds)
         {
             decimal total = 0;
-            decimal consumed = 0; // à¸œà¸¥à¸£à¸§à¸¡ to_qty à¸‚à¸­à¸‡à¸‚à¸±à¹‰à¸™à¸—à¸µà¹ˆ "à¹€à¸•à¹‡à¸¡à¸‚à¸±à¹‰à¸™" à¹„à¸›à¹à¸¥à¹‰à¸§
+            decimal consumed = 0; // ผลรวม to_qty ของขั้นที่ "เต็มขั้น" ไปแล้ว
 
-            // à¸£à¸²à¸„à¸²à¹€à¸‰à¸¥à¸µà¹ˆà¸¢à¸•à¹ˆà¸­à¸«à¸™à¹ˆà¸§à¸¢ baseValue (à¹ƒà¸Šà¹‰à¹à¸›à¸¥à¸‡ chunk â†’ à¸šà¸²à¸— à¸à¸£à¸“à¸µ base_on=Q)
+            // ราคาเฉลี่ยต่อหน่วย baseValue (ใช้แปลง chunk → บาท กรณี base_on=Q)
             decimal unitToAmt = baseValue > 0 ? percentBase / baseValue : 0;
 
             foreach (var c in conds.OrderBy(c => c.FromQty ?? decimal.MinValue))
             {
                 decimal from = c.FromQty ?? 0;
-                if (baseValue < from) break; // à¸¢à¸±à¸‡à¹„à¸¡à¹ˆà¸–à¸¶à¸‡à¸‚à¸±à¹‰à¸™à¸™à¸µà¹‰ à¹à¸¥à¸°à¸‚à¸±à¹‰à¸™à¸–à¸±à¸”à¹„à¸›à¸ªà¸¹à¸‡à¸à¸§à¹ˆà¸² â†’ à¸«à¸¢à¸¸à¸”
+                if (baseValue < from) break; // ยังไม่ถึงขั้นนี้ และขั้นถัดไปสูงกว่า → หยุด
                 if (!c.DiscAmt.HasValue || c.DiscAmt <= 0) { continue; }
 
                 decimal to = c.ToQty ?? decimal.MaxValue;
                 bool tierFull = baseValue >= to;
 
-                // chunk = à¸ªà¹ˆà¸§à¸™à¸‚à¸­à¸‡ baseValue à¸—à¸µà¹ˆ "à¸™à¸±à¸šà¹€à¸‚à¹‰à¸²à¸‚à¸±à¹‰à¸™à¸™à¸µà¹‰" à¸•à¸²à¸¡à¹‚à¸¡à¹€à¸”à¸¥ worked example PRODC004:
-                //   à¸‚à¸±à¹‰à¸™à¸—à¸µà¹ˆà¹€à¸•à¹‡à¸¡ â†’ chunk = to_qty à¸‚à¸­à¸‡à¸‚à¸±à¹‰à¸™à¸™à¸±à¹‰à¸™ (à¸›à¸±à¸”à¸¥à¸‡à¹€à¸›à¹‡à¸™à¸ˆà¸³à¸™à¸§à¸™à¹€à¸•à¹‡à¸¡: to_qty à¸¡à¸±à¸à¹€à¸›à¹‡à¸™ .99
-                //     à¹€à¸žà¸·à¹ˆà¸­à¸à¸±à¹‰à¸™à¸Šà¹ˆà¸§à¸‡ à¹€à¸Šà¹ˆà¸™ 29999.99 = "à¹„à¸¡à¹ˆà¸–à¸¶à¸‡ 30000" â†’ à¸‚à¸­à¸šà¹€à¸‚à¸•à¸ˆà¸£à¸´à¸‡à¸„à¸·à¸­ 29999 à¸•à¸²à¸¡à¸Šà¸µà¸•)
-                //   à¸‚à¸±à¹‰à¸™à¸ªà¸¸à¸”à¸—à¹‰à¸²à¸¢à¸—à¸µà¹ˆà¸¢à¸±à¸‡à¹„à¸¡à¹ˆà¹€à¸•à¹‡à¸¡ â†’ chunk = baseValue - à¸œà¸¥à¸£à¸§à¸¡ chunk à¸‚à¸­à¸‡à¸‚à¸±à¹‰à¸™à¸à¹ˆà¸­à¸™à¸«à¸™à¹‰à¸²
+                // chunk = ส่วนของ baseValue ที่ "นับเข้าขั้นนี้" ตามโมเดล worked example PRODC004:
+                //   ขั้นที่เต็ม → chunk = to_qty ของขั้นนั้น (ปัดลงเป็นจำนวนเต็ม: to_qty มักเป็น .99
+                //     เพื่อกั้นช่วง เช่น 29999.99 = "ไม่ถึง 30000" → ขอบเขตจริงคือ 29999 ตามชีต)
+                //   ขั้นสุดท้ายที่ยังไม่เต็ม → chunk = baseValue - ผลรวม chunk ของขั้นก่อนหน้า
                 decimal chunk = tierFull ? Math.Floor(to) : (baseValue - consumed);
                 if (chunk < 0) chunk = 0;
 
                 if (c.DiscType == 1)
                 {
-                    // à¸ˆà¸³à¸™à¸§à¸™à¹€à¸‡à¸´à¸™: flat à¸•à¹ˆà¸­à¸‚à¸±à¹‰à¸™à¸—à¸µà¹ˆ baseValue à¸–à¸¶à¸‡ (à¹„à¸¡à¹ˆà¸­à¸´à¸‡ chunk)
-                    total += c.DiscAmt.Value;
+                    // จำนวนเงิน: ลดต่อหน่วยฐานในช่วงนี้ เช่น Q=ชิ้น → chunk ชิ้น * บาทต่อชิ้น
+                    total += chunk * c.DiscAmt.Value;
                 }
                 else if (c.DiscType == 2)
                 {
-                    decimal chunkAmt = chunk * unitToAmt; // à¹à¸›à¸¥à¸‡à¹€à¸›à¹‡à¸™à¸šà¸²à¸— (A: unitToAmt=1)
+                    decimal chunkAmt = chunk * unitToAmt; // แปลงเป็นบาท (A: unitToAmt=1)
                     total += chunkAmt * (c.DiscAmt.Value / 100m);
                 }
 
                 if (tierFull) consumed += chunk;
-                else break; // à¸‚à¸±à¹‰à¸™à¸™à¸µà¹‰à¸„à¸·à¸­à¸‚à¸±à¹‰à¸™à¸ªà¸¸à¸”à¸—à¹‰à¸²à¸¢à¸—à¸µà¹ˆ baseValue à¸•à¸à¸„à¹‰à¸²à¸‡
+                else break; // ขั้นนี้คือขั้นสุดท้ายที่ baseValue ตกค้าง
             }
 
             return Math.Max(0, total);

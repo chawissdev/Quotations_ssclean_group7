@@ -1,8 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+﻿import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Qodt01Service } from '../qodt01.service';
 import { QuotationPrintService } from './quotation-print/quotation-print.service';
-import { QoMasterDetailDTO, PreviewDiscountResult, PromoPriceItem, FreeGoodItem } from '@app/models/qo/qo-qodt01.model';
+import { QoMasterDetailDTO, PreviewDiscountResult, PromoPriceItem, FreeGoodItem, AvailablePriceList } from '@app/models/qo/qo-qodt01.model';
 import { ContentUploadService } from '@app/shared/services/content-upload.service';
 import { AttachmentType, Category } from '@app/shared/types/data.types';
 import { ModalService } from '@app/shared/components/modal/modal.service';
@@ -104,6 +104,8 @@ export class QoDetailComponent implements OnInit {
   availablePromotionsToAdd: any[] = [];
   selectedPromotionToAdd: any = null;
 
+  availablePriceLists: AvailablePriceList[] = [];
+  priceListOptions: AvailablePriceList[] = [];
   availableGoodsList: any[] = [];
   availableGoodsToAdd: any[] = [];
   selectedProductToAdd: any = null;
@@ -124,6 +126,7 @@ export class QoDetailComponent implements OnInit {
   ) {
     
     this.previewTrigger$.pipe(debounceTime(300)).subscribe(() => this.runPreview());
+    this.translate.onLangChange.subscribe(() => this.buildPriceListOptions());
   }
 
   ngOnInit(): void {
@@ -163,6 +166,23 @@ export class QoDetailComponent implements OnInit {
     return !!startDate && !!endDate && startDate <= today && endDate >= today;
   }
 
+
+  private currentLang(): string {
+    return (this.translate.currentLang || this.translate.defaultLang || 'TH').toUpperCase();
+  }
+
+  private priceListDisplayName(pl: AvailablePriceList): string {
+    const name = this.currentLang() === 'EN' ? (pl.plNameEng || pl.plNameTha) : (pl.plNameTha || pl.plNameEng);
+    const rev = pl.revNo != null ? ` (Rev.${pl.revNo})` : '';
+    return pl.plCode + rev + (name ? ' - ' + name : '');
+  }
+
+  private buildPriceListOptions(): void {
+    this.priceListOptions = (this.availablePriceLists ?? []).map(pl => ({
+      ...pl,
+      displayName: this.priceListDisplayName(pl)
+    }));
+  }
   loadData(): void {
     this.loading = true;
     const request$ = this.isRevisionMode
@@ -289,8 +309,8 @@ export class QoDetailComponent implements OnInit {
         itemCode: fg.itemCode ?? g?.itemCode,
         itemName: fg.itemName ?? g?.itemName,
         unitId: fg.unitId,
-        unitCode: g?.unitCode,
-        unitName: g?.unitName,
+        unitCode: fg.unitCode ?? g?.unitCode,
+        unitName: fg.unitName ?? g?.unitName,
         ratioSetupId: g?.ratioSetupId,
         ratioSetupName: fg.ratioSetupName ?? g?.ratioSetupName,
         uPriceList: fg.uPriceList,
@@ -306,10 +326,15 @@ export class QoDetailComponent implements OnInit {
   
   loadDropdownData(): void {
     forkJoin({
+      priceLists: this.sv.availablePriceLists(this.detail?.arCode, this.detail?.plId),
       goods: this.sv.availableGoods(this.detail?.arCode, this.detail?.qoDate, this.detail?.plId),
       promotions: this.sv.availablePromotions(this.detail?.arCode, this.detail?.qoDate)
     }).subscribe({
-      next: ({ goods, promotions }) => {
+      next: ({ priceLists, goods, promotions }) => {
+        this.availablePriceLists = priceLists ?? [];
+        this.buildPriceListOptions();
+        this.ensureSelectedPriceList();
+        this.applySelectedPriceListDisplay();
         this.availableGoodsList = goods;
         this.availablePromotionsList = promotions
           .filter(p => this.isPromotionActiveToday(p))
@@ -321,6 +346,32 @@ export class QoDetailComponent implements OnInit {
       },
       error: (err) => this.ms.error(err.message || this.translate.instant('label.QODT01.LoadDropdownError'))
     });
+  }
+  onPriceListChange(): void {
+    this.applySelectedPriceListDisplay();
+    this.selectedProductToAdd = null;
+    this.availableGoodsList = [];
+    this.availableGoodsToAdd = [];
+    this.sv.availableGoods(this.detail?.arCode, this.detail?.qoDate, this.detail?.plId).subscribe({
+      next: goods => {
+        this.availableGoodsList = goods;
+        this.refreshDerivedState();
+      },
+      error: err => this.ms.error(err.message || this.translate.instant('label.QODT01.LoadDropdownError'))
+    });
+  }
+
+  private ensureSelectedPriceList(): void {
+    if (!this.detail || this.detail.plId || this.priceListOptions.length === 0) return;
+    this.detail.plId = this.priceListOptions[0].plId;
+  }
+
+  private applySelectedPriceListDisplay(): void {
+    if (!this.detail?.plId) return;
+    const selected = this.availablePriceLists.find(pl => pl.plId === this.detail?.plId);
+    if (!selected) return;
+    this.detail.plCode = selected.plCode;
+    this.detail.plNameTha = selected.plNameTha;
   }
 
   private refreshAvailableGoodsToAdd(): void {
@@ -509,6 +560,11 @@ export class QoDetailComponent implements OnInit {
     
     if (!this.detail.qoDate) {
       this.ms.warning(this.translate.instant('label.QODT01.QoDateRequired'));
+      return false;
+    }
+
+    if (!this.detail.plId) {
+      this.ms.warning('กรุณาเลือกแฟ้มราคา');
       return false;
     }
 

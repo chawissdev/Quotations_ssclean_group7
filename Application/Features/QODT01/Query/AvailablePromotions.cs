@@ -87,7 +87,7 @@ namespace Application.Features.QODT01.Query
                     EndDate = p.EndDate,
                     CurrCode = p.CurrCode,
                     Status = p.Status,
-                    StatusName = "à¸­à¸™à¸¸à¸¡à¸±à¸•à¸´",
+                    StatusName = "อนุมัติ",
                     ProType = p.ProTypeId.HasValue && typeNames.TryGetValue(p.ProTypeId.Value, out var typeName)
                         ? typeName
                         : null

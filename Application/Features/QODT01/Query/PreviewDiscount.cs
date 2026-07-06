@@ -46,6 +46,8 @@ namespace Application.Features.QODT01.Query
             public string? ItemName { get; set; }
             public decimal Qty { get; set; }
             public int UnitId { get; set; }
+            public string? UnitCode { get; set; }
+            public string? UnitName { get; set; }
             public decimal UPriceList { get; set; }
             public string? RatioSetupName { get; set; }   // อัตราบรรจุ/หน่วย (เช่น "ขวด (1)")
         }
@@ -94,6 +96,12 @@ namespace Application.Features.QODT01.Query
                         .ToDictionaryAsync(x => x.ItemId, cancellationToken)
                     : new Dictionary<int, IvServiceItem>();
 
+                var unitIds = result.FreeGoods.Where(f => f.UnitId > 0).Select(f => f.UnitId).Distinct().ToList();
+                var units = unitIds.Any()
+                    ? await _context.Set<Domain.Entities.DB.DbUnit>().Where(x => x.OuCode == "1001" && unitIds.Contains(x.UnitId))
+                        .ToDictionaryAsync(x => x.UnitId, cancellationToken)
+                    : new Dictionary<int, Domain.Entities.DB.DbUnit>();
+
                 // ชื่ออัตราบรรจุ/หน่วย (in.in_ratio_setup) — เหมือนที่ QoMasterDetail ทำตอน reload
                 var ratioIds = result.FreeGoods.Where(f => f.RatioSetupId.HasValue)
                     .Select(f => f.RatioSetupId!.Value).Distinct().ToList();
@@ -119,6 +127,8 @@ namespace Application.Features.QODT01.Query
                         ItemId = f.ItemId,
                         Qty = f.Qty,
                         UnitId = f.UnitId,
+                        UnitCode = units.TryGetValue(f.UnitId, out var u) ? u.UnitCode : null,
+                        UnitName = units.TryGetValue(f.UnitId, out var u2) ? u2.UnitName : null,
                         UPriceList = f.UPriceList,
                         ItemCode = goods.TryGetValue(f.ItemId, out var g) ? g.ItemCode : (services.TryGetValue(f.ItemId, out var s) ? s.ItemCode : null),
                         ItemName = goods.TryGetValue(f.ItemId, out var g2) ? g2.ItemName : (services.TryGetValue(f.ItemId, out var s2) ? s2.ItemName : null),

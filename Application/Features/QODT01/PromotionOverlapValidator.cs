@@ -1,4 +1,4 @@
-// Application/Features/QODT01/PromotionOverlapValidator.cs
+﻿// Application/Features/QODT01/PromotionOverlapValidator.cs
 // ตรวจ "โปรโมชันซ้ำซ้อน" (requirement QORT09 B45): สินค้าในออเดอร์ตัวเดียว ห้ามเข้าเงื่อนไขโปรที่เลือก
 // มากกว่า 1 โปรพร้อมกัน — เช็คตอน save QODT01 (ไม่ใช่ตอนสร้างโปร). ถ้าชน block save ให้ผู้ใช้
 // ไปเอาโปรออกเองในตารางโปร. เช็คตาม item_cond ของแต่ละโปร (ไม่เกี่ยววันหมดอายุ — กรองที่ available แล้ว)
@@ -37,8 +37,15 @@ namespace Application.Features.QODT01
 
             var masters = await context.Set<QoProMaster>()
                 .Where(x => selectedProIds.Contains(x.ProId))
-                .Select(x => new { x.ProId, x.ItemCond })
+                .Select(x => new { x.ProId, x.ItemCond, x.ProTypeId })
                 .ToListAsync(cancellationToken);
+
+            var proTypeIds = masters.Where(x => x.ProTypeId.HasValue).Select(x => x.ProTypeId!.Value).Distinct().ToList();
+            var proTypeById = proTypeIds.Any()
+                ? await context.Set<QoProType>()
+                    .Where(x => proTypeIds.Contains(x.ProTypeId))
+                    .ToDictionaryAsync(x => x.ProTypeId, x => x.ProType, cancellationToken)
+                : new Dictionary<Guid, decimal?>();
 
             // รายการสินค้าที่ร่วมโปร (pro_item_type=1) ต่อโปร — ใช้ตัดสิน scope ตาม item_cond
             var details = await context.Set<QoProDetail>()
@@ -56,12 +63,15 @@ namespace Application.Features.QODT01
                 {
                     bool inList = itemsByPro.TryGetValue(m.ProId, out var set) && set.Contains(it.ItemId);
                     int itemCond = m.ItemCond ?? 0;
-                    bool covered = itemCond switch
-                    {
-                        0 => true,      // all items
-                        2 => !inList,   // all items except listed items
-                        _ => inList     // specific listed items
-                    };
+                    var proType = m.ProTypeId.HasValue && proTypeById.TryGetValue(m.ProTypeId.Value, out var pt) ? pt : null;
+                    bool covered = proType == 3m
+                        ? inList
+                        : itemCond switch
+                        {
+                            0 => true,      // all items
+                            2 => !inList,   // all items except listed items
+                            _ => inList     // specific listed items
+                        };
                     if (covered && ++cover >= 2) break;
                 }
                 if (cover >= 2) conflicts.Add(it);
