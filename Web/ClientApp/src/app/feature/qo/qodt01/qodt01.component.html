@@ -1,4 +1,4 @@
-<div class="grid">
+﻿<div class="grid">
   <div class="col-12">
     <div class="card">
       <h5>{{ 'label.QODT01.ListPageTitle' | translate }}</h5>
@@ -35,7 +35,7 @@
 
       <div class="grid p-fluid mb-3">
         <div class="col-12 lg:col-4">
-          <!-- ค้นเลขที่ใบเสนอราคา (qo_no) — input ธรรมดา ไม่ใช่ suggest ar_code -->
+          
           <input pInputText type="text" [(ngModel)]="filter.quoteNumber" [placeholder]="'label.QODT01.QoNo' | translate" class="w-full" />
         </div>
         <div class="col-12 lg:col-4 flex align-items-center gap-2">
@@ -92,7 +92,7 @@
         </ng-template>
       </datatable>
 
-      <!-- Dialog เลือกลูกค้าเพื่อสร้างใบเสนอราคาใหม่ -->
+      
       <p-dialog [header]="'label.QODT01.AddDialogHeader' | translate" [(visible)]="showAddDialog" [modal]="true"
                 [style]="{ width: '480px' }" [draggable]="false" [resizable]="false">
         <div class="grid p-fluid">

@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+﻿import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { QoQodt01DetailDTO, QoQodt01ListDTO, Qodt01ListQuery, QoMasterDetailDTO, CustomerForNewQuote, AvailableGood, AvailablePromotion, AvailableUnit, QoDetailItemDTO, PreviewDiscountResult } from '@app/models/qo/qo-qodt01.model';
@@ -15,8 +15,8 @@ export class Qodt01Service {
 
   master = () => this.http.get<any>('qodt01/master');
 
-  // ลูกค้าสำหรับปุ่ม "+ เพิ่ม" (approve + ยังไม่มีใบเสนอราคา)
-  // ใช้ POST แบบเดียวกับ list (ซึ่งถึง backend ชัวร์)
+  
+  
   customersForNewQuote = (): Observable<CustomerForNewQuote[]> =>
     this.http.post<CustomerForNewQuote[]>('qodt01/customers-for-new-quote', {});
 
@@ -26,13 +26,13 @@ export class Qodt01Service {
   saveRevision = (data: QoMasterDetailDTO): Observable<string> =>
     this.http.post<string>('qodt01/save-revision', data);
 
-  // แก้ไขใบเสนอราคาแบบปกติ (ไม่ใช่ revision ใหม่) — update row เดิมตาม qoId
+  
   editQo = (data: QoMasterDetailDTO): Observable<string> =>
     this.http.post<string>('qodt01/edit', data);
 
-  // Workflow: N/R --ยืนยัน--> W --อนุมัติ--> A
-  //                       W --ส่งกลับ--> R
-  //           N/R --ยกเลิก--> C
+  
+  
+  
   submit = (qoId: string): Observable<string> =>
     this.http.post('qodt01/submit', { qoId }, { responseType: 'text' });
 
@@ -71,8 +71,8 @@ export class Qodt01Service {
   availableUnits = (): Observable<AvailableUnit[]> =>
     this.http.get<AvailableUnit[]>('qodt01/available-units');
 
-  // preview ส่วนลดทันทีตอนเลือก/ลบโปรโมชั่นในแท็บโปรโมชั่น (ไม่ต้องกด "บันทึก" ก่อน)
-  // ส่ง arCode เพื่อให้ backend เช็ค customer eligibility ตรงกับตอน save จริง
+  
+  
   previewDiscount = (items: QoDetailItemDTO[], selectedProIds: string[], arCode?: string): Observable<PreviewDiscountResult> =>
     this.http.post<PreviewDiscountResult>('qodt01/preview-discount', { items, selectedProIds, arCode });
 

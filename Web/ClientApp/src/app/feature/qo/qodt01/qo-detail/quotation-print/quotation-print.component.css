@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap');
+﻿@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap');
 
 :host {
   display: block;
@@ -31,20 +31,20 @@
 
 .company-block {
   display: flex;
-  align-items: center; /* จัดให้โลโก้กับข้อความอยู่กึ่งกลางแนวตั้งตรงกัน */
-  justify-content: flex-start; /* จัดให้โลโก้และข้อความอยู่ชิดซ้าย */
-  gap: 10px; /* ระยะห่างระหว่างโลโก้กับชื่อบริษัท */
+  align-items: center; 
+  justify-content: flex-start; 
+  gap: 10px; 
 }
 
 .company-block img {
-  width: 80px; /* ปรับขนาดความกว้างของโลโก้ตรงนี้ (ลองเปลี่ยนตัวเลขดูครับ) */
-  height: auto; /* ให้ความสูงปรับอัตโนมัติ สัดส่วนภาพจะได้ไม่เพี้ยน */
+  width: 80px; 
+  height: auto; 
 }
 
 .company-name {
   color: #000000;
-  font-size: 16px; /* ปรับขนาดตัวอักษรชื่อบริษัท */
-  font-weight: 700; /* ทำตัวหนา */
+  font-size: 16px; 
+  font-weight: 700; 
 }
 
 .doc-title {

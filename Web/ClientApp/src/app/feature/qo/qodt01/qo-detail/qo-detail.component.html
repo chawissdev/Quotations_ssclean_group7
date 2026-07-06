@@ -1,7 +1,7 @@
-<div class="grid qo-detail-page" *ngIf="detail">
+﻿<div class="grid qo-detail-page" *ngIf="detail">
   <div class="col-12">
     <div class="card p-fluid qo-detail-card">
-      <!-- Header Section -->
+      
       <div class="qo-page-header">
         <div class="qo-page-title">
           <h5 class="m-0">{{ 'label.QODT01.DetailPage' | translate }}</h5>
@@ -50,7 +50,7 @@
 
               <div class="field qo-field">
                 <label>{{ 'label.QODT01.PriceList' | translate }} <span>*</span></label>
-                <!-- แสดง code - ชื่อ แทน GUID ดิบ; ระบบเลือกให้อัตโนมัติตามลูกค้า (B120) -->
+                
                 <input pInputText type="text"
                        [value]="detail.plCode ? (detail.plCode + (detail.plNameTha ? ' - ' + detail.plNameTha : '')) : (detail.plId || '')"
                        [disabled]="true" [placeholder]="'label.QODT01.PriceListPlaceholder' | translate"
@@ -59,7 +59,7 @@
 
               <div class="field qo-field span-2">
                 <label>{{ 'label.QODT01.StaffLabel' | translate }} <span>*</span></label>
-                <!-- แสดง code - ชื่อ; ค่าเริ่มต้นมาจากพนักงานขายของลูกค้า (B119) -->
+                
                 <input pInputText type="text"
                        [value]="detail.staffCode ? (detail.staffCode + (detail.staffName ? ' - ' + detail.staffName : '')) : ''"
                        [disabled]="true" [placeholder]="'label.QODT01.StaffPlaceholder' | translate"
@@ -119,7 +119,7 @@
           </section>
         </div>
 
-        <!-- เหตุผลการทำ Revision: แสดงเฉพาะตอนเข้าหน้านี้ผ่านปุ่ม "+" (new revision) เท่านั้น — requirement D124 -->
+        
         <div class="field qo-field" *ngIf="isRevisionMode">
           <label for="remark">{{ 'label.QODT01.RevisionRemark' | translate }} <span class="text-red-500">*</span></label>
           <textarea id="remark" pInputTextarea rows="2" [(ngModel)]="revisionRemark" [placeholder]="'label.QODT01.RevisionRemarkPlaceholder' | translate" class="p-inputtext-sm"></textarea>
@@ -156,9 +156,9 @@
 
       <div class="qo-tabs-wrap">
 
-      <!-- Tabs Section -->
+      
       <p-tabView class="tabview-custom">
-        <!-- Tab 1: Promotions -->
+        
         <p-tabPanel [header]="'label.QODT01.PromotionTab' | translate" leftIcon="pi pi-tags">
           <div class="flex justify-content-end align-items-center gap-2 mb-3">
             <p-dropdown [options]="availablePromotionsToAdd" [(ngModel)]="selectedPromotionToAdd" optionLabel="displayName"
@@ -166,7 +166,7 @@
                         appendTo="body" styleClass="w-20rem"></p-dropdown>
             <button pButton [label]="'label.ALL.Add' | translate" icon="pi pi-plus" class="p-button-outlined action-button w-auto" [disabled]="!selectedPromotionToAdd" (click)="addPromotion()"></button>
           </div>
-          <!-- คอลัมน์ตาม requirement (sheet IVDT10 แถว 84-88): โปรโมชั่น / วันที่มีผลใช้งาน / ประเภทโปรโมชั่น / ลบ -->
+          
           <p-table [value]="detail.promotions" [responsiveLayout]="'scroll'" styleClass="p-datatable-striped p-datatable-gridlines p-datatable-sm">
             <ng-template pTemplate="header">
               <tr>
@@ -194,7 +194,7 @@
           </p-table>
         </p-tabPanel>
 
-        <!-- Tab 2: Products/Services -->
+        
         <p-tabPanel [header]="'label.QODT01.ProductTab' | translate" leftIcon="pi pi-shopping-cart">
           <div class="flex justify-content-end align-items-center gap-2 mb-3">
             <p-dropdown [options]="availableGoodsToAdd" [(ngModel)]="selectedProductToAdd" optionLabel="displayName"
@@ -287,7 +287,7 @@
           </div>
         </p-tabPanel>
 
-        <!-- Tab 3: Attachments -->
+        
         <p-tabPanel [header]="'label.QODT01.AttachmentTab' | translate" leftIcon="pi pi-paperclip">
           <div class="flex justify-content-between align-items-center mb-3">
             <span class="text-secondary">{{ 'label.QODT01.AttachmentDesc' | translate }}</span>
@@ -335,10 +335,8 @@
         </p-tabPanel>
       </p-tabView>
 
-      <!-- สรุปยอด/ส่วนลด — อยู่นอก p-tabView เพื่อให้เห็นตลอด ไม่ว่าจะสลับแท็บใด -->
-      <!-- ส่วนลด % / ส่วนลดจำนวนเงิน / มูลค่าส่วนลด preview ทันทีตอนเลือก/ลบโปรโมชั่นหรือแก้ไขรายการสินค้า
-           (เรียก previewDiscount() ผ่าน Qodt01Service ใช้สูตรเดียวกับตอนบันทึกจริง — ดู PromotionDiscountCalculator)
-           จนกว่าจะ preview เสร็จครั้งแรกจะใช้ค่าจาก detail.discRate/discAmt ที่โหลดมาตอนเปิดหน้าไปก่อน -->
+      
+      
       <div class="qo-summary-wrap flex flex-wrap  gap-4 mt-3 p-3">
         <div class="flex align-items-center gap-2">
           <button pButton type="button" icon="pi pi-refresh" class="p-button-outlined action-button w-auto" (click)="refreshPreview()" [disabled]="previewLoading">
@@ -373,9 +371,9 @@
       </div>
       </div>
 
-      <!-- เหตุผลการยกเลิก: ใช้ CancelReasonComponent (modal เดียวกับ QORT05/06) แทน p-dialog เดิม -->
+      
 
-      <!-- Print Report Dialog -->
+      
       <p-dialog [header]="'label.QODT01.PrintFormatHeader' | translate" [(visible)]="displayPrintDialog" [modal]="true" [style]="{width: '450px'}" [draggable]="false" [resizable]="false">
         <div class="flex flex-column gap-3 py-2">
           <div class="font-semibold text-color-secondary">{{ 'label.QODT01.PrintFormatDesc' | translate }}</div>

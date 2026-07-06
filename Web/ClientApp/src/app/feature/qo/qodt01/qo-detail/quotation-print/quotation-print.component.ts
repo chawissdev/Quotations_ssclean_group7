@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnInit } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { LoadingService } from '@app/pages/loading/loading.service';
 
@@ -8,7 +8,7 @@ interface PrintItemRow {
   qtyText: string;
   totalText: string;
   freeItem: boolean;
-  promoPriceText?: string;   // ราคาโปร (บรรทัด PROPRICE) หรือ "-" / undefined
+  promoPriceText?: string;   
 }
 
 interface PrintPromotionRow {
@@ -31,7 +31,7 @@ interface PrintTotalRow {
   templateUrl: './quotation-print.component.html',
   styleUrls: ['./quotation-print.component.css']
 })
-export class QuotationPrintComponent implements OnInit, AfterViewInit {
+export class QuotationPrintComponent implements OnInit, AfterViewInit, OnDestroy {
   printData: any;
   showVat = false;
   vatType = 'E';
@@ -56,8 +56,8 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
   constructor(private route: ActivatedRoute, private loading: LoadingService) {}
 
   ngOnInit(): void {
-    // เคลียร์ spinner ค้าง: LoadingService เป็น stack, app.component ไม่ pop ตอน NavigationError
-    // → บาง navigation ใน popup ทำ stack ไม่ balance สปินเนอร์เลยค้างทับเนื้อหา
+    
+    
     this.loading.forceHide();
 
     const key = this.route.snapshot.queryParamMap.get('key');
@@ -72,13 +72,25 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
   }
 
   private printed = false;
+  private closeTimer?: number;
 
   ngAfterViewInit(): void {
     if (!this.printData) return;
+    window.addEventListener('afterprint', this.closeAfterPrint);
     this.printWhenReady();
   }
 
-  // รอให้ render + รูป (โลโก้) โหลดเสร็จก่อนค่อยสั่งพิมพ์ กันพิมพ์ตอนหน้ายังไม่เสร็จ
+  ngOnDestroy(): void {
+    window.removeEventListener('afterprint', this.closeAfterPrint);
+    if (this.closeTimer) window.clearTimeout(this.closeTimer);
+  }
+
+  private closeAfterPrint = (): void => {
+    window.removeEventListener('afterprint', this.closeAfterPrint);
+    this.closeTimer = window.setTimeout(() => window.close(), 50);
+  };
+
+  
   private printWhenReady(): void {
     const imgs = Array.from(document.images ?? []);
     const pending = imgs.filter(img => !img.complete);
@@ -92,12 +104,12 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
         img.addEventListener('error', done, { once: true });
       });
     }
-    // safety: กันรูปค้างไม่ยอมโหลด — พิมพ์ภายใน 3 วิ อย่างช้าสุด
+    
     setTimeout(() => this.triggerPrint(), 3000);
   }
 
   private triggerPrint(): void {
-    if (this.printed) return;   // กันสั่งพิมพ์ซ้ำ (รูปโหลดเสร็จ + safety timeout)
+    if (this.printed) return;   
     this.printed = true;
     window.print();
   }
@@ -186,9 +198,9 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
     return { rows, sumPrice, freeDeduction };
   }
 
-  // จัดลำดับรายการในใบพิมพ์:
-  //  - รายการที่ซื้อเรียงตามลำดับที่บันทึกไว้ (ลำดับที่เพิ่มเข้าไป)
-  //  - ของแถมทั้งหมดยกไปแสดงต่อท้ายตารางเสมอ (คงลำดับเดิมของของแถม)
+  
+  
+  
   private orderItemRows(rowSources: { itemId: any; sourceIndex: number; row: PrintItemRow }[], _promotions: any[]): PrintItemRow[] {
     const purchased = rowSources.filter(x => !x.row.freeItem).map(x => x.row);
     const freebies = rowSources.filter(x => x.row.freeItem).map(x => x.row);
@@ -212,7 +224,7 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
 
     const rows = promotions.map((p: any) => {
       const items = p.items ?? [];
-      const discAmt = Number(p.discAmt ?? 0);   // ส่วนลดรายโปร (โปรส่วนลด) จาก qo_detail_pro.disc_amt
+      const discAmt = Number(p.discAmt ?? 0);   
       return {
         code: p.proNo,
         name: p.proDescTh || p.proDescEn || p.proType || '-',
@@ -293,7 +305,7 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit {
     return ((itemDesc ?? '').includes('(Free)')) || ((unitPrice ?? 0) === 0 && (lineTotal ?? 0) === 0);
   }
 
-  // มีบรรทัดราคาโปร (PROPRICE) ในใบเสนอราคาไหม → ใช้คุมการโชว์คอลัมน์ "ราคาโปรโมชัน"
+  
   get hasPromotionPrice(): boolean {
     return this.itemRows.some(r => !!r.promoPriceText && r.promoPriceText !== '-');
   }

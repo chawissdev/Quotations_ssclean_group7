@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+﻿import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { I18nService } from '@app/core/services/i18n.service';
@@ -12,8 +12,8 @@ import { Subscription } from 'rxjs';
 })
 export class Qodt01Component implements OnInit, OnDestroy {
   list: QoQodt01ListDTO[] = [];
-  // default ติ๊ก "Latest Revision Only" = แสดงเฉพาะ revision ล่าสุด (requirement N14)
-  // ผู้ใช้เอาติ๊กออก = เห็นทุก revision (ใบเก่าที่ถูก revise ไปแล้วด้วย)
+  
+  
   filter: Qodt01ListQuery = { onlyRevision: true };
   allList: QoQodt01ListDTO[] = [];
   allArCodes: string[] = [];
@@ -24,13 +24,13 @@ export class Qodt01Component implements OnInit, OnDestroy {
   statusFromSuggestions: any[] = [];
   statusToSuggestions: any[] = [];
   paymentSuggestions: any[] = [];
-  // ป้ายสถานะ (ใช้เป็น suggestion ของ autocomplete From/To Status) — populate ใน constructor ไม่ใช่ field initializer
-  // เพราะ this.translate ยังไม่ถูก inject ตอน field initializer รัน (เจอ bug นี้มาแล้วที่ qort09-detail.component.ts)
+  
+  
   statusOptions: { label: string; value: string }[] = [];
   soSubtypeOptions: { label: string; value: any }[] = [];
   paymentOptions: { label: string; value: any }[] = [];
 
-  // p-tag สถานะ — pattern เดียวกับหน้า detail (qo-detail.component.ts)
+  
   statusKey = (status?: string): string => {
     switch (status) {
       case 'N': return 'label.QODT01.StatusN';
@@ -78,7 +78,7 @@ export class Qodt01Component implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    // เปลี่ยนภาษา → โหลด master+list ใหม่ (ชื่อลูกค้า/สถานะที่ backend ส่งมาต้องตรงภาษา) + รีเฟรช status options
+    
     this.langChangeSubscription = this.i18n.onLangChanged.subscribe(() => {
       this.statusOptions = [
         { label: this.translate.instant('label.ALL.All'), value: '' },
@@ -125,12 +125,12 @@ export class Qodt01Component implements OnInit, OnDestroy {
     this.search();
   }
 
-  // คลิกเลขที่ใบเสนอราคา = แก้ไขปกติ (in-place edit) ไม่ใช่การทำ revision
+  
   openDetail(row: QoQodt01ListDTO): void {
     this.router.navigate(['qo/detail', row.arMasterId]);
   }
 
-  // คลิกปุ่ม "+" = ทำ revision ใหม่ (เฉพาะสถานะ A เท่านั้น — ปุ่มถูกซ่อนใน template ถ้าไม่ใช่ A)
+  
   openNewRevision(row: QoQodt01ListDTO): void {
     this.router.navigate(['qo/detail', row.arMasterId], { queryParams: { mode: 'revision' } });
   }
