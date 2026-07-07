@@ -571,7 +571,7 @@ export class Qort05DetailComponent implements OnInit {
     } else {
       // กลับมาเฉพาะ/ยกเว้น → คืนลูกค้าเดิมที่เคยถูกยกเลิกโดยการสลับ cond ให้เป็น คงเดิม (N) + sync cust_cond
       for (const c of this.detail.customers) {
-        if (c.plArId && c.revisionFlag === 'D') {
+        if (this.isRevision && c.plArId && c.revisionFlag === 'D') {
           c.revisionFlag = 'N';
           c.rowState = 0;
         }
