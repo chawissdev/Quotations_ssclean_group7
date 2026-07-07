@@ -549,10 +549,10 @@ export class Qort09DetailComponent implements OnInit {
 
     if ((this.prevCustomerCond === 1 || this.prevCustomerCond === 2) && newVal === 0) {
       this.data.customers = (this.data.customers ?? []).filter((c: any) => !!c.proArId);
-      this.data.customers.forEach((c: any) => c.revisionFlag = 'C');
+      this.data.customers.forEach((c: any) => c.revisionFlag = 'D');
     } else if (newVal !== 0) {
       (this.data.customers ?? []).forEach((c: any) => {
-        if (c.proArId && c.revisionFlag === 'C') c.revisionFlag = 'N';
+        if (c.proArId && (c.revisionFlag === 'D' || c.revisionFlag === 'C')) c.revisionFlag = 'N';
       });
     }
 

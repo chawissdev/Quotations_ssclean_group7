@@ -280,17 +280,18 @@ namespace Application.Features.QORT11.Command
                     foreach (var ar in request.Ars)
                     {
                         var existingAr = master.Ars.FirstOrDefault(x => x.ProArId == (ar.ProArId ?? Guid.Empty));
+                        var revisionAction = NormalizeRevisionFlag(ar.RevisionAction);
 
-                        if ((ar.RevisionAction == "D" || ar.RevisionAction == "C") && existingAr != null)
+                        if (revisionAction == "D" && existingAr != null)
                         {
-                            existingAr.RevisionFlag = ar.RevisionAction;
+                            existingAr.RevisionFlag = "D";
                         }
-                        else if (ar.RevisionAction == "E" && existingAr != null)
+                        else if (revisionAction == "E" && existingAr != null)
                         {
                             existingAr.ArCode = ar.ArCode;
                             existingAr.RevisionFlag = "E";
                         }
-                        else if (ar.RevisionAction == "A")
+                        else if (revisionAction == "A")
                         {
                             var newAr = new QoProAr
                             {
@@ -315,6 +316,12 @@ namespace Application.Features.QORT11.Command
             // map state ของใบ revision (หลัง apply flag) -> PromotionValidationRules (ชุดเดียวกับ QORT09)
             private static DateTime AsTimestamp(DateTime value)
                 => DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
+
+            private static string NormalizeRevisionFlag(string? flag)
+            {
+                var value = (flag ?? "N").Trim().ToUpperInvariant();
+                return value == "C" ? "D" : value;
+            }
 
             private async Task ValidateRevisionAsync(QoProMaster master, CancellationToken token)
             {

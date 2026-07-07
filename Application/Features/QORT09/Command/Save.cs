@@ -214,6 +214,12 @@ namespace Application.Features.QORT09.Command
             private static DateTime AsUnspecified(DateTime value)
                 => DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
 
+            private static string? NormalizeRevisionFlag(string? flag)
+            {
+                var value = flag?.Trim().ToUpperInvariant();
+                return value == "C" ? "D" : value;
+            }
+
             private async Task<string> GenerateProNoAsync(Guid? proTypeId, CancellationToken token)
             {
                 string prefix = "PRO";
@@ -390,7 +396,7 @@ namespace Application.Features.QORT09.Command
                         {
                             ProId = proId,
                             ArCode = item.ArCode,
-                            RevisionFlag = item.RevisionFlag,
+                            RevisionFlag = NormalizeRevisionFlag(item.RevisionFlag),
                         }, token);
                     }
                     else if (item.RowState == RowState.Edit)
@@ -400,7 +406,7 @@ namespace Application.Features.QORT09.Command
                         if (entity != null)
                         {
                             entity.ArCode = item.ArCode;
-                            entity.RevisionFlag = item.RevisionFlag;
+                            entity.RevisionFlag = NormalizeRevisionFlag(item.RevisionFlag);
                         }
                     }
                     else if (item.RowState == RowState.Delete)
