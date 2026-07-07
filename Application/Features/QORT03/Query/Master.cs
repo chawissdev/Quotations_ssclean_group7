@@ -25,6 +25,7 @@ namespace Application.Features.QORT03.Query
             public IEnumerable<dynamic> DDLArGroup { get; set; }
             public IEnumerable<dynamic> DDLArType { get; set; }
             public IEnumerable<dynamic> DDLPrefix { get; set; }
+            public bool HasReview { get; set; }
         }
 
         public class Query : IRequest<MasterData> { }
@@ -152,6 +153,14 @@ namespace Application.Features.QORT03.Query
                       ORDER BY prefix_code",
                     new { }, cancellationToken);
 
+                var reviewParam = await _context.ExecuteScalarAsync<string>(
+                    @"SELECT COALESCE((
+                          SELECT parameter_value
+                          FROM su.parameter
+                          WHERE parameter_group_code = 'QO'
+                            AND parameter_code = 'QO_AR_MASTER_REVIEW'
+                      ), 'N')",
+                    new { }, cancellationToken);
                 // VAT/CountryFlag เป็นค่าคงที่ ไม่ได้มาจาก DB
                 var masterData = new MasterData
                 {
@@ -179,6 +188,7 @@ namespace Application.Features.QORT03.Query
                     DDLArGroup = arGroups,
                     DDLArType = arTypes,
                     DDLPrefix = prefixes,
+                    HasReview = reviewParam == "Y",
                 };
 
                 return masterData;

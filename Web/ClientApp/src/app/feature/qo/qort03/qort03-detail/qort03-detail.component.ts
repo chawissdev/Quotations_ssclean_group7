@@ -92,6 +92,9 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
   // แก้ได้เฉพาะ N/R (หรือสร้างใหม่) และไม่ใช่โหมดอนุมัติ
   get canEdit() { return !this.isInactive && !this.isApproveMode && (this.ar.arStatus === 'N' || this.ar.arStatus === 'R' || !this.isExisting); }
   get canSubmit() { return !this.isInactive && (this.ar.arStatus === 'N' || this.ar.arStatus === 'R'); }
+  get submitLabelKey() { return this.master?.hasReview ? 'label.QORT03.Submit' : 'label.QORT03.Review'; }
+  get submitConfirmKey() { return this.master?.hasReview ? 'label.QORT03.ConfirmSubmit' : 'label.QORT03.ConfirmReview'; }
+  private submitSuccessMessageKey(status: string): string { return status === 'W' ? 'message.QO00001' : 'message.STD00024'; }
   // กำลังรอตรวจสอบ/รออนุมัติ (S, W)
   get hasSubmittedOnly() { return !this.isInactive && this.isExisting && (this.ar.arStatus === 'S' || this.ar.arStatus === 'W'); }
   get canReview() { return !this.isInactive && !this.isApproveMode && this.ar.arStatus === 'S'; }
@@ -187,7 +190,7 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
       switchMap(() => this.sv03.review(this.ar.arMasterId))
     ).subscribe(status => {
       this.ar.arStatus = status as any;
-      this.ms.success('message.STD00014');
+      this.ms.success('message.QO00001');
     });
   }
 
@@ -205,12 +208,12 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
   submit(): void {
     if (!this.validateRequiredFields()) return;
 
-    this.md.confirm('label.QORT03.ConfirmSubmit').pipe(
+    this.md.confirm(this.submitConfirmKey).pipe(
       filter(c => c),
       switchMap(() => this.sv03.submit(this.ar.arMasterId))
     ).subscribe(status => {
       this.ar.arStatus = status as any;
-      this.ms.success('message.STD00024');
+      this.ms.success(this.submitSuccessMessageKey(status));
     });
   }
 
@@ -220,7 +223,7 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
       switchMap(() => this.sv04.approve([this.ar.arMasterId]))
     ).subscribe(() => {
       this.ar.arStatus = 'A';
-      this.ms.success('message.QO00001');
+      this.ms.success('message.QO00002');
     });
   }
 

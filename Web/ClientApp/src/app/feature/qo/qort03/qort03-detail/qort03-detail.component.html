@@ -11,10 +11,10 @@
                 </div>
                 <div class="flex gap-2">
                     @if(canSubmit) {
-                    <button icon="pi pi-send" severity="warning" [label]="'label.QORT03.Submit' | translate" (click)="submit()"></button>
+                    <button icon="pi pi-send" severity="warning" [label]="submitLabelKey | translate" (click)="submit()"></button>
                     }
                     @if(hasSubmittedOnly && !isApproveMode) {
-                    <button icon="pi pi-check" styleClass="btn-confirmed-submit" label="ยืนยันแล้ว" [disabled]="true"></button>
+                    <button icon="pi pi-check" styleClass="btn-confirmed-submit" [label]="'label.QORT03.ConfirmedSubmit' | translate" [disabled]="true"></button>
                     }
                     @if(canReview) {
                     <button icon="pi pi-send" severity="warning" [label]="'label.QORT03.Review' | translate" (click)="review()"></button>
@@ -30,7 +30,7 @@
                     <button icon="pi pi-reply" severity="danger" [label]="'label.QORT03.Reject' | translate" (click)="reject('')"></button>
                     }
                     @if(hasApproved) {
-                    <button icon="pi pi-check" styleClass="btn-confirmed-approve" label="อนุมัติแล้ว" [disabled]="true"></button>
+                    <button icon="pi pi-check" styleClass="btn-confirmed-approve" [label]="'label.QORT03.ConfirmedApprove' | translate" [disabled]="true"></button>
                     }
                     <button icon="pi pi-arrow-left" severity="secondary" [label]="'label.ALL.Back' | translate" (click)="goBack()"></button>
                 </div>

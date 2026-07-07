@@ -107,21 +107,21 @@ export class Qort04Component implements OnInit, OnDestroy {
   approveSelected(): void {
     if (!this.selectedRows.length) return;
     const ids = this.selectedRows.map(r => r.arMasterId);
-    this.md.confirm(this.translate.instant('label.QORT06.ConfirmApprove', { 0: ids.length })).pipe(
+    this.md.confirm(this.translate.instant('label.QORT03.ConfirmApprove', { 0: ids.length })).pipe(
       filter(c => c),
       switchMap(() => this.sv.approve(ids)),
       switchMap(() => this.sv.list(this.filterQuery))
     ).subscribe(list => {
       this.arList = list;
       this.selectedRows = [];
-      this.ms.success(this.translate.instant('label.QORT09.ApproveSuccess'));
+      this.ms.success('message.STD00022');
     });
   }
 
   // ส่งกลับทุกแถวที่เลือก (ยิงทีละรายการแบบ forkJoin) — ไม่ต้องระบุเหตุผล
   rejectSelected(): void {
     if (!this.selectedRows.length) return;
-    this.md.confirm(this.translate.instant('label.QORT06.ConfirmReject', { 0: this.selectedRows.length })).pipe(
+    this.md.confirm(this.translate.instant('label.QORT03.ConfirmReject', { 0: this.selectedRows.length })).pipe(
       filter(c => c),
       switchMap(() => {
         const rejects = this.selectedRows.map(r => this.sv.reject(r.arMasterId));
@@ -131,7 +131,7 @@ export class Qort04Component implements OnInit, OnDestroy {
     ).subscribe(list => {
       this.arList = list;
       this.selectedRows = [];
-      this.ms.success(this.translate.instant('label.QORT09.RejectSuccess'));
+      this.ms.success('message.STD00023');
     });
   }
 }

@@ -53,7 +53,12 @@ namespace Application.Features.QORT11.Query
                 // start_date ต้องไม่เร็วกว่า "จาก" และ end_date ต้องไม่ช้ากว่า "ถึง" (ไม่ใช่ overlap)
                 if (request.StartDateFrom.HasValue) query = query.Where(x => x.StartDate >= request.StartDateFrom);
                 if (request.StartDateTo.HasValue) query = query.Where(x => x.EndDate <= request.StartDateTo);
-                if (request.MaxRevOnly) query = query.Where(x => x.IsMaxRev);
+                // Use MAX(pro_rev) instead of is_max_rev, same as QORT09/QORT10.
+                // Pending revision rows intentionally have is_max_rev=false until approval.
+                if (request.MaxRevOnly)
+                    query = query.Where(x => x.ProRev == _context.Set<QoProMaster>()
+                        .Where(m => m.OuCode == "1001" && m.ProNo == x.ProNo)
+                        .Max(m => m.ProRev));
 
                 // กรองตามลูกค้า: โปรที่มี qo_pro_ar.ar_code ตรงและยังไม่ถูกยกเลิก (revision_flag not in ('D','C'))
                 if (!string.IsNullOrEmpty(request.ArCode))

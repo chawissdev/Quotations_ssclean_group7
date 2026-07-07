@@ -160,4 +160,5 @@ export interface QoArMasterData {
   ddlArGroup: { value: string; text: string }[];
   ddlArType: { value: string; text: string }[];
   ddlPrefix: { value: string; text: string }[];
+  hasReview: boolean;
 }
