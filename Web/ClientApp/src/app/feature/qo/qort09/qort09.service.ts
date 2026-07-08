@@ -47,8 +47,7 @@ export class Qort09Service {
   submit = (proId: string): Observable<boolean> =>
     this.http.post<boolean>('qort09/submit', { proId });
 
-  // ===== โหมด revision (หน้า detail นี้ถูก QORT11 reuse) =====
-  // โหลด "ร่าง" revision จากใบต้นฉบับ (ยังไม่บันทึก DB) — ใช้ตอนเข้า detail ผ่านปุ่ม "+" ของ QORT11
+  // โหมด revision (หน้า detail นี้ถูก QORT11 reuse): โหลด "ร่าง" จากใบต้นฉบับ (ยังไม่บันทึก DB) — ใช้ตอนเข้า detail ผ่านปุ่ม "+" ของ QORT11
   revisionTemplate = (sourceProId: string): Observable<QoProMasterDetailDTO> =>
     this.http.get<QoProMasterDetailDTO>('qort11/revision-template', { params: { sourceProId } });
   // บันทึกใบ revision → ยิง qort11/save (รอบแรกแนบ sourceProId, backend จะ clone ให้ + apply revision_flag)

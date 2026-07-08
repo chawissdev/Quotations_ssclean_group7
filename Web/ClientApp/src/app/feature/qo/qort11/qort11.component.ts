@@ -32,10 +32,9 @@ export class Qort11Component implements OnInit {
     private i18n: I18nService
   ) {}
 
+  // โหลด master + ค้นหาแรกเข้า, ผูก event สลับภาษาให้โหลด master ใหม่และค้นหาใหม่ (ชื่อประเภท/ลูกค้า/สกุลเงินเปลี่ยนตามภาษา)
   ngOnInit(): void {
     this.loadMaster();
-    // โหลด master ใหม่เมื่อสลับภาษา เพื่อให้ชื่อประเภท/ลูกค้า/สกุลเงิน เปลี่ยนตามภาษา
-    // สลับภาษา → master + ค้นหาใหม่ (ตารางดึงชื่อโปร/ประเภทตามภาษาจาก backend)
     this.i18n.onLangChanged.subscribe(() => { this.loadMaster(); this.search(); });
     this.search();
   }
@@ -69,9 +68,8 @@ export class Qort11Component implements OnInit {
     };
   }
 
+  // ใช้ endpoint เฉพาะ qort11/list — กรอง status='A' + เฉพาะ revision ล่าสุดฝั่ง backend (หน้านี้แสดงเฉพาะโปรที่อนุมัติแล้วเท่านั้น ถึงจะ revise ได้)
   search(): void {
-    // ใช้ endpoint เฉพาะ qort11/list — กรอง status='A' + เฉพาะ revision ล่าสุดฝั่ง backend
-    // (หน้านี้แสดงเฉพาะโปรที่อนุมัติแล้วเท่านั้น ถึงจะ revise ได้)
     const filter = this.buildSearchFilter();
     this.filter.arCode = filter.arCode;
     this.filter.currCode = filter.currCode;
@@ -103,8 +101,8 @@ export class Qort11Component implements OnInit {
     }
   }
 
+  // ดูรายละเอียดใบเดิม (view) — ใช้ qort09/detail ร่วม
   openDetail(pro?: QoProMasterListDTO): void {
-    // ดูรายละเอียดใบเดิม (view) — ใช้ qort09/detail ร่วม
     this.router.navigate(['qo/qort09/detail'], {
       state: {
         proId: pro?.proId ?? '',
@@ -113,8 +111,7 @@ export class Qort11Component implements OnInit {
     });
   }
 
-  // ปุ่ม "+" ในคอลัมน์ สร้าง Revision (pattern เดียวกับ QORT07 → ใช้ detail ร่วมกับหน้าสร้าง):
-  // เข้า qort09/detail แบบ "โหมดสร้าง revision" โดยส่ง sourceProId — detail จะ clone ตอน Save
+  // ปุ่ม "+" สร้าง Revision (pattern เดียวกับ QORT07) — เข้า qort09/detail แบบ "โหมดสร้าง revision" โดยส่ง sourceProId, detail จะ clone ตอน Save
   createRevision(pro: QoProMasterListDTO): void {
     this.router.navigate(['qo/qort09/detail'], {
       state: { sourceProId: pro.proId }

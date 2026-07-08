@@ -46,6 +46,7 @@ export class Qort09Component implements OnInit {
     private i18n: I18nService
   ) { }
 
+  // โหลดรายการ + master แรกเข้า, ผูก event สลับภาษาให้โหลด master ใหม่และค้นหาใหม่ (ชื่อโปร/ประเภทที่ join มาจะได้ตรงภาษา)
   ngOnInit(): void {
     this.activatedRoute.data.subscribe(({ proList, master }) => {
       this.proList = proList ?? [];
@@ -53,7 +54,6 @@ export class Qort09Component implements OnInit {
       this.proTypes = master?.proTypes ?? [];
     });
 
-    // สลับภาษา → โหลด master ใหม่ (dropdown) + ค้นหาใหม่ (ตารางต้องดึงชื่อโปร/ประเภทตามภาษาจาก backend)
     this.i18n.onLangChanged.subscribe(() => { this.reloadMaster(); this.search(); });
   }
 
