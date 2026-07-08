@@ -91,7 +91,10 @@ export class Qort03Component implements OnInit, OnDestroy {
 
   // โหลดรายการแรกเข้า, ผูก event สลับภาษาให้ค้นหาใหม่ (ชื่อที่ join มาจะได้ตรงภาษา)
   ngOnInit(): void {
-    this.activatedRoute.data.subscribe(({ arList }) => this.arList = arList ?? []);
+    this.activatedRoute.data.subscribe(({ arList, master }) => {
+      this.arList = arList ?? [];
+      this.master = master;
+    });
 
     this.langChangeSubscription = this.i18n.onLangChanged.subscribe(() => {
       this.search();
