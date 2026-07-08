@@ -102,9 +102,7 @@ export class Qort05DetailComponent implements OnInit {
     return new Date(this.detail.endDate).getTime() < new Date(this.detail.startDate).getTime();
   }
 
-  // === กฎการล็อกช่องรายบรรทัด ในโหมด revision (ตรงกับ backend CreateRevision) ===
-  // โหมดปกติ (สร้าง/แก้เอกสาร) → แก้ราคาได้ตาม isEditable เหมือนเดิม
-  // โหมด revision → ปลดล็อก exfac_price เฉพาะแถวที่ flag = E (ปรับราคา) หรือ A (เพิ่ม)
+  // แก้ราคาได้ตาม isEditable ปกติ, แต่โหมด revision ปลดล็อกเฉพาะแถวที่ flag = E (ปรับราคา) หรือ A (เพิ่ม) — ตรงกับ backend CreateRevision
   canEditExfac(item: QoPriceItemDTO): boolean {
     if (!this.isEditable) return false;
     if (!this.isRevisionView) return true;
@@ -128,9 +126,8 @@ export class Qort05DetailComponent implements OnInit {
   get canSubmit(): boolean { return this.isExisting && this.isEditable; }
   get canCancel(): boolean { return this.isExisting && this.isEditable; }
   get isSpecific(): boolean { return this.detail.plType === 'S'; }
+  // โหมด revision ไม่ลบบรรทัดเดิมทิ้ง (ใช้ flag = ยกเลิก แทน) จึงโชว์ทุกแถวที่ rowState !== Delete
   get visibleItems(): QoPriceItemDTO[] {
-    // โหมด revision: ไม่ลบบรรทัดเดิมทิ้ง (ใช้ flag = ยกเลิก แทน) จึงโชว์ทุกแถวที่ rowState !== Delete
-    // บรรทัดเพิ่มใหม่ที่ผู้ใช้กดลบ (ยังไม่บันทึก) จะถูกตัดออกจริงใน removeItem
     return this.detail.items.filter(i => i.rowState !== 3);
   }
   get visibleCustomers(): QoPriceArDTO[] {
@@ -147,9 +144,7 @@ export class Qort05DetailComponent implements OnInit {
   productTypeKey = (productType?: string): string =>
     productType === 'S' ? 'label.QORT05.TypeServices' : 'label.QORT05.TypeGoods';
 
-  // === Utility: แปลงวันที่ + snapshot ราคาเดิม ===
-  // p-calendar ต้องการ Date object — แปลงจาก ISO string ที่ backend ส่งมา
-  // ต้องเรียกทุกครั้งที่ this.detail ถูกแทนที่ด้วยข้อมูลใหม่จาก backend (ทั้งตอนโหลดและตอน save แล้ว reload)
+  // p-calendar ต้องการ Date object — แปลงจาก ISO string ที่ backend ส่งมา เรียกทุกครั้งที่ this.detail ถูกแทนที่ด้วยข้อมูลใหม่
   private coerceDates(): void {
     if (this.detail.startDate) this.detail.startDate = new Date(this.detail.startDate) as any;
     if (this.detail.endDate) this.detail.endDate = new Date(this.detail.endDate) as any;
@@ -172,9 +167,9 @@ export class Qort05DetailComponent implements OnInit {
     private translate: TranslateService
   ) {}
 
+  // สร้าง label revision_flag (rebuild ตอนสลับภาษาด้วย), โหลด detail/master จาก resolver, โหลดรายการสินค้า
   ngOnInit(): void {
     this.buildRevisionFlagOptions();
-    // rebuild label เมื่อสลับภาษา (หรือไฟล์ภาษาโหลดเสร็จหลังเปิดหน้า)
     this.translate.onLangChange.subscribe(() => this.buildRevisionFlagOptions());
 
     this.activatedRoute.data.subscribe(({ priceDetail, master }) => {
@@ -186,7 +181,6 @@ export class Qort05DetailComponent implements OnInit {
     this.sv.products().subscribe(p => this.products = p);
   }
 
-  // === Popup เลือกสินค้า/บริการ (pendingItems) ===
   // products มาเป็น groups (สินค้า/บริการ) — flatten เป็น array เดียวสำหรับ popup เลือกรายการ (SelectListModalComponent)
   private flattenProducts(): any[] {
     const flat: any[] = [];
@@ -203,7 +197,7 @@ export class Qort05DetailComponent implements OnInit {
           itemCode: p.itemCode,
           itemName,
           productType: p.productType,
-          itemGroup: group.value, // 'GOODS'/'SERVICES' — ใช้กรองประเภทใน popup แยกจาก productType (ของบริการค่าไม่คงที่)
+          itemGroup: group.value,
           typeLabel,
           brand: '',
           model: '',
@@ -263,7 +257,6 @@ export class Qort05DetailComponent implements OnInit {
           exfacPrice: undefined,
         };
         this.pendingItems.push(pending);
-        // บริการ (productType 'S') ไม่มี ratio_setup — โหลดเฉพาะสินค้า
         if (s.productType !== 'S') {
           this.sv.ratioSetup(s.itemId, s.productType).subscribe(r => pending.ratioSetups = r);
         }
@@ -275,11 +268,10 @@ export class Qort05DetailComponent implements OnInit {
     this.pendingItems = this.pendingItems.filter(p => p !== pending);
   }
 
-  // === บันทึกฟอร์ม (save ปกติ / saveRevision / overlap confirm) ===
+  // บันทึกฟอร์ม — โหมด revision เรียก saveRevision (CreateRevision), โหมดปกติ save ตรง แล้ว reload พร้อม overlap confirm ถ้าชน
   save(forceOverlap = false): void {
     if (!this.validateBeforeSave()) return;
 
-    // โหมดสร้าง revision → เรียก CreateRevision (สร้าง row ใหม่ใน DB ตอนนี้เท่านั้น)
     if (this.isRevision) {
       this.saveRevision();
       return;
@@ -287,7 +279,6 @@ export class Qort05DetailComponent implements OnInit {
 
     this.sv.save({
       plId: this.detail.plId,
-      // ส่งรหัสที่กรอกเองเฉพาะตอนสร้างใหม่+ปิด auto เท่านั้น ไม่งั้นปล่อยให้ backend gen ให้เหมือนเดิม
       plCode: (this.isNew && !this.plCodeAuto) ? this.detail.plCode?.trim() : undefined,
       plType: this.detail.plType,
       plNameTha: this.detail.plNameTha,
@@ -304,7 +295,6 @@ export class Qort05DetailComponent implements OnInit {
     }).subscribe({
       next: (plId) => {
         this.ms.success('message.STD00014');
-        // reload detail จาก backend แล้วแปลงวันที่ให้ p-calendar แสดงได้ (ไม่งั้น startDate/endDate ที่กรอกจะหาย)
         this.sv.detail(plId).subscribe(d => {
           this.detail = d;
           this.coerceDates();
@@ -321,7 +311,6 @@ export class Qort05DetailComponent implements OnInit {
     });
   }
 
-  // บันทึกในโหมดสร้าง revision → CreateRevision command (backend สร้าง row ใหม่ + บังคับ business rule ตาม flag)
   private isOverlapConfirmError(message?: string | null, code?: string | null): boolean {
     return message?.startsWith('CONFIRM:') === true || code === 'message.QORT05032';
   }
@@ -332,6 +321,8 @@ export class Qort05DetailComponent implements OnInit {
       filter(c => c)
     ).subscribe(() => this.save(true));
   }
+
+  // บันทึกในโหมดสร้าง revision → CreateRevision command (backend สร้าง row ใหม่ + บังคับ business rule ตาม flag)
   private saveRevision(): void {
     if (!this.detail.sourcePlId) { this.ms.error('label.ALL.GenericError'); return; }
     this.sv.createRevision({
@@ -355,7 +346,7 @@ export class Qort05DetailComponent implements OnInit {
     });
   }
 
-  // === Validate ก่อนบันทึก (ตรงกับ ValidateRequest ฝั่ง backend) ===
+  // เช็คฟิลด์บังคับ (header/ตารางสินค้า/ตารางลูกค้า) ก่อนบันทึก — ตรงกับ ValidateRequest ฝั่ง backend
   private validateBeforeSave(): boolean {
     if (this.requiresFutureStartDate && this.canEditRevisionStartDate && this.isPastOrNow(this.detail.startDate)) {
       this.ms.warning('label.QORT05.StartDateCannotBePast');
@@ -366,7 +357,6 @@ export class Qort05DetailComponent implements OnInit {
       return false;
     }
 
-    // ฟิลด์หลัก — เช็คทั้งโหมดปกติและโหมด revision (ห้ามข้ามการเช็คตอน isRevision)
     if (this.isNew && !this.plCodeAuto && !this.detail.plCode?.trim()) {
       this.ms.warning('label.QORT05.PleaseEnterPlCode');
       return false;
@@ -400,21 +390,17 @@ export class Qort05DetailComponent implements OnInit {
       return false;
     }
 
-    // ตารางสินค้า — ต้องมีอย่างน้อย 1 แถว (ข้ามแถวที่ยกเลิกในโหมด revision) และแต่ละแถวกรอกหน่วยนับ/ราคาครบ
     const activeItems = this.visibleItems.filter(i => !(this.isRevisionView && i.revisionFlag === 'D'));
     if (activeItems.length === 0) {
       this.ms.warning('label.QORT05.PleaseAddItem');
       return false;
     }
     for (const item of activeItems) {
-      // บริการ (productType 'S') ไม่มี ratio_setup — บังคับเฉพาะสินค้า เหมือน addItem() ตอน commit
       if (item.productType !== 'S' && !item.ratioSetupId) {
         this.ms.warning('label.QORT05.PleaseSelectRatio');
         return false;
       }
       if (this.isRevisionView) {
-        // โหมด revision: บังคับราคาเฉพาะแถวที่แก้ราคาได้จริง (ปรับราคา E / เพิ่มใหม่ A)
-        // แถวคงเดิม (N) ใช้ราคาต้นฉบับที่ backend ส่งมาอยู่แล้ว ไม่ต้องบังคับซ้ำ
         if ((item.revisionFlag === 'E' || item.revisionFlag === 'A') &&
           (item.exfacPrice === null || item.exfacPrice === undefined)) {
           this.ms.warning('label.QORT05.PleaseEnterAdjustedPrice');
@@ -426,7 +412,6 @@ export class Qort05DetailComponent implements OnInit {
       }
     }
 
-    // แท็บลูกค้า — เลือก "เฉพาะ"/"ยกเว้น" ต้องมีลูกค้าอย่างน้อย 1 รายการ (ข้ามแถวยกเลิกในโหมด revision)
     if (this.detail.customerCond === '1' || this.detail.customerCond === '2') {
       const activeCustomers = this.visibleCustomers.filter(c => !(this.isRevisionView && c.revisionFlag === 'D'));
       if (activeCustomers.length === 0) {
@@ -449,8 +434,8 @@ export class Qort05DetailComponent implements OnInit {
     });
   }
 
+  // เปิด modal ให้กรอกเหตุผลการยกเลิก (บังคับกรอก) พร้อมยืนยันในหน้าต่างเดียว (CancelReasonComponent)
   cancel(): void {
-    // เปิด modal ให้กรอกเหตุผลการยกเลิก (บังคับกรอก) พร้อมยืนยันในหน้าต่างเดียว (CancelReasonComponent)
     this.md.openComponent({
       content: CancelReasonComponent,
       header: this.translate.instant('label.QORT05.CancelDocHeader'),
@@ -466,14 +451,12 @@ export class Qort05DetailComponent implements OnInit {
     });
   }
 
-  // === จัดการตารางรายการสินค้า (เพิ่ม/ลบ) ===
-  // commit สินค้า/บริการที่เลือกไว้ใน pendingItems (จาก popup) เข้าตารางหลักทีเดียว
+  // commit สินค้า/บริการที่เลือกไว้ใน pendingItems (จาก popup) เข้าตารางหลักทีเดียว — บังคับเลือกหน่วยนับเฉพาะสินค้า (บริการไม่มี ratio_setup)
   addItem(): void {
     if (!this.pendingItems.length) {
       this.ms.warning('label.QORT05.PleaseSelectItem');
       return;
     }
-    // บริการ (iv_service_item) ไม่มี ratio_setup/หน่วยนับ — บังคับเลือกหน่วยนับเฉพาะสินค้า (in_goods)
     for (const p of this.pendingItems) {
       if (p.productType !== 'S' && !p.ratioSetupId) {
         this.ms.warning('label.QORT05.PleaseSelectRatio');
@@ -490,11 +473,10 @@ export class Qort05DetailComponent implements OnInit {
         productType: p.productType,
         ratioSetupId: p.ratioSetupId ?? null,
         ratioSetupName: ratio?.text,
-        unitId: ratio?.unitId ?? null,  // หน่วยนับ ดึงจาก ratio ที่เลือก, null สำหรับบริการ
+        unitId: ratio?.unitId ?? null,
         exfacPrice: p.exfacPrice,
         origExfacPrice: p.exfacPrice,
         lineStatus: 'N',
-        // โหมด revision: บรรทัดเพิ่มใหม่ = "เพิ่ม (A)" (ล็อกไม่ให้เปลี่ยน flag), โหมดปกติ = N
         revisionFlag: this.isRevisionView ? 'A' : 'N',
         rowState: 1
       });
@@ -502,23 +484,21 @@ export class Qort05DetailComponent implements OnInit {
     this.pendingItems = [];
   }
 
+  // โหมด revision ห้ามลบบรรทัดเดิม → เปลี่ยนเป็น "ยกเลิก (D)" แทน (คืนราคาเดิม), บรรทัดเพิ่มใหม่ที่ยังไม่บันทึกตัดออกจริงได้เลย
   removeItem(item: QoPriceItemDTO): void {
     if (this.isRevisionView && item.plDetailId) {
-      // โหมด revision: ห้ามลบบรรทัดเดิม → เปลี่ยนเป็น "ยกเลิก (D)" แทน (คืนราคาเดิม)
       item.revisionFlag = 'D';
       item.exfacPrice = item.origExfacPrice;
       item.rowState = 2;
       return;
     }
     if (!item.plDetailId) {
-      // บรรทัดเพิ่มใหม่ที่ยังไม่บันทึก → ตัดออกจริงได้
       this.detail.items = this.detail.items.filter(i => i !== item);
     } else {
       item.rowState = 3;
     }
   }
 
-  // === จัดการตารางลูกค้า (เพิ่ม/ลบ) ===
   // เปิด popup เลือกลูกค้าแบบ multi-select — ไม่มี field เพิ่มเติมต่อรายการ จึง commit เข้าตารางหลักทันทีที่ปิด popup
   openCustomerPicker(): void {
     const existingArCodes = this.detail.customers.filter(c => c.rowState !== 3).map(c => c.arCode);
@@ -549,9 +529,7 @@ export class Qort05DetailComponent implements OnInit {
           plArId: '',
           arCode: s.arCode,
           arName: s.arName,
-          // โหมด revision: ลูกค้าที่เพิ่มใหม่ = "เพิ่ม (A)"
           revisionFlag: this.isRevisionView ? 'A' : 'N',
-          // เงื่อนไขรายแถวตามโหมดที่เลือกอยู่ขณะเพิ่ม (เฉพาะ/ยกเว้น) — เผื่อรองรับกรณีสลับโหมดในอนาคต
           custCond: this.detail.customerCond,
           rowState: 1
         });
@@ -559,23 +537,19 @@ export class Qort05DetailComponent implements OnInit {
     });
   }
 
-  // เปลี่ยน "เงื่อนไขลูกค้า" (ทุกคน/เฉพาะ/ยกเว้น)
-  // requirement QORT07: ถ้าเปลี่ยนจาก เฉพาะ/ยกเว้น เป็น "ทุกลูกค้า" → ลูกค้าเดิมทุกรายต้องเป็น "ยกเลิก (D)"
-  // โหมดปกติ: ไม่ต้องทำ flag (backend ลบลูกค้าออกเองเมื่อ cond='0')
+  // เปลี่ยน "เงื่อนไขลูกค้า" ในโหมด revision เท่านั้น — สลับเป็น "ทุกลูกค้า" ต้อง flag ลูกค้าเดิมเป็นยกเลิก (D) ตาม requirement QORT07, สลับกลับคืน flag เป็นคงเดิม (N)
   onCustomerCondChange(): void {
     const cond = this.detail.customerCond;
 
     if (!this.isRevisionView) return;
 
     if (cond === '0') {
-      // ทุกลูกค้า → ลูกค้าเดิม (มี plArId) = ยกเลิก (D); ลูกค้าที่เพิ่งเพิ่ม (A) = ตัดทิ้ง
       this.detail.customers = this.detail.customers.filter(c => c.plArId);
       for (const c of this.detail.customers) {
         c.revisionFlag = 'D';
         c.rowState = 2;
       }
     } else {
-      // กลับมาเฉพาะ/ยกเว้น → คืนลูกค้าเดิมที่เคยถูกยกเลิกโดยการสลับ cond ให้เป็น คงเดิม (N) + sync cust_cond
       for (const c of this.detail.customers) {
         if (this.isRevision && c.plArId && c.revisionFlag === 'D') {
           c.revisionFlag = 'N';
@@ -586,16 +560,15 @@ export class Qort05DetailComponent implements OnInit {
     }
   }
 
-  // แสดง "รหัส - ชื่อลูกค้า" ในตาราง: lookup จาก ddlCustomer ด้วย arCode
-  // ครอบคลุมทั้งแถวเดิม (โหลดจาก DB ที่ไม่มี arName) และแถวที่เพิ่งเพิ่ม; ไม่เจอค่อย fallback เป็นรหัส/ชื่อที่มี
+  // แสดง "รหัส - ชื่อลูกค้า" ในตาราง: lookup จาก ddlCustomer ด้วย arCode, ไม่เจอค่อย fallback เป็นรหัส/ชื่อที่มี
   customerText(ar: QoPriceArDTO): string {
     const found = this.master?.ddlCustomer?.find(c => c.value === ar.arCode);
     return found?.text ?? ar.arName ?? ar.arCode ?? '';
   }
 
+  // โหมด revision ห้ามลบลูกค้าเดิม → เปลี่ยนเป็น "ยกเลิก (D)" แทน
   removeCustomer(ar: QoPriceArDTO): void {
     if (this.isRevisionView && ar.plArId) {
-      // โหมด revision: ห้ามลบลูกค้าเดิม → เปลี่ยนเป็น "ยกเลิก (D)"
       ar.revisionFlag = 'D';
       ar.rowState = 2;
       return;
