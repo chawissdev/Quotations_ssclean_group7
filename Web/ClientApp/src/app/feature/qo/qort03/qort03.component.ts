@@ -44,11 +44,11 @@ export class Qort03Component implements OnInit, OnDestroy {
   // สี p-tag ตามสถานะ — pattern เดียวกับ priceStatusSeverity ของ QORT05 (แฟ้มราคา)
   statusSeverity = (status?: string): PTagSeverity => {
     switch (status) {
-      case 'N': return 'secondary';  // บันทึก (Draft)
-      case 'S': return 'info';       // ยืนยันแล้ว รอตรวจสอบ
-      case 'W': return 'warning';    // รออนุมัติ
-      case 'A': return 'success';    // อนุมัติ
-      case 'R': return 'danger';     // ส่งกลับ
+      case 'N': return 'secondary';
+      case 'S': return 'info';
+      case 'W': return 'warning';
+      case 'A': return 'success';
+      case 'R': return 'danger';
       default:  return 'secondary';
     }
   };
@@ -89,10 +89,10 @@ export class Qort03Component implements OnInit, OnDestroy {
     private translate: TranslateService
   ) {}
 
+  // โหลดรายการแรกเข้า, ผูก event สลับภาษาให้ค้นหาใหม่ (ชื่อที่ join มาจะได้ตรงภาษา)
   ngOnInit(): void {
     this.activatedRoute.data.subscribe(({ arList }) => this.arList = arList ?? []);
 
-    // เปลี่ยนภาษา → โหลดรายการใหม่ให้ชื่อที่ join มาตรงภาษา
     this.langChangeSubscription = this.i18n.onLangChanged.subscribe(() => {
       this.search();
       this.arList = [...this.arList];

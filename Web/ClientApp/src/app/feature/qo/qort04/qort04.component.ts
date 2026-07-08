@@ -59,13 +59,13 @@ export class Qort04Component implements OnInit, OnDestroy {
     private translate: TranslateService
   ) {}
 
+  // โหลด master + ค้นหาแรกเข้า, ผูก event สลับภาษาให้ค้นหาใหม่ (ชื่อลูกค้า/ชื่อพนักงานที่ join มาจะได้ตรงภาษา — pattern เดียวกับ QORT03)
   ngOnInit(): void {
     this.activatedRoute.data.subscribe(({ master }) => {
       this.master = master;
     });
     this.search();
 
-    // เปลี่ยนภาษา → โหลดรายการใหม่ให้ชื่อลูกค้า/ชื่อพนักงานที่ join มาตรงภาษา (pattern เดียวกับ QORT03)
     this.langChangeSubscription = this.i18n.onLangChanged.subscribe(() => this.search());
   }
 

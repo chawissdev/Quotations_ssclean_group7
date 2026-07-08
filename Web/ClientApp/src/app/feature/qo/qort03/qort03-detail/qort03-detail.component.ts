@@ -62,7 +62,6 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
 
     this.langChangeSubscription = this.i18n.onLangChanged.subscribe(() => {
       this.reloadMaster();
-      // Force re-render
       this.ar = { ...this.ar };
     });
   }
@@ -134,11 +133,11 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
   }
 
   // === Action ปุ่มต่างๆ (เรียก service → อัปเดตสถานะ → toast) ===
+  // บันทึก AR — ส่งรหัสที่กรอกเองเฉพาะตอนสร้างใหม่+ปิด auto เท่านั้น ไม่งั้นปล่อยให้ backend gen ให้เหมือนเดิม (pattern เดียวกับ QORT05)
   save(): void {
     if (!this.validateRequiredFields()) return;
 
     this.coerceNumericFields();
-    // ส่งรหัสที่กรอกเองเฉพาะตอนสร้างใหม่+ปิด auto เท่านั้น ไม่งั้นปล่อยให้ backend gen ให้เหมือนเดิม (pattern เดียวกับ QORT05)
     const payload: Partial<QoArDetailDTO> = {
       ...this.ar,
       arCode: (!this.isExisting && !this.arCodeAuto) ? this.ar.arCode?.trim() : undefined,
@@ -157,7 +156,6 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
   private validateRequiredFields(): boolean {
     const missing: string[] = [];
 
-    // สร้างใหม่ + ปิด auto → ต้องกรอกรหัสลูกค้าเอง (pattern เดียวกับ QORT05 plCode)
     if (!this.isExisting && !this.arCodeAuto && !this.ar.arCode?.trim()) {
       missing.push(this.translate.instant('label.QORT03.ArCode'));
     }

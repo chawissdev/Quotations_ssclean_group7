@@ -188,7 +188,6 @@ export class Qort05DetailComponent implements OnInit {
 
   // === Popup เลือกสินค้า/บริการ (pendingItems) ===
   // products มาเป็น groups (สินค้า/บริการ) — flatten เป็น array เดียวสำหรับ popup เลือกรายการ (SelectListModalComponent)
-  // typeLabel/brand/model/productTypeName/subType: ตาม requirement popup "เลือกเหมือนเลือกเอกสาร" — คอลัมน์ที่ไม่มีข้อมูลใน DB ปล่อยว่างไว้
   private flattenProducts(): any[] {
     const flat: any[] = [];
     for (const group of this.products) {
@@ -335,9 +334,6 @@ export class Qort05DetailComponent implements OnInit {
   }
   private saveRevision(): void {
     if (!this.detail.sourcePlId) { this.ms.error('label.ALL.GenericError'); return; }
-
-    // ส่งเฉพาะรายการที่จำเป็น: บรรทัดเดิมทั้งหมด (flag N/E/D) + บรรทัดเพิ่มใหม่ (A)
-    // ตัด origExfacPrice (frontend-only) ออกไม่จำเป็น — backend ไม่อ่าน field นี้
     this.sv.createRevision({
       sourcePlId: this.detail.sourcePlId,
       startDate: this.detail.startDate,
@@ -349,7 +345,6 @@ export class Qort05DetailComponent implements OnInit {
     }).subscribe({
       next: (newPlId) => {
         this.ms.success('label.QORT07.CreateRevisionSuccess');
-        // โหลด revision ที่เพิ่งสร้าง (ออกจากโหมด revision → กลายเป็นเอกสารปกติ status N แก้ไขต่อได้)
         this.sv.detail(newPlId).subscribe(d => {
           this.detail = d;
           this.coerceDates();
@@ -372,8 +367,6 @@ export class Qort05DetailComponent implements OnInit {
     }
 
     // ฟิลด์หลัก — เช็คทั้งโหมดปกติและโหมด revision (ห้ามข้ามการเช็คตอน isRevision)
-    // เหตุผล: แม้ header ส่วนใหญ่จะถูกล็อกไว้ (isHeaderEditable=false) แต่ endDate ยังแก้ไขได้อยู่ระหว่าง revision จริง ๆ
-    // จึงต้อง validate ให้ครบทุกโหมด ไม่ใช่พึ่งแค่ UI ล็อกฟิลด์
     if (this.isNew && !this.plCodeAuto && !this.detail.plCode?.trim()) {
       this.ms.warning('label.QORT05.PleaseEnterPlCode');
       return false;
