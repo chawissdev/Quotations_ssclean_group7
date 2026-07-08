@@ -30,10 +30,6 @@ export class Qort06Component implements OnInit {
   statusKey = (status?: string): string => priceStatusLabelKey(status, 'QORT06');
   statusSeverity = (status?: string): PTagSeverity => priceStatusSeverity(status);
 
-  // ป้ายกำกับ radio (Status / VatType / PlType) ใช้ | translate pipe ตรงใน template (เหมือน QORT05)
-  // ไม่ใช้ translate.instant() สร้าง array ที่นี่ เพราะตอนรีเฟรชหน้า ngx-translate ยังโหลดไฟล์ภาษาไม่เสร็จ
-  // instant() จะคืน key ดิบมาแทนคำแปล (หายเฉพาะตอน navigate ออกแล้วกลับมาเพราะ component ถูกสร้างใหม่หลังโหลดเสร็จ)
-
   currOptions: { value: string; text: string }[] = [];
   plOptions: { value: string; text: string }[] = [];
 
