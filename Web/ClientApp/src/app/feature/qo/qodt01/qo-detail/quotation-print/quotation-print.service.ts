@@ -8,7 +8,7 @@ export class QuotationPrintService {
 
   constructor(private router: Router) {}
 
-  print(printData: any, showVat = false, vatType = 'E'): void {
+  print(printData: any, showVat = false, vatType = 'I'): void {
     if (!printData) return;
 
     const key = `${this.storagePrefix}${Date.now()}-${Math.random().toString(36).slice(2)}`;

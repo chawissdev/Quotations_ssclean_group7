@@ -39,7 +39,7 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit, OnDestroy
   // ===== STATE: ข้อมูลดิบ + ค่าที่ประมวลผลแล้วสำหรับแสดงในใบพิมพ์ =====
   printData: any;
   showVat = false;
-  vatType = 'E';
+  vatType = 'I';
 
   today = '';
   docNo = '-';
@@ -74,7 +74,7 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit, OnDestroy
     const payload = JSON.parse(raw);
     this.printData = payload.printData;
     this.showVat = payload.showVat ?? false;
-    this.vatType = payload.vatType ?? 'E';
+    this.vatType = payload.vatType ?? 'I';
     this.buildViewModel();
   }
 
