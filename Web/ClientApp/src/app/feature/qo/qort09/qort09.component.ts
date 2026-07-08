@@ -44,7 +44,7 @@ export class Qort09Component implements OnInit {
     private md: ModalService,
     private ms: NotifyService,
     private i18n: I18nService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.activatedRoute.data.subscribe(({ proList, master }) => {

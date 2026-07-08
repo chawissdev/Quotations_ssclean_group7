@@ -114,6 +114,46 @@ export class Qort09DetailComponent implements OnInit {
   newBuyItem: { productValue?: string | null } = { productValue: null };
   newFreeItem: { productValue?: string | null } = { productValue: null };
 
+  // กรองสินค้าที่ถูกเพิ่มในตารางแล้วออกจาก dropdown เพื่อป้องกันการเลือกซ้ำ
+  private filterGroupProducts(source: any[], usedItemIds: Set<string>): any[] {
+    return source
+      .map(group => ({
+        ...group,
+        items: (group.items ?? []).filter((p: any) => !usedItemIds.has(String(p.itemId)))
+      }))
+      .filter(group => (group.items ?? []).length > 0);
+  }
+
+  // dropdown สินค้าเข้าร่วม — ตัดรายการที่อยู่ใน buyItems แล้วออก
+  get availableBuyProducts(): any[] {
+    const usedIds = new Set(
+      this.data.details
+        .filter(d => d.proItemType === 1 && d.rowState !== RowState.Delete && d.itemId != null)
+        .map(d => String(d.itemId))
+    );
+    return this.filterGroupProducts(this.products, usedIds);
+  }
+
+  // dropdown สินค้าแถม — ตัดรายการที่อยู่ใน freeItems แล้วออก
+  get availableFreeProducts(): any[] {
+    const usedIds = new Set(
+      this.data.details
+        .filter(d => d.proItemType === 2 && d.rowState !== RowState.Delete && d.itemId != null)
+        .map(d => String(d.itemId))
+    );
+    return this.filterGroupProducts(this.freeProducts, usedIds);
+  }
+
+  // dropdown สินค้าราคาโปรโมชัน — ตัดรายการที่อยู่ใน buyItems (promoPrice) แล้วออก
+  get availablePromoPriceProducts(): any[] {
+    const usedIds = new Set(
+      this.data.details
+        .filter(d => d.proItemType === 1 && d.rowState !== RowState.Delete && d.itemId != null)
+        .map(d => String(d.itemId))
+    );
+    return this.filterGroupProducts(this.products, usedIds);
+  }
+
   constructor(
     private sv: Qort09Service,
     private activatedRoute: ActivatedRoute,
@@ -246,7 +286,7 @@ export class Qort09DetailComponent implements OnInit {
   addBuyItemFromDropdown(): void {
     const product = this.findProduct(this.newBuyItem.productValue);
     if (!product) { this.ms.warning(this.translate.instant('label.QORT09.PleaseSelectItem')); return; }
-    this.data.details.push({
+    this.data.details = [...this.data.details, {
       proDetId: '', proItemType: 1,
       itemId: product.itemId,
       itemName: product.text,
@@ -254,7 +294,7 @@ export class Qort09DetailComponent implements OnInit {
       fobPrice: product.fobPrice, // ราคาขาย (exfac_price) จาก price list
       active: true,
       rowState: RowState.Add,
-    });
+    }];
     this.newBuyItem.productValue = null;
   }
 
@@ -262,7 +302,7 @@ export class Qort09DetailComponent implements OnInit {
   addFreeItemFromDropdown(): void {
     const product = this.findProduct(this.newFreeItem.productValue, this.freeProducts);
     if (!product) { this.ms.warning(this.translate.instant('label.QORT09.PleaseSelectFreeItem')); return; }
-    this.data.details.push({
+    this.data.details = [...this.data.details, {
       proDetId: '', proItemType: 2,
       itemId: product.itemId,
       itemName: product.text,
@@ -270,7 +310,7 @@ export class Qort09DetailComponent implements OnInit {
       fobPrice: product.fobPrice,
       active: true,
       rowState: RowState.Add,
-    });
+    }];
     this.newFreeItem.productValue = null;
   }
 
@@ -476,10 +516,12 @@ export class Qort09DetailComponent implements OnInit {
     if (i < 0) return;
     if (item.proDetId) {
       this.data.details[i].rowState = RowState.Delete;
-      this.data.details = [...this.data.details];
     } else {
       this.data.details.splice(i, 1);
     }
+    // สร้าง array ใหม่เสมอเพื่อ trigger Angular change detection
+    // และทำให้ computed getter (availableBuyProducts/availableFreeProducts) อัปเดต dropdown
+    this.data.details = [...this.data.details];
   }
 
   // disable ลิงค์ 1:1 เมื่อ "ทุกรายการ" (0 - ไม่มีตารางสินค้าซื้อให้ผูก) หรือ "ยกเว้นรายการ" (2)

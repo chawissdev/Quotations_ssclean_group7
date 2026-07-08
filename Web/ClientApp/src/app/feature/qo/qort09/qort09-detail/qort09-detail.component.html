@@ -596,7 +596,7 @@
                 <div class="col-12 lg:col-6">
                   <p-dropdown
                     [(ngModel)]="newBuyItem.productValue"
-                    [options]="products"
+                    [options]="availableBuyProducts"
                     optionLabel="text" optionValue="value"
                     [group]="true" optionGroupLabel="label" optionGroupChildren="items"
                     [placeholder]="'label.ALL.PleaseSelect' | translate"
@@ -810,7 +810,7 @@
                   <div class="col-8">
                     <p-dropdown
                       [(ngModel)]="newBuyItem.productValue"
-                      [options]="products"
+                      [options]="availableBuyProducts"
                       optionLabel="text" optionValue="value"
                       [group]="true" optionGroupLabel="label" optionGroupChildren="items"
                       [placeholder]="'label.ALL.PleaseSelect' | translate"
@@ -883,7 +883,7 @@
                   <div class="col-8">
                     <p-dropdown
                       [(ngModel)]="newFreeItem.productValue"
-                      [options]="freeProducts"
+                      [options]="availableFreeProducts"
                       optionLabel="text" optionValue="value"
                       [group]="true" optionGroupLabel="label" optionGroupChildren="items"
                       [placeholder]="'label.ALL.PleaseSelect' | translate"
@@ -957,7 +957,7 @@
               <div class="col-12 lg:col-6">
                 <p-dropdown
                   [(ngModel)]="newBuyItem.productValue"
-                  [options]="products"
+                  [options]="availablePromoPriceProducts"
                   optionLabel="text" optionValue="value"
                   [group]="true" optionGroupLabel="label" optionGroupChildren="items"
                   [placeholder]="'label.ALL.PleaseSelect' | translate"
