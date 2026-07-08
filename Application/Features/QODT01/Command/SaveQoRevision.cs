@@ -168,8 +168,8 @@ namespace Application.Features.QODT01.Command
                     // ประเภทเอกสารย่อย (B106): ถ้าเป็น new revision (มี sourceMaster) ห้ามแก้
                     QoSubType = sourceMaster?.QoSubType ?? request.QoSubType ?? ar.SoSubtypeId?.ToString() ?? "1",
                     // วันที่เสนอราคา: ใช้ค่าที่ผู้ใช้ระบุ ถ้าไม่ระบุ default = วันนี้
-                    QoDate = AsUnspecified(request.QoDate ?? DateTime.Today),
-                    EndDate = AsUnspecified(request.EndDate), // ราคามีผลถึง (B115)
+                    QoDate = QoRevisionHelpers.AsUnspecified(request.QoDate ?? DateTime.Today),
+                    EndDate = QoRevisionHelpers.AsUnspecified(request.EndDate), // ราคามีผลถึง (B115)
                     LeadTime = request.LeadTime,               // จำนวนวัน (B115)
                     ArCode = ar.ArCode,
                     PlId = finalPlId,
@@ -187,7 +187,7 @@ namespace Application.Features.QODT01.Command
                     ExRate = 1.0m,
                     ShowVat = request.ShowVat ?? sourceMaster?.ShowVat ?? true,
                     VatType = request.VatType ?? sourceMaster?.VatType ?? "I",
-                    Status = "N", // Default saved status is "N"
+                    Status = "N", // สถานะเริ่มต้นตอนบันทึกคือ "N" (บันทึก/draft)
                     CloseStatus = false
                 };
 
@@ -224,7 +224,7 @@ namespace Application.Features.QODT01.Command
                 // (สินค้า/โปร/แนบ) ถูกแก้ไขจริง (revision_flag = true) อย่างน้อยหนึ่งรายการ
                 bool anyChildRevised = false;
 
-                foreach (var item in splitItems.Where(x => x.Qty > 0 && !IsGeneratedFreeItem(x)))
+                foreach (var item in splitItems.Where(x => x.Qty > 0 && !QoRevisionHelpers.IsGeneratedFreeItem(x)))
                 {
                     decimal itemGross = item.UPriceEx * item.Qty;
                     decimal itemNet = itemGross;
@@ -401,17 +401,6 @@ namespace Application.Features.QODT01.Command
 
                 return newMaster.QoId;
             }
-
-            private static bool IsGeneratedFreeItem(QoDetailItemDTO item)
-            {
-                return item.UPriceEx == 0 && item.UPriceList > 0;
-            }
-
-            private static DateTime AsUnspecified(DateTime value)
-                => DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
-
-            private static DateTime? AsUnspecified(DateTime? value)
-                => value.HasValue ? AsUnspecified(value.Value) : null;
 
         }
     }

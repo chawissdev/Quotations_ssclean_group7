@@ -174,7 +174,7 @@ namespace Application.Features.QODT01.Query
 
                 if (!string.IsNullOrEmpty(dto.StaffCode))
                 {
-                    // ชื่อพนักงานขายตามภาษาผู้ใช้ (EN ใช้ชื่ออังกฤษถ้ามี ไม่งั้น fallback ชื่อไทย) — เดิมใช้แค่ EmployeeFirstnameTh ตัวเดียว ไม่มีนามสกุลและไม่สลับภาษา
+                    // ชื่อพนักงานขายตามภาษาผู้ใช้ (EN ใช้ชื่ออังกฤษถ้ามี ไม่งั้น fallback ชื่อไทย) — รวมชื่อ+นามสกุล
                     var staff = await _context.Set<Domain.Entities.TM.Employee>()
                         .Where(e => e.EmployeeCode == dto.StaffCode)
                         .Select(e => new { e.EmployeeFirstnameTh, e.EmployeeSurnameTh, e.EmployeeNameEn, e.EmployeeSurnameEn })
@@ -200,8 +200,7 @@ namespace Application.Features.QODT01.Query
                     }
                 }
 
-                // โหลดเฉพาะรายการสินค้าที่บันทึกไว้
-                // so detail load should not scan every accessible price-list row just to find saved lines.
+                // โหลดเฉพาะรายการสินค้าที่บันทึกไว้ (ไม่ไล่สแกนทุกแฟ้มราคาที่ลูกค้าเข้าถึงได้เพื่อหาบรรทัดที่บันทึกไว้)
                 if (savedItems.Any())
                 {
                     var savedItemIds = savedItems.Select(x => x.ItemId).Distinct().ToList();
@@ -318,7 +317,7 @@ namespace Application.Features.QODT01.Query
                             EndDate = p.EndDate,
                             CurrCode = p.CurrCode,
                             Status = p.Status,
-                            StatusName = p.Status == "A" ? (isEn ? "Approved" : "\u0E2D\u0E19\u0E38\u0E21\u0E31\u0E15\u0E34") : p.Status,
+                            StatusName = p.Status == "A" ? (isEn ? "Approved" : "อนุมัติ") : p.Status,
                             ProType = proType,
                             DiscAmt = savedPro.DiscAmt,
                             Selected = true,
@@ -354,7 +353,6 @@ namespace Application.Features.QODT01.Query
                 return dto;
             }
 
-            // อัตราบรรจุ/หน่วย (in.in_ratio_setup) ไม่มี EF entity ของตารางนี้ — ใช้ raw SQL แบบเดียวกับ QORT05
             private static string? FirstRealValue(params string?[] values)
             {
                 return values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v) && !string.Equals(v, "NULL", StringComparison.OrdinalIgnoreCase) && !string.Equals(v, "EMPTY", StringComparison.OrdinalIgnoreCase));
@@ -364,6 +362,8 @@ namespace Application.Features.QODT01.Query
             {
                 public string? SubTypeName { get; set; }
             }
+
+            // อัตราบรรจุ/หน่วย (in.in_ratio_setup) ไม่มี EF entity ของตารางนี้ — ใช้ raw SQL แบบเดียวกับ QORT05
             private async Task<Dictionary<long, string?>> FetchRatioSetupNamesAsync(
                 List<long> ratioSetupIds, CancellationToken cancellationToken)
             {

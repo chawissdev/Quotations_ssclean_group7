@@ -23,7 +23,7 @@ namespace Application.Features.QODT01.Query
             public string? CurrCode { get; set; }
             public string? Status { get; set; }
             public string? StatusName { get; set; }
-            // Promotion type name (qo_pro_master.pro_type_id -> qo_pro_type.pro_name_tha).
+            // ชื่อประเภทโปรโมชัน (qo_pro_master.pro_type_id -> qo_pro_type.pro_name_tha)
             public string? ProType { get; set; }
         }
 
@@ -110,8 +110,7 @@ namespace Application.Features.QODT01.Query
                 left = left.Date;
                 right = right.Date;
                 return left > right ? left : right;
-            }        }
+            }
+        }
     }
 }
-
-

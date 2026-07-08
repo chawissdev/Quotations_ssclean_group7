@@ -9,6 +9,8 @@ using System.Threading.Tasks;
 
 namespace Application.Features.QODT01
 {
+    // หาแฟ้มราคา (qo_price_master) ที่ลูกค้าคนหนึ่งเข้าถึงได้ ตามเงื่อนไข customer_cond (ทุกคน/เฉพาะ/ยกเว้น)
+    // ใช้ทั้งตอนโหลดสินค้าให้เลือก (AvailableGoods) และตอนหาแฟ้มราคาหลักของใบเสนอราคาใหม่
     public static class PriceListResolver
     {
         private const string Ou = "1001";

@@ -264,17 +264,17 @@ namespace Application.Features.QODT01.DTO
         public string? CreatedBy { get; set; }
     }
 
-    // DTOs for QO Master / New Revision page (/qo/detail/:id)
+    // DTO สำหรับหน้ารายละเอียดใบเสนอราคา / สร้าง Revision ใหม่ (/qo/detail/:id)
 
     public class QoMasterDetailDTO
     {
-        // Customer info (from qo_ar_master)
+        // ข้อมูลลูกค้า (จาก qo_ar_master)
         public Guid ArMasterId { get; set; }
         public string ArCode { get; set; } = null!;
         public string? ArNameTha { get; set; }
         public string? ArName { get; set; }          // ชื่อลูกค้าตามภาษาผู้ใช้ — ใช้แสดงในหน้ารายละเอียดแทน ArNameTha ตรงๆ
 
-        // Latest quotation master (null if no qo_master exists yet)
+        // ใบเสนอราคา revision ล่าสุด (null = ลูกค้ายังไม่มี qo_master)
         public Guid? QoId { get; set; }
         public string? QoNo { get; set; }
         public int RevNo { get; set; }
@@ -314,13 +314,13 @@ namespace Application.Features.QODT01.DTO
         public decimal? NetAmt { get; set; }       // มูลค่าสุทธิ (หลังหักส่วนลด ก่อน VAT)
         public decimal? TotalAmt { get; set; }     // จำนวนเงินทั้งสิ้น
 
-        // Items from price list, merged with any saved qo_detail rows
+        // รายการสินค้าจากแฟ้มราคา รวมกับบรรทัด qo_detail ที่เคยบันทึกไว้
         public List<QoDetailItemDTO> Items { get; set; } = new();
 
-        // Available promotions for this customer
+        // โปรโมชันที่ลูกค้ารายนี้ใช้ได้
         public List<QoDetailProDTO> Promotions { get; set; } = new();
 
-        // Attachments
+        // เอกสารแนบ
         public List<QoDetailContentDTO> Contents { get; set; } = new();
     }
 

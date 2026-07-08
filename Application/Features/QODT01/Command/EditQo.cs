@@ -87,8 +87,8 @@ namespace Application.Features.QODT01.Command
 
                 // อัปเดตฟิลด์หลัก (ไม่แตะ QoNo/RevNo/IsMaxRev/RevisionRemark/Status)
                 master.QoSubType = request.QoSubType ?? master.QoSubType;
-                master.QoDate = request.QoDate.HasValue ? AsUnspecified(request.QoDate.Value) : master.QoDate;
-                master.EndDate = AsUnspecified(request.EndDate);
+                master.QoDate = request.QoDate.HasValue ? QoRevisionHelpers.AsUnspecified(request.QoDate.Value) : master.QoDate;
+                master.EndDate = QoRevisionHelpers.AsUnspecified(request.EndDate);
                 master.LeadTime = request.LeadTime;
                 master.PlId = request.PlId ?? master.PlId;
                 master.StaffCode = request.StaffCode ?? master.StaffCode;
@@ -128,7 +128,7 @@ namespace Application.Features.QODT01.Command
                 decimal grossAmtTotal = 0, netAmtTotal = 0, vatAmtTotal = 0, totalAmtTotal = 0;
                 bool anyChildRevised = false;
 
-                foreach (var item in splitItems.Where(x => x.Qty > 0 && !IsGeneratedFreeItem(x)))
+                foreach (var item in splitItems.Where(x => x.Qty > 0 && !QoRevisionHelpers.IsGeneratedFreeItem(x)))
                 {
                     decimal itemGross = item.UPriceEx * item.Qty;
                     decimal itemNet = itemGross;
@@ -305,17 +305,6 @@ namespace Application.Features.QODT01.Command
 
                 return master.QoId;
             }
-
-            private static bool IsGeneratedFreeItem(QoDetailItemDTO item)
-            {
-                return item.UPriceEx == 0 && item.UPriceList > 0;
-            }
-
-            private static DateTime AsUnspecified(DateTime value)
-                => DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
-
-            private static DateTime? AsUnspecified(DateTime? value)
-                => value.HasValue ? AsUnspecified(value.Value) : null;
 
         }
     }
