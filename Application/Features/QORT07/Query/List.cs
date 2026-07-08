@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 
 namespace Application.Features.QORT07.Query
 {
+    // ค้นหารายการแฟ้มราคาสำหรับหน้าขอเปลี่ยนแปลง/ตั้งราคา — คำนวณ CanNewRevision ต่อแถว, มีตัวกรองช่วงรหัสสินค้าเพิ่มจาก QORT05
     public class List
     {
         public class Query : IRequest<List<QoPriceListDTO>>
@@ -85,8 +86,8 @@ namespace Application.Features.QORT07.Query
                 if (request.RevNo.HasValue)
                     query = query.Where(x => x.RevNo == request.RevNo.Value);
 
-                // Latest revision uses max rev_no, not is_max_rev.
-                // Pending QORT07 revisions intentionally have no is_max_rev=true row until approval.
+                // Revision ล่าสุดดูจาก MAX(rev_no) ไม่ใช่ is_max_rev — เพราะ revision ที่ค้างรออนุมัติ
+                // จะยังไม่มีแถวไหน is_max_rev=true เลยจนกว่าจะอนุมัติ (ตั้งใจให้เป็นแบบนี้)
                 if (request.OnlyMaxRev == true)
                     query = query.Where(x => x.RevNo == _context.Set<QoPriceMaster>()
                         .Where(m => m.OuCode == "1001" && m.PlCode == x.PlCode)

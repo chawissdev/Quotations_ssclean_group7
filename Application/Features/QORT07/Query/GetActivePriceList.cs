@@ -60,7 +60,7 @@ namespace Application.Features.QORT07.Query
 
                 var masters = query.OrderBy(x => x.PlCode).ToList();
 
-                // Load items for each master
+                // โหลดรายการสินค้า/ลูกค้าของแต่ละแฟ้มราคา
                 foreach (var master in masters)
                 {
                     master.Items = await _context.Set<QoPriceDetail>()

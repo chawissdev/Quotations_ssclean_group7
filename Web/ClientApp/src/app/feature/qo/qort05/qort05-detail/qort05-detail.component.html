@@ -449,7 +449,7 @@
                   </td>
                 }
                 <td>{{ row.itemName }}</td>
-                <td>{{ row.productType }}</td>
+                <td>{{ productTypeKey(row.productType) | translate }}</td>
                 <td>{{ row.ratioSetupName ?? "-" }}</td>
                 <!-- ราคาขาย (เดิม): โหมดปกติแก้ได้ตาม isEditable; โหมด revision เป็นค่าอ่านอย่างเดียวเสมอ -->
                 <td class="text-right">

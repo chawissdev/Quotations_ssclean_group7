@@ -37,6 +37,7 @@ interface PendingItem {
   templateUrl: './qort05-detail.component.html'
 })
 export class Qort05DetailComponent implements OnInit {
+  // === State หลักของฟอร์ม ===
   // customerCond default '0' (ลูกค้าทั้งหมด) กันหน้าจอไม่มี radio ไหนถูกติ๊กไว้ตอนสร้างใหม่
   detail: QoPriceDetailHeaderDTO = { plId: '', items: [], customers: [], customerCond: '0' };
   master?: QoPriceMasterData;
@@ -67,6 +68,7 @@ export class Qort05DetailComponent implements OnInit {
     }));
   }
 
+  // === โหมด/เงื่อนไขแก้ไขของฟอร์ม (สร้างใหม่ / แก้ไข / ร่าง revision) ===
   // เอกสารยังไม่ถูกบันทึก: plId ว่าง หรือ เป็น Guid.Empty (00000000-...) ที่ backend ส่งมาในร่าง revision
   private get hasPlId(): boolean {
     const id = this.detail.plId;
@@ -141,6 +143,11 @@ export class Qort05DetailComponent implements OnInit {
   statusKeyFor = (status?: string): string => priceStatusLabelKey(status, 'QORT05');
   statusSeverityFor = (status?: string): PTagSeverity => priceStatusSeverity(status);
 
+  // ประเภทสินค้าในตารางรายการ — โชว์เป็นคำ (สินค้า/บริการ) แทนตัวย่อ F/S ที่เก็บใน DB (key เดียวกับ popup เลือกสินค้า)
+  productTypeKey = (productType?: string): string =>
+    productType === 'S' ? 'label.QORT05.TypeServices' : 'label.QORT05.TypeGoods';
+
+  // === Utility: แปลงวันที่ + snapshot ราคาเดิม ===
   // p-calendar ต้องการ Date object — แปลงจาก ISO string ที่ backend ส่งมา
   // ต้องเรียกทุกครั้งที่ this.detail ถูกแทนที่ด้วยข้อมูลใหม่จาก backend (ทั้งตอนโหลดและตอน save แล้ว reload)
   private coerceDates(): void {
@@ -179,6 +186,7 @@ export class Qort05DetailComponent implements OnInit {
     this.sv.products().subscribe(p => this.products = p);
   }
 
+  // === Popup เลือกสินค้า/บริการ (pendingItems) ===
   // products มาเป็น groups (สินค้า/บริการ) — flatten เป็น array เดียวสำหรับ popup เลือกรายการ (SelectListModalComponent)
   // typeLabel/brand/model/productTypeName/subType: ตาม requirement popup "เลือกเหมือนเลือกเอกสาร" — คอลัมน์ที่ไม่มีข้อมูลใน DB ปล่อยว่างไว้
   private flattenProducts(): any[] {
@@ -268,6 +276,7 @@ export class Qort05DetailComponent implements OnInit {
     this.pendingItems = this.pendingItems.filter(p => p !== pending);
   }
 
+  // === บันทึกฟอร์ม (save ปกติ / saveRevision / overlap confirm) ===
   save(forceOverlap = false): void {
     if (!this.validateBeforeSave()) return;
 
@@ -351,6 +360,7 @@ export class Qort05DetailComponent implements OnInit {
     });
   }
 
+  // === Validate ก่อนบันทึก (ตรงกับ ValidateRequest ฝั่ง backend) ===
   private validateBeforeSave(): boolean {
     if (this.requiresFutureStartDate && this.canEditRevisionStartDate && this.isPastOrNow(this.detail.startDate)) {
       this.ms.warning('label.QORT05.StartDateCannotBePast');
@@ -361,9 +371,9 @@ export class Qort05DetailComponent implements OnInit {
       return false;
     }
 
-    // ฟิลด์หลัก — เช็คทั้งโหมดปกติและโหมด revision
-    // เดิมมี `if (this.isRevision) return true;` ตัดจบตรงนี้ ทำให้ช่องพวกนี้ไม่ถูกเช็คเลยตอนสร้าง revision
-    // (อาศัยแค่ว่า UI ล็อกฟิลด์ไว้ - isHeaderEditable=false - แต่ endDate ยังแก้ได้อยู่ระหว่าง revision จริง ๆ)
+    // ฟิลด์หลัก — เช็คทั้งโหมดปกติและโหมด revision (ห้ามข้ามการเช็คตอน isRevision)
+    // เหตุผล: แม้ header ส่วนใหญ่จะถูกล็อกไว้ (isHeaderEditable=false) แต่ endDate ยังแก้ไขได้อยู่ระหว่าง revision จริง ๆ
+    // จึงต้อง validate ให้ครบทุกโหมด ไม่ใช่พึ่งแค่ UI ล็อกฟิลด์
     if (this.isNew && !this.plCodeAuto && !this.detail.plCode?.trim()) {
       this.ms.warning('label.QORT05.PleaseEnterPlCode');
       return false;
@@ -435,6 +445,7 @@ export class Qort05DetailComponent implements OnInit {
     return true;
   }
 
+  // === ยืนยัน/ยกเลิกเอกสาร (ปุ่ม action เฉพาะเอกสารที่บันทึกแล้ว — canSubmit/canCancel) ===
   confirm(): void {
     this.md.confirm('label.QORT05.ConfirmSubmit').pipe(
       filter(c => c),
@@ -446,7 +457,7 @@ export class Qort05DetailComponent implements OnInit {
   }
 
   cancel(): void {
-    // ฟอร์มยืนยัน + เหตุผลการยกเลิก รวมอยู่ใน modal เดียว (CancelReasonComponent) แทน md.confirm + window.prompt เดิม
+    // เปิด modal ให้กรอกเหตุผลการยกเลิก (บังคับกรอก) พร้อมยืนยันในหน้าต่างเดียว (CancelReasonComponent)
     this.md.openComponent({
       content: CancelReasonComponent,
       header: this.translate.instant('label.QORT05.CancelDocHeader'),
@@ -462,6 +473,7 @@ export class Qort05DetailComponent implements OnInit {
     });
   }
 
+  // === จัดการตารางรายการสินค้า (เพิ่ม/ลบ) ===
   // commit สินค้า/บริการที่เลือกไว้ใน pendingItems (จาก popup) เข้าตารางหลักทีเดียว
   addItem(): void {
     if (!this.pendingItems.length) {
@@ -513,6 +525,7 @@ export class Qort05DetailComponent implements OnInit {
     }
   }
 
+  // === จัดการตารางลูกค้า (เพิ่ม/ลบ) ===
   // เปิด popup เลือกลูกค้าแบบ multi-select — ไม่มี field เพิ่มเติมต่อรายการ จึง commit เข้าตารางหลักทันทีที่ปิด popup
   openCustomerPicker(): void {
     const existingArCodes = this.detail.customers.filter(c => c.rowState !== 3).map(c => c.arCode);
@@ -601,6 +614,7 @@ export class Qort05DetailComponent implements OnInit {
     }
   }
 
+  // === นำทาง/รีโหลด ===
   back(): void {
     this.router.navigate(['qo/qort05']);
   }

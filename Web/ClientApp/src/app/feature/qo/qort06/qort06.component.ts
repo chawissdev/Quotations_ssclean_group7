@@ -24,7 +24,7 @@ export class Qort06Component implements OnInit {
   get canApprove(): boolean { return this.currentStatus === 'W'; }
   get canReject(): boolean { return this.currentStatus === 'W'; }
   get canRevokeApprove(): boolean { return this.currentStatus === 'A'; }
-  get canCancel(): boolean { return this.currentStatus === 'W'}
+  get canCancel(): boolean { return this.currentStatus === 'W'; }
 
   // p-tag สถานะ
   statusKey = (status?: string): string => priceStatusLabelKey(status, 'QORT06');
@@ -138,7 +138,7 @@ export class Qort06Component implements OnInit {
   cancelSelected(): void {
     if (!this.selectedRows.length) return;
     const ids = this.selectedRows.map(r => r.plId);
-    // ฟอร์มยืนยัน + เหตุผลการยกเลิก รวมอยู่ใน modal เดียว (CancelReasonComponent) แทน window.prompt + md.confirm เดิม
+    // เปิด modal ให้กรอกเหตุผลการยกเลิก (บังคับกรอก) พร้อมยืนยันในหน้าต่างเดียว (CancelReasonComponent)
     this.md.openComponent({
       content: CancelReasonComponent,
       header: this.translate.instant('label.QORT06.CancelHeader'),

@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 
 namespace Application.Features.QORT06.Query
 {
+    // ค้นหารายการแฟ้มราคาสำหรับผู้อนุมัติ — default เฉพาะสถานะรออนุมัติ (W), ตัวกรองครบกว่า QORT05 (ช่วงรหัส/ช่วงวันที่)
     public class List
     {
         public class Query : IRequest<List<QoPriceListDTO>>
@@ -109,8 +110,8 @@ namespace Application.Features.QORT06.Query
 
                 if (request.RevNo.HasValue)
                     query = query.Where(x => x.RevNo == request.RevNo.Value);
-                // Latest revision uses max rev_no, not is_max_rev.
-                // Pending QORT07 revisions intentionally have no is_max_rev=true row until approval.
+                // Revision ล่าสุดดูจาก MAX(rev_no) ไม่ใช่ is_max_rev — เพราะ revision ที่ค้างรออนุมัติจาก QORT07
+                // จะยังไม่มีแถวไหน is_max_rev=true เลยจนกว่าจะอนุมัติ (ตั้งใจให้เป็นแบบนี้)
                 if (request.OnlyMaxRev == true)
                     query = query.Where(x => x.RevNo == _context.Set<QoPriceMaster>()
                         .Where(m => m.OuCode == "1001" && m.PlCode == x.PlCode && m.Status == status)

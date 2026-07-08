@@ -58,10 +58,8 @@ export class Qort07Component implements OnInit {
     this.router.navigate(['qo/qort05/detail'], { state: { plId: row.plId } });
   }
 
-  // กดปุ่ม "+" ที่หน้า list:
-  // เดิม = สร้าง revision ทันทีใน DB แล้วค่อยเข้า detail (ผู้ใช้ยังไม่ได้เลือก "การแก้ไข" รายบรรทัดเลย)
-  // ใหม่ = ยังไม่สร้างใน DB แต่เข้า qort05-detail ใน "โหมดสร้าง revision" (ส่ง sourcePlId ไป)
-  //        หน้า detail จะโชว์ dropdown การแก้ไข (revision_flag) รายบรรทัด และจะ "สร้าง revision จริง" ตอนกดบันทึกเท่านั้น
+  // กดปุ่ม "+": ยังไม่สร้าง revision ใน DB ทันที แต่เข้า qort05-detail ใน "โหมดสร้าง revision" (ส่ง sourcePlId ไป)
+  // หน้า detail จะโชว์ dropdown การแก้ไข (revision_flag) ให้เลือกรายบรรทัดก่อน แล้วค่อย "สร้าง revision จริง" ตอนกดบันทึกเท่านั้น
   createRevision(row: QoPriceListDTO): void {
     this.md.confirm(this.translate.instant('label.QORT07.ConfirmCreateRevision', { 0: row.plCode })).pipe(
       filter(c => c)

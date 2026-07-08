@@ -63,6 +63,4 @@ namespace Application.Features.QORT06.Command
             }
         }
     }
-
-    
 }

@@ -22,13 +22,13 @@ namespace Application.Features.QORT07.Command
         {
             public Guid SourcePlId { get; set; }   // แฟ้มราคาต้นฉบับ (status=A, is_max_rev=true)
 
-            // Fields that can be overridden
+            // ฟิลด์ที่แก้ไขได้ตอนสร้าง revision ใหม่
             public DateTimeOffset? StartDate { get; set; }
             public DateTimeOffset? EndDate { get; set; }   // แก้ได้แต่ห้ามย้อนหลัง
             public string? Remark { get; set; }
             public string? CustomerCond { get; set; }
 
-            // Items with revision_flag per row
+            // รายการสินค้า/ลูกค้า พร้อม revision_flag รายบรรทัด (N/E/D/A)
             public List<QoPriceItemDTO> Items { get; set; } = new();
             public List<QoPriceArDTO> Customers { get; set; } = new();
         }
@@ -41,7 +41,7 @@ namespace Application.Features.QORT07.Command
 
             public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
             {
-                // Load source price list
+                // โหลดแฟ้มราคาต้นฉบับ
                 var source = await _context.Set<QoPriceMaster>()
                     .FirstOrDefaultAsync(x => x.PlId == request.SourcePlId, cancellationToken)
                     ?? throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05020");
@@ -51,7 +51,7 @@ namespace Application.Features.QORT07.Command
                 if (source.Status != "A")
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05021");
 
-                // Concurrency check: is_max_rev must still be true
+                // เช็ค concurrency: is_max_rev ต้องยังเป็น true อยู่ (กันแย่งกันสร้าง revision ซ้อนกัน)
                 if (!source.IsMaxRev)
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05022");
 
@@ -68,25 +68,25 @@ namespace Application.Features.QORT07.Command
                         throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05024");
                 }
 
-                // Validate end_date
+                // ตรวจสอบ end_date ที่ผู้ใช้แก้ (ห้ามย้อนหลัง, ห้ามน้อยกว่า start_date)
                 if (request.EndDate.HasValue && request.EndDate.Value < now)
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05024");
                 if (request.EndDate.HasValue && newStartDate.HasValue && request.EndDate.Value < newStartDate.Value)
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05024");
 
-                // Find last rev_no for this pl_code
+                // หา rev_no ล่าสุดของ pl_code นี้ เพื่อ +1 ให้ revision ใหม่
                 var lastRevNo = await _context.Set<QoPriceMaster>()
                     .Where(x => x.OuCode == source.OuCode && x.PlCode == source.PlCode)
                     .MaxAsync(x => x.RevNo, cancellationToken);
 
-                // Set old source is_max_rev = false
+                // ปิด is_max_rev ของต้นฉบับเดิมก่อน (ให้เหลือ max_rev แถวเดียวต่อ pl_code เสมอ)
                 source.IsMaxRev = false;
                 await _context.SaveChangesAsync(cancellationToken);
 
-                // Detach source so the new entity (same OuCode/PlCode alternate key) can be tracked
+                // Detach ต้นฉบับออกจาก tracking ก่อน เพื่อให้ entity ใหม่ (alternate key OuCode/PlCode ซ้ำกับต้นฉบับ) ถูก track ได้
                 _context.Entry(source).State = EntityState.Detached;
 
-                // Create new revision master
+                // สร้าง master ของ revision ใหม่ (clone ค่าจากต้นฉบับ, rev_no+1, status เริ่มที่ N)
                 var newMaster = new QoPriceMaster
                 {
                     OuCode = source.OuCode,
@@ -145,10 +145,10 @@ namespace Application.Features.QORT07.Command
                         .ToListAsync(cancellationToken);
                 }
 
-                // Create detail records (บังคับ business rule ตาม revision_flag ที่ backend อีกชั้น)
+                // สร้างรายการสินค้า (บังคับ business rule ตาม revision_flag ที่ backend อีกชั้น)
                 CreateDetails(newMaster, itemsToCreate, sourceById);
 
-                // Create customer records
+                // สร้างรายการลูกค้า
                 CreateCustomers(newMaster, customersToCreate);
 
                 await _context.SaveChangesAsync(cancellationToken);

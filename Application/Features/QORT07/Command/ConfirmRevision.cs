@@ -40,7 +40,7 @@ namespace Application.Features.QORT07.Command
 
                 master.Status = "W";
 
-                // Update line_status เฉพาะที่เป็น N → W (ไม่เปลี่ยน C)
+                // อัปเดต line_status เฉพาะที่เป็น N → W (ไม่แตะแถวที่เป็น C)
                 var items = await _context.Set<QoPriceDetail>()
                     .Where(x => x.PlId == request.PlId && x.LineStatus == "N")
                     .ToListAsync(cancellationToken);

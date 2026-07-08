@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 
 namespace Application.Features.QORT07.Query
 {
+    // โหลด dropdown ของหน้าจอ QORT07 (สกุลเงิน/แฟ้มราคา/รหัสสินค้า สำหรับตัวกรองค้นหา)
     public class Master
     {
         public class MasterData

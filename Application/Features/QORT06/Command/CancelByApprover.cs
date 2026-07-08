@@ -39,7 +39,7 @@ namespace Application.Features.QORT06.Command
 
                 foreach (var master in records)
                 {
-                    //Approver can only cancel when status is W (Waiting for approval)
+                    // ผู้อนุมัติยกเลิกได้เฉพาะสถานะ W (รออนุมัติ) เท่านั้น
                     if (master.Status != "W")
                         throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT05011", master.PlCode);
 
