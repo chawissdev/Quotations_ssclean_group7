@@ -106,6 +106,7 @@ namespace Application.Features.QORT06.Command
                             && d.RatioSetupId == item.RatioSetupId
                             && m.PlId != master.PlId
                             && m.Status == "A"
+                            && m.IsMaxRev == true
                             && m.StartDate < master.EndDate
                             && m.EndDate > master.StartDate
                         select new { m.PlCode, m.RevNo }
