@@ -27,14 +27,9 @@ export class QoDetailComponent implements OnInit {
   displayPrintDialog = false;
   showVat = false;
   selectedVatType = 'I';
-  vatTypes = [
-    { value: 'E', text: 'Exclude VAT' },
-    { value: 'I', text: 'Include VAT' },
-    { value: 'N', text: 'No VAT' }
-  ];
+  vatTypes: { value: string; text: string }[] = [];
   printData?: any;
 
-  
   get statusSeverity(): 'success' | 'warning' | 'info' | 'danger' | undefined {
     switch (this.detail?.status) {
       case 'A': return 'success';   
@@ -46,7 +41,6 @@ export class QoDetailComponent implements OnInit {
     }
   }
 
-  
   get statusKey(): string {
     switch (this.detail?.status) {
       case 'N': return 'label.QODT01.StatusN';
@@ -94,7 +88,6 @@ export class QoDetailComponent implements OnInit {
     return !!this.detail?.qoId && !this.isRevisionMode && (this.detail?.status === 'N' || this.detail?.status === 'R');
   }
 
-  
   previewResult?: PreviewDiscountResult;
   previewLoading = false;
   previewDirty = false;
@@ -124,9 +117,20 @@ export class QoDetailComponent implements OnInit {
     private ms: NotifyService,
     private translate: TranslateService
   ) {
-    
     this.previewTrigger$.pipe(debounceTime(300)).subscribe(() => this.runPreview());
-    this.translate.onLangChange.subscribe(() => this.buildPriceListOptions());
+    this.buildVatTypes();
+    this.translate.onLangChange.subscribe(() => {
+      this.buildPriceListOptions();
+      this.buildVatTypes();
+    });
+  }
+
+  private buildVatTypes(): void {
+    this.vatTypes = [
+      { value: 'E', text: this.translate.instant('label.QODT01.VatExclude') },
+      { value: 'I', text: this.translate.instant('label.QODT01.VatInclude') },
+      { value: 'N', text: this.translate.instant('label.QODT01.VatNone') }
+    ];
   }
 
   ngOnInit(): void {
@@ -137,8 +141,6 @@ export class QoDetailComponent implements OnInit {
     }
   }
 
-  
-  
   private coerceDates(): void {
     if (!this.detail) return;
     if (this.detail.qoDate) this.detail.qoDate = new Date(this.detail.qoDate) as any;
@@ -165,7 +167,6 @@ export class QoDetailComponent implements OnInit {
     const today = this.todayOnly();
     return !!startDate && !!endDate && startDate <= today && endDate >= today;
   }
-
 
   private currentLang(): string {
     return (this.translate.currentLang || this.translate.defaultLang || 'TH').toUpperCase();
@@ -204,7 +205,6 @@ export class QoDetailComponent implements OnInit {
     });
   }
 
-  
   triggerPreview(): void {
     this.previewTrigger$.next();
   }
@@ -240,7 +240,6 @@ export class QoDetailComponent implements OnInit {
     });
   }
 
-  
   private mergePromoPriceLines(): void {
     if (!this.detail) return;
     const items = this.detail.items ?? [];
@@ -264,7 +263,6 @@ export class QoDetailComponent implements OnInit {
     this.detail.items = kept;
   }
 
-  
   private applyPromoPriceSplit(promoPrices: PromoPriceItem[]): void {
     if (!this.detail) return;
     for (const pp of promoPrices) {
@@ -292,17 +290,14 @@ export class QoDetailComponent implements OnInit {
     }
   }
 
-  
   private removeFreeGoodLines(): void {
     if (!this.detail) return;
     this.detail.items = this.detail.items.filter(i => !((i.itemDesc ?? '').includes('(Free)')));
   }
 
-  
   private applyFreeGoods(freeGoods: FreeGoodItem[]): void {
     if (!this.detail) return;
     for (const fg of freeGoods) {
-      
       const g = this.availableGoodsList?.find(x => x.itemId === fg.itemId);
       this.detail.items.push({
         itemId: fg.itemId,
@@ -323,7 +318,6 @@ export class QoDetailComponent implements OnInit {
     }
   }
 
-  
   loadDropdownData(): void {
     forkJoin({
       priceLists: this.sv.availablePriceLists(this.detail?.arCode, this.detail?.plId),
@@ -375,8 +369,6 @@ export class QoDetailComponent implements OnInit {
   }
 
   private refreshAvailableGoodsToAdd(): void {
-    
-    
     const usedItemIds = new Set(
       (this.detail?.items ?? []).filter(i => !this.isFreeItem(i)).map(i => i.itemId)
     );
@@ -388,14 +380,12 @@ export class QoDetailComponent implements OnInit {
     this.availablePromotionsToAdd = this.availablePromotionsList.filter(p => !usedProIds.has(p.proId));
   }
 
-  
   private isFreeItem(item: any): boolean {
     const itemDesc = item?.itemDesc ?? '';
     const hasFreeText = itemDesc.includes('(Free)');
     return hasFreeText || ((item?.uPriceEx ?? 0) === 0 && ((item?.uPriceEx ?? 0) * (item?.qty ?? 0)) === 0);
   }
 
-  
   isPromoPriceLine(item: any): boolean {
     return (item?.itemDesc ?? '').includes('(Promotion Price)');
   }
@@ -418,7 +408,6 @@ export class QoDetailComponent implements OnInit {
   }
 
   onPriceChange(item: any): void {
-    
     if (item.uPriceEx !== item.uPriceList) {
       item.revisionFlag = true;
     }
@@ -435,12 +424,6 @@ export class QoDetailComponent implements OnInit {
     this.refreshDerivedState();
   }
 
-  
-  
-  
-
-  
-  
   unitDisplay(item: any): string {
     if (item.ratioSetupName) return item.ratioSetupName;
     if (item.unitCode) return item.unitCode + (item.unitName ? ' - ' + item.unitName : '');
@@ -462,7 +445,6 @@ export class QoDetailComponent implements OnInit {
     this.ms.info(this.translate.instant('label.QODT01.DeleteItemSuccess'));
   }
 
-  
   addItemDescToMaster(item: any): void {
     if (!item.itemDesc || !item.itemDesc.trim()) {
       this.ms.warning(this.translate.instant('label.QODT01.ItemDescRequired'));
@@ -509,7 +491,6 @@ export class QoDetailComponent implements OnInit {
     this.ms.info(this.translate.instant('label.QODT01.DeleteContentSuccess'));
   }
 
-
   runContentCleanup(dryRun: boolean): void {
     const action: 'check' | 'delete' = dryRun ? 'check' : 'delete';
     const execute = () => {
@@ -550,25 +531,21 @@ export class QoDetailComponent implements OnInit {
   validateForm(): boolean {
     if (!this.detail) return false;
 
-    
     if (this.isRevisionMode && !this.revisionRemark.trim()) {
       this.ms.warning(this.translate.instant('label.QODT01.RevisionRemarkRequired'));
       return false;
     }
 
-    
-    
     if (!this.detail.qoDate) {
       this.ms.warning(this.translate.instant('label.QODT01.QoDateRequired'));
       return false;
     }
 
     if (!this.detail.plId) {
-      this.ms.warning('กรุณาเลือกแฟ้มราคา');
+      this.ms.warning(this.translate.instant('label.QODT01.PriceListRequired'));
       return false;
     }
 
-    
     const hasActiveItems = this.detail.items.some(x => x.qty > 0);
     if (!hasActiveItems) {
       this.ms.warning(this.translate.instant('label.QODT01.MinOneItemRequired'));
@@ -578,20 +555,16 @@ export class QoDetailComponent implements OnInit {
     const hasEndDate = !!this.detail.endDate;
     const hasLeadTime = !!this.detail.leadTime && this.detail.leadTime > 0;
 
-    
-    
     if (!hasEndDate && !hasLeadTime) {
       this.ms.warning(this.translate.instant('label.QODT01.EndDateOrLeadTimeRequired'));
       return false;
     }
 
-    
     if (hasEndDate && hasLeadTime) {
       this.ms.warning(this.translate.instant('label.QODT01.EndDateOrLeadTimeOnlyOne'));
       return false;
     }
 
-    
     if (hasEndDate) {
       const qoDate = this.detail.qoDate ? new Date(this.detail.qoDate) : new Date();
       const endDate = new Date(this.detail.endDate!);
@@ -603,7 +576,6 @@ export class QoDetailComponent implements OnInit {
         return false;
       }
 
-      
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       if (endDate < today) {
@@ -615,8 +587,6 @@ export class QoDetailComponent implements OnInit {
     return true;
   }
 
-  
-  
   openSaveDialog(): void {
     if (!this.validateForm()) return;
     
@@ -628,34 +598,28 @@ export class QoDetailComponent implements OnInit {
   save(): void {
     if (!this.detail) return;
 
-    
     this.removeFreeGoodLines();
 
     this.loading = true;
 
     if (this.isRevisionMode || !this.detail.qoId) {
-      
       this.detail.revisionRemark = this.revisionRemark;
       this.sv.saveRevision(this.detail).subscribe({
         next: () => this.handleSaveSuccess(),
         error: () => {
-          
           this.loading = false;
         }
       });
     } else {
-      
       this.sv.editQo(this.detail).subscribe({
         next: () => this.handleSaveSuccess(),
         error: () => {
-          
           this.loading = false;
         }
       });
     }
   }
 
-  
   private handleSaveSuccess(): void {
     this.ms.success(this.translate.instant('label.QODT01.SaveSuccess'));
     this.isRevisionMode = false;
@@ -667,7 +631,7 @@ export class QoDetailComponent implements OnInit {
     if (!this.selectedPromotionToAdd || !this.detail) return;
 
     if (!this.isPromotionActiveToday(this.selectedPromotionToAdd)) {
-      this.ms.warning('Promotion is expired.');
+      this.ms.warning(this.translate.instant('label.QODT01.PromotionExpired'));
       this.selectedPromotionToAdd = null;
       this.refreshAvailablePromotionsToAdd();
       return;
@@ -697,7 +661,6 @@ export class QoDetailComponent implements OnInit {
     this.ms.success(this.translate.instant('label.QODT01.AddPromotionSuccess'));
   }
 
-  
   removePromotion(index: number): void {
     this.detail?.promotions.splice(index, 1);
     this.refreshAvailablePromotionsToAdd();
@@ -708,7 +671,6 @@ export class QoDetailComponent implements OnInit {
   addProduct(): void {
     if (!this.selectedProductToAdd || !this.detail) return;
 
-    
     const existing = this.detail.items.find(item => item.itemId === this.selectedProductToAdd.itemId && !this.isFreeItem(item));
     if (existing) {
       if (existing.qty === 0) {
@@ -750,7 +712,6 @@ export class QoDetailComponent implements OnInit {
     this.router.navigate(['qo/qodt01']);
   }
 
-  
   private formatMessageParams(message: string, params?: string[] | null): string {
     if (!params?.length) return message;
     return params.reduce((result, value, index) => {
@@ -811,7 +772,6 @@ export class QoDetailComponent implements OnInit {
     });
   }
 
-  
   openCancelDialog(): void {
     if (!this.detail?.qoId) return;
     this.md.openComponent({
@@ -845,7 +805,7 @@ export class QoDetailComponent implements OnInit {
       },
       error: (err) => {
         this.loading = false;
-        this.ms.error('ไม่สามารถโหลดข้อมูลสำหรับพิมพ์รายงานได้');
+        this.ms.error(this.translate.instant('label.QODT01.LoadPrintDataError'));
       }
     });
   }

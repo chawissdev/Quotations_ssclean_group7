@@ -13,7 +13,6 @@ import { Subscription } from 'rxjs';
 export class Qodt01Component implements OnInit, OnDestroy {
   list: QoQodt01ListDTO[] = [];
   
-  
   filter: Qodt01ListQuery = { onlyRevision: true };
   allList: QoQodt01ListDTO[] = [];
   allArCodes: string[] = [];
@@ -25,12 +24,10 @@ export class Qodt01Component implements OnInit, OnDestroy {
   statusToSuggestions: any[] = [];
   paymentSuggestions: any[] = [];
   
-  
   statusOptions: { label: string; value: string }[] = [];
   soSubtypeOptions: { label: string; value: any }[] = [];
   paymentOptions: { label: string; value: any }[] = [];
 
-  
   statusKey = (status?: string): string => {
     switch (status) {
       case 'N': return 'label.QODT01.StatusN';
@@ -78,7 +75,6 @@ export class Qodt01Component implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    
     this.langChangeSubscription = this.i18n.onLangChanged.subscribe(() => {
       this.statusOptions = [
         { label: this.translate.instant('label.ALL.All'), value: '' },
@@ -125,12 +121,10 @@ export class Qodt01Component implements OnInit, OnDestroy {
     this.search();
   }
 
-  
   openDetail(row: QoQodt01ListDTO): void {
     this.router.navigate(['qo/detail', row.arMasterId]);
   }
 
-  
   canCreateNewRevision(row: QoQodt01ListDTO): boolean {
     return row.status === 'A' && row.isMaxRev === true;
   }

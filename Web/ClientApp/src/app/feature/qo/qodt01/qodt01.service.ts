@@ -15,8 +15,6 @@ export class Qodt01Service {
 
   master = () => this.http.get<any>('qodt01/master');
 
-  
-  
   customersForNewQuote = (): Observable<CustomerForNewQuote[]> =>
     this.http.post<CustomerForNewQuote[]>('qodt01/customers-for-new-quote', {});
 
@@ -29,13 +27,9 @@ export class Qodt01Service {
   saveRevision = (data: QoMasterDetailDTO): Observable<string> =>
     this.http.post<string>('qodt01/save-revision', data);
 
-  
   editQo = (data: QoMasterDetailDTO): Observable<string> =>
     this.http.post<string>('qodt01/edit', data);
 
-  
-  
-  
   submit = (qoId: string): Observable<string> =>
     this.http.post('qodt01/submit', { qoId }, { responseType: 'text' });
 
@@ -81,8 +75,6 @@ export class Qodt01Service {
   availableUnits = (): Observable<AvailableUnit[]> =>
     this.http.get<AvailableUnit[]>('qodt01/available-units');
 
-  
-  
   previewDiscount = (items: QoDetailItemDTO[], selectedProIds: string[], arCode?: string): Observable<PreviewDiscountResult> =>
     this.http.post<PreviewDiscountResult>('qodt01/preview-discount', { items, selectedProIds, arCode });
 

@@ -128,7 +128,6 @@
           </section>
         </div>
 
-        
         <div class="field qo-field" *ngIf="isRevisionMode">
           <label for="remark">{{ 'label.QODT01.RevisionRemark' | translate }} <span class="text-red-500">*</span></label>
           <textarea id="remark" pInputTextarea rows="2" [(ngModel)]="revisionRemark" [placeholder]="'label.QODT01.RevisionRemarkPlaceholder' | translate" class="p-inputtext-sm"></textarea>
@@ -165,7 +164,6 @@
 
       <div class="qo-tabs-wrap">
 
-      
       <p-tabView class="tabview-custom">
         
         <p-tabPanel [header]="'label.QODT01.PromotionTab' | translate" leftIcon="pi pi-tags">
@@ -203,7 +201,6 @@
           </p-table>
         </p-tabPanel>
 
-        
         <p-tabPanel [header]="'label.QODT01.ProductTab' | translate" leftIcon="pi pi-shopping-cart">
           <div class="flex justify-content-end align-items-center gap-2 mb-3">
             <p-dropdown [options]="availableGoodsToAdd" [(ngModel)]="selectedProductToAdd" optionLabel="displayName"
@@ -296,13 +293,12 @@
           </div>
         </p-tabPanel>
 
-        
         <p-tabPanel [header]="'label.QODT01.AttachmentTab' | translate" leftIcon="pi pi-paperclip">
           <div class="flex justify-content-between align-items-center mb-3">
             <span class="text-secondary">{{ 'label.QODT01.AttachmentDesc' | translate }}</span>
             <div class="flex gap-2 align-items-center">
-              <button pButton label="Check Cleanup" icon="pi pi-search" class="p-button-secondary action-button w-auto" [disabled]="cleanupAction !== null" (click)="runContentCleanup(true)"></button>
-              <button pButton label="Delete Orphans" icon="pi pi-trash" class="p-button-danger action-button w-auto" [disabled]="cleanupAction !== null" (click)="runContentCleanup(false)"></button>
+              <button pButton [label]="'label.QODT01.CheckCleanupButton' | translate" icon="pi pi-search" class="p-button-secondary action-button w-auto" [disabled]="cleanupAction !== null" (click)="runContentCleanup(true)"></button>
+              <button pButton [label]="'label.QODT01.DeleteOrphansButton' | translate" icon="pi pi-trash" class="p-button-danger action-button w-auto" [disabled]="cleanupAction !== null" (click)="runContentCleanup(false)"></button>
               <input type="file" style="display:none" #fileInput (change)="onUpload($event)">
               <button pButton [label]="'label.QODT01.UploadDocument' | translate" icon="pi pi-upload" class="p-button-primary action-button w-auto" (click)="fileInput.click()"></button>
             </div>
@@ -344,8 +340,6 @@
         </p-tabPanel>
       </p-tabView>
 
-      
-      
       <div class="qo-summary-wrap flex flex-wrap  gap-4 mt-3 p-3">
         <div class="flex align-items-center gap-2">
           <button pButton type="button" icon="pi pi-refresh" class="p-button-outlined action-button w-auto" (click)="refreshPreview()" [disabled]="previewLoading">
@@ -380,9 +374,6 @@
       </div>
       </div>
 
-      
-
-      
       <p-dialog [header]="'label.QODT01.PrintFormatHeader' | translate" [(visible)]="displayPrintDialog" [modal]="true" [style]="{width: '450px'}" [draggable]="false" [resizable]="false">
         <div class="flex flex-column gap-3 py-2">
           <div class="font-semibold text-color-secondary">{{ 'label.QODT01.PrintFormatDesc' | translate }}</div>
@@ -400,7 +391,7 @@
 
           <div *ngIf="showVat" class="flex flex-column gap-2 ml-4 mt-2">
             <label for="vatTypeSelect" class="block font-semibold">{{ 'label.QODT01.VatTypeLabel' | translate }} <span class="text-red-500">*</span></label>
-            <p-dropdown id="vatTypeSelect" [options]="vatTypes" [(ngModel)]="selectedVatType" optionLabel="text" optionValue="value" placeholder="select" appendTo="body" styleClass="w-full"></p-dropdown>
+            <p-dropdown id="vatTypeSelect" [options]="vatTypes" [(ngModel)]="selectedVatType" optionLabel="text" optionValue="value" [placeholder]="'label.ALL.PleaseSelect' | translate" appendTo="body" styleClass="w-full"></p-dropdown>
           </div>
         </div>
 
