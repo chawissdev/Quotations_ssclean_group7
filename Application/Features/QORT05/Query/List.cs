@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 
 namespace Application.Features.QORT05.Query
 {
+    // ค้นหารายการแฟ้มราคา + คำนวณ CanNewRevision (default หน้า list โชว์เฉพาะ rev ล่าสุดผ่าน OnlyMaxRev)
     public class List
     {
         public class Query : IRequest<List<QoPriceListDTO>>

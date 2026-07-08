@@ -23,7 +23,13 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
   master!: QoArMasterData;
   mode: 'edit' | 'approve' = 'edit';
   isDirty = false;
-  autoCode = true;
+
+  // toggle รหัสลูกค้า auto/manual — ใช้เฉพาะตอนสร้างเอกสารใหม่ (!isExisting); true = ให้ backend gen ให้เหมือนเดิม (pattern เดียวกับ QORT05 plCodeAuto)
+  arCodeAuto = true;
+  // ปิด auto → เคลียร์ค่าเดิมทิ้ง กันรหัสที่ backend เคย auto-fill ไว้ค้างตอนสลับกลับมา auto
+  onArCodeAutoChange(): void {
+    if (this.arCodeAuto) this.ar.arCode = '';
+  }
 
   activeTab = 0;
 
@@ -132,7 +138,12 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
     if (!this.validateRequiredFields()) return;
 
     this.coerceNumericFields();
-    this.sv03.save(this.ar).pipe(
+    // ส่งรหัสที่กรอกเองเฉพาะตอนสร้างใหม่+ปิด auto เท่านั้น ไม่งั้นปล่อยให้ backend gen ให้เหมือนเดิม (pattern เดียวกับ QORT05)
+    const payload: Partial<QoArDetailDTO> = {
+      ...this.ar,
+      arCode: (!this.isExisting && !this.arCodeAuto) ? this.ar.arCode?.trim() : undefined,
+    };
+    this.sv03.save(payload).pipe(
       switchMap(id => this.sv03.detail(id))
     ).subscribe(detail => {
       this.ar = detail;
@@ -146,6 +157,10 @@ export class Qort03DetailComponent implements OnInit, OnDestroy {
   private validateRequiredFields(): boolean {
     const missing: string[] = [];
 
+    // สร้างใหม่ + ปิด auto → ต้องกรอกรหัสลูกค้าเอง (pattern เดียวกับ QORT05 plCode)
+    if (!this.isExisting && !this.arCodeAuto && !this.ar.arCode?.trim()) {
+      missing.push(this.translate.instant('label.QORT03.ArCode'));
+    }
     if (!this.ar.groupCode) missing.push(this.translate.instant('label.QORT03.GroupCode'));
     if (!this.ar.effective) missing.push(this.translate.instant('label.QORT03.Effective'));
     if (!this.ar.arNameTha?.trim()) missing.push(this.translate.instant('label.QORT03.ArNameTha'));

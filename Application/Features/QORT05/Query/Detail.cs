@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 
 namespace Application.Features.QORT05.Query
 {
+    // โหลดแฟ้มราคา 1 รายการ พร้อมรายการสินค้า/ลูกค้า (อ่านอย่างเดียว — AsNoTracking)
     public class Detail
     {
         public class Query : IRequest<QoPriceDetailHeaderDTO>

@@ -42,10 +42,10 @@
                 <div class="col-12 lg:col-3">
                     <label class="block mb-1 font-medium">{{ 'label.QORT03.ArCode' | translate }}</label>
                     <div class="flex align-items-center gap-2" style="height: 2.75rem;">
-                        <textbox [(ngModel)]="ar.arCode" [disabled]="true" [hasLabel]="false" class="flex-1"
-                            [placeholder]="'label.QORT03.PlaceholderAutoGenerate' | translate"></textbox>
+                        <textbox [(ngModel)]="ar.arCode" [disabled]="isExisting || arCodeAuto" [hasLabel]="false" class="flex-1"
+                            [placeholder]="(arCodeAuto ? 'label.QORT03.PlaceholderAutoGenerate' : 'label.QORT03.ArCode') | translate"></textbox>
                         <div class="flex align-items-center gap-1 white-space-nowrap">
-                            <p-checkbox [(ngModel)]="autoCode" [binary]="true" inputId="autoCode" [disabled]="isExisting"></p-checkbox>
+                            <p-checkbox [(ngModel)]="arCodeAuto" [binary]="true" inputId="autoCode" [disabled]="isExisting" (onChange)="onArCodeAutoChange()"></p-checkbox>
                             <label for="autoCode">{{ 'label.QORT03.Auto' | translate }}</label>
                         </div>
                     </div>

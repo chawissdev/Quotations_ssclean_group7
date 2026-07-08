@@ -12,7 +12,7 @@
                 </div>
                 <div class="col-12 lg:col-3">
                     <p-dropdown appendTo="body" [(ngModel)]="filter.typeCode" [options]="master?.ddlArType ?? []"
-                        optionLabel="text" optionValue="value" placeholder="กลุ่มลูกค้า"
+                        optionLabel="text" optionValue="value" [placeholder]="'label.QORT03.TypeCode' | translate"
                         [showClear]="true" styleClass="w-full">
                     </p-dropdown>
                 </div>

@@ -17,6 +17,8 @@ namespace Application.Features.QORT03.Command
         public class Command : ICommand<Guid>
         {
             public Guid ArMasterId { get; set; }
+            // รหัสลูกค้าที่ผู้ใช้กรอกเอง (ปิด auto) — ใช้เฉพาะตอนสร้างใหม่ (ArMasterId = Guid.Empty); ว่าง/null = ให้ระบบ gen ให้เหมือนเดิม
+            public string? ArCode { get; set; }
             public string? PrefixCode { get; set; }
             public string? ArNameTha { get; set; }
             public string? ArNameEng { get; set; }
@@ -87,7 +89,7 @@ namespace Application.Features.QORT03.Command
 
                 QoArMaster ar;
 
-                // สร้างใหม่: กันชื่อซ้ำ → gen ar_code → ตั้ง status N
+                // สร้างใหม่: กันชื่อซ้ำ → กันรหัสซ้ำ (ถ้ากรอกเอง) หรือ gen ar_code ให้ → ตั้ง status N
                 if (request.ArMasterId == Guid.Empty)
                 {
                     var dup = _context.Set<QoArMaster>()
@@ -95,10 +97,25 @@ namespace Application.Features.QORT03.Command
                         .FirstOrDefault();
                     if (dup != null) throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT03008");
 
+                    // ปิด auto (ผู้ใช้กรอกรหัสเอง) → เช็คซ้ำก่อน ไม่งั้น gen ให้เหมือนเดิม
+                    string arCode;
+                    if (!string.IsNullOrWhiteSpace(request.ArCode))
+                    {
+                        arCode = request.ArCode.Trim();
+                        var duplicateCode = await _context.Set<QoArMaster>()
+                            .AnyAsync(x => x.OuCode == "1001" && x.ArCode == arCode, cancellationToken);
+                        if (duplicateCode)
+                            throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT03010");
+                    }
+                    else
+                    {
+                        arCode = await GenerateArCodeAsync(cancellationToken);
+                    }
+
                     ar = new QoArMaster
                     {
                         OuCode = "1001",
-                        ArCode = await GenerateArCodeAsync(cancellationToken),
+                        ArCode = arCode,
                         ArStatus = "N",
                         Active = true,
                     };
