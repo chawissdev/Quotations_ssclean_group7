@@ -211,6 +211,7 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit, OnDestroy
     return [...purchased, ...freebies];
   }
 
+  // ยอดของแถมที่ไม่มีโปรไหนอ้างถึงโดยตรง (เช่น mix-off) พยายามผูกกับแถวโปรที่มีของแถมอยู่แล้ว ไม่งั้นขึ้นเป็นแถวสรุป "มูลค่าของแถม" แยกต่างหาก
   private buildPromotionRows(promotions: any[], freeDeduction: number, qoItems: any[]): PrintPromotionRow[] {
     const purchasedItemIds = new Set(
       qoItems
@@ -245,8 +246,6 @@ export class QuotationPrintComponent implements OnInit, AfterViewInit, OnDestroy
       } as PrintPromotionRow;
     });
 
-    // ยอดของแถมที่ไม่มีโปรไหนอ้างถึงโดยตรง (เช่น mix-off) — พยายามผูกกับแถวโปรที่มีของแถมอยู่แล้ว
-    // ถ้าไม่มีแถวไหนรับได้เลย ให้ขึ้นเป็นแถวสรุป "มูลค่าของแถม" แยกต่างหาก
     if (freeDeduction > 0) {
       const freeRow = rows.find(row => row.freeItemNames.length > 0 || (row.proType ?? '').includes('แถม'));
       if (freeRow) {
