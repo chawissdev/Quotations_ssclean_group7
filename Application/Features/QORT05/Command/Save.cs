@@ -308,6 +308,7 @@ namespace Application.Features.QORT05.Command
                         "D" => "C",
                         "A" => "N",
                         "E" => "N",
+                        "N" => "A",
                         _ => currentLineStatus ?? "A"
                     };
                 }

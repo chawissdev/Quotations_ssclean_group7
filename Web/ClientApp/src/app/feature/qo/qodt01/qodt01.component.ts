@@ -45,14 +45,14 @@ export class Qodt01Component implements OnInit, OnDestroy {
     }
   };
 
-  statusSeverity = (status?: string): 'success' | 'warning' | 'info' | 'danger' => {
+  statusSeverity = (status?: string): 'success' | 'warning' | 'info' | 'danger' | 'secondary'=> {
     switch (status) {
       case 'A': return 'success';
       case 'W': return 'warning';
       case 'R': return 'danger';
       case 'C': return 'danger';
       case 'O': return 'info';
-      default:  return 'info';
+      default:  return 'secondary';
     }
   };
 

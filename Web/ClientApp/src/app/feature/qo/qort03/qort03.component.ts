@@ -124,7 +124,7 @@ export class Qort03Component implements OnInit, OnDestroy {
   // ลบได้เฉพาะสถานะ N/R หรือ A ที่เลิกใช้งานแล้ว (ตรงกับ guard ฝั่ง backend)
   canDelete(ar: QoArListDTO): boolean {
     return ar.arStatus === 'N' || ar.arStatus === 'R'
-      || (ar.arStatus === 'A' && ar.active === false);
+      || (ar.active === false);
   }
 
   delete(ar: QoArListDTO): void {
