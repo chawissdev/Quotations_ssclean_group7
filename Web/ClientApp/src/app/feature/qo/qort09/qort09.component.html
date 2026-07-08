@@ -15,7 +15,7 @@
           <p-autoComplete [(ngModel)]="selectedCustomer" [suggestions]="filteredCustomers"
             (completeMethod)="searchCustomer($event)" field="label"
             [placeholder]="'label.QORT09.ArCode' | translate" [dropdown]="true" styleClass="w-full"
-            (onSelect)="filter.arCode = $any($event).value"
+            (onSelect)="onCustomerSelect($event)"
             (onClear)="filter.arCode = undefined">
           </p-autoComplete>
         </div>
@@ -24,7 +24,7 @@
           <p-autoComplete [(ngModel)]="selectedCurrency" [suggestions]="filteredCurrencies"
             (completeMethod)="searchCurrency($event)" field="label"
             [placeholder]="'label.QORT09.CurrCode' | translate" [dropdown]="true" styleClass="w-full"
-            (onSelect)="filter.currCode = $any($event).value"
+            (onSelect)="onCurrencySelect($event)"
             (onClear)="filter.currCode = undefined">
           </p-autoComplete>
         </div>

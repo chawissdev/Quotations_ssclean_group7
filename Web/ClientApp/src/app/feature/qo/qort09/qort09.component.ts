@@ -64,8 +64,25 @@ export class Qort09Component implements OnInit {
     });
   }
 
+  private optionValue(value: any): string | undefined {
+    if (value == null || value === '') return undefined;
+    if (typeof value === 'string') return value;
+    return value.value ?? value.customerCode ?? value.currCode ?? value.arCode;
+  }
+
+  private buildSearchQuery(): ListQuery {
+    return {
+      ...this.filter,
+      arCode: this.optionValue(this.filter.arCode ?? this.selectedCustomer),
+      currCode: this.optionValue(this.filter.currCode ?? this.selectedCurrency),
+    };
+  }
+
   search(): void {
-    this.sv.list(this.filter).subscribe(list => this.proList = list);
+    const query = this.buildSearchQuery();
+    this.filter.arCode = query.arCode;
+    this.filter.currCode = query.currCode;
+    this.sv.list(query).subscribe(list => this.proList = list);
   }
 
   clearFilter(): void {
@@ -73,6 +90,14 @@ export class Qort09Component implements OnInit {
     this.selectedCustomer = null;
     this.selectedCurrency = null;
     this.search();
+  }
+
+  onCustomerSelect(event: any): void {
+    this.filter.arCode = this.optionValue(event?.value ?? event);
+  }
+
+  onCurrencySelect(event: any): void {
+    this.filter.currCode = this.optionValue(event?.value ?? event);
   }
 
   searchCustomer(event: any): void {
