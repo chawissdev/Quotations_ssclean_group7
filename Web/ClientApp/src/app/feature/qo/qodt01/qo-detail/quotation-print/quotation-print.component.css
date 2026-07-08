@@ -243,10 +243,18 @@
 .remark {
   margin: 4mm 0;
   font-size: 13px;
+  display: flex;
+  gap: 4px;
 }
 
-.remark u {
+.remark-label {
   font-weight: 700;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.remark-body {
+  flex: 1;
 }
 
 .closing {
