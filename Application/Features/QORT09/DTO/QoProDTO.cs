@@ -5,6 +5,7 @@ using Application.Features.QORT03.DTO;
 
 namespace Application.Features.QORT09.DTO
 {
+    // 1 แถวในตารางค้นหาโปรโมชัน (รวมชื่อที่ join มาแล้ว)
     public class QoProListDTO
     {
         public Guid ProId { get; set; }
@@ -75,7 +76,7 @@ namespace Application.Features.QORT09.DTO
         public List<QoProArItemDTO> Ars { get; set; } = new();
     }
 
-    // qo_pro_detail — อัปเดตฟิลด์ Promotion Price
+    // รายการสินค้าที่ร่วมโปรโมชัน (qo_pro_detail) พร้อมราคาต่อหน่วยบรรจุ
     public class QoProDetailItemDTO
     {
         public Guid ProDetId { get; set; }
@@ -83,13 +84,12 @@ namespace Application.Features.QORT09.DTO
         public int? ItemId { get; set; }
         public string? ItemName { get; set; }
         public string? UmsCode { get; set; }
-        
-        // --- ฟิลด์ใหม่สำหรับ Promotion Price ---
+
+        // ราคาต่อหน่วยบรรจุ (Promotion Price) แยกตามเงื่อนไขราคา FOB/CIF/EXW
         public int? PackSizeId { get; set; }
         public decimal? FobPrice { get; set; }
         public decimal? CifPrice { get; set; }
         public decimal? ExwPrice { get; set; }
-        // ------------------------------------
 
         public decimal? Qty { get; set; }
         public bool Active { get; set; } = true;
@@ -98,11 +98,11 @@ namespace Application.Features.QORT09.DTO
         public RowState RowState { get; set; }
     }
 
-    // qo_pro_cond — เพิ่ม VolumeUnit
+    // qo_pro_cond — เงื่อนไขขั้นบันไดส่วนลด (จาก/ถึงจำนวน, ส่วนลด, ของแถม)
     public class QoProCondItemDTO
     {
         public Guid ProCondId { get; set; }
-        public string? VolumeUnit { get; set; } // ฟิลด์ใหม่
+        public string? VolumeUnit { get; set; } // หน่วยนับของ FromQty/ToQty ในเงื่อนไขนี้
         public decimal? FromQty { get; set; }
         public decimal? ToQty { get; set; }
         public decimal? BaseEvery { get; set; }

@@ -16,6 +16,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.QORT09.Command
 {
+    // บันทึกโปรโมชัน (master + รายการสินค้า/เงื่อนไข/ลูกค้า) — สร้างใหม่ = rev 0 status N, แก้ได้เฉพาะ N/R
+    // validate ครบทุกกฎธุรกิจผ่าน PromotionValidationRules ก่อนบันทึกเสมอ (แยกไฟล์เพราะกฎเยอะและซับซ้อนตามประเภทโปร)
     public class Save
     {
         public class Command : ICommand<Guid>
@@ -175,8 +177,8 @@ namespace Application.Features.QORT09.Command
                 master.ProTypeId = request.ProTypeId;
                 master.ProDescTh = request.ProDescTh;
                 master.ProDescEn = request.ProDescEn;
-                master.StartDate = AsTimestamp(request.StartDate.Value);
-                master.EndDate = AsTimestamp(request.EndDate.Value);
+                master.StartDate = AsUnspecified(request.StartDate.Value);
+                master.EndDate = AsUnspecified(request.EndDate.Value);
                 master.CurrCode = request.CurrCode ?? "THB";
                 master.BaseOn = request.BaseOn;
                 master.AllFg = request.AllFg;
@@ -208,9 +210,7 @@ namespace Application.Features.QORT09.Command
                 return master.ProId;
             }
 
-            private static DateTime AsTimestamp(DateTime value)
-                => DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
-
+            // ตัด timezone info ออกก่อนเก็บลง DB (คอลัมน์เป็น timestamp without time zone)
             private static DateTime AsUnspecified(DateTime value)
                 => DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
 

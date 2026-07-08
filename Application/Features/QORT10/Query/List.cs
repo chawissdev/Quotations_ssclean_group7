@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.QORT10.Query
 {
+    // ค้นหารายการโปรโมชันสำหรับผู้อนุมัติ — default เฉพาะสถานะรออนุมัติ (W)
     public class List
     {
         public class Query : IQuery<IList<QoProListDTO>>

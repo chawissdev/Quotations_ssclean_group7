@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.QORT10.Command
 {
+    // อนุมัติโปรโมชัน (เลือกหลายรายการ): W → A + ตั้ง is_max_rev — pattern เดียวกับ QORT06/Approve.cs
     public class Approve
     {
         public class Command : ICommand<string>

@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.QORT09.Query
 {
+    // โหลด dropdown ของหน้าจอโปรโมชัน (ประเภทโปร/เกณฑ์คำนวณ/ประเภทส่วนลด/เงื่อนไขสินค้า-ลูกค้า/สกุลเงิน/ลูกค้า)
     public class Master
     {
         public class Query : IQuery<MasterDTO> { }

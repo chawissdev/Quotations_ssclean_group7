@@ -313,7 +313,6 @@ namespace Application.Features.QORT11.Command
                 return request.ProId;
             }
 
-            // map state ของใบ revision (หลัง apply flag) -> PromotionValidationRules (ชุดเดียวกับ QORT09)
             private static DateTime AsTimestamp(DateTime value)
                 => DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
 
@@ -323,6 +322,7 @@ namespace Application.Features.QORT11.Command
                 return value == "C" ? "D" : value;
             }
 
+            // map state ของใบ revision (หลัง apply flag) -> PromotionValidationRules (ชุดเดียวกับ QORT09)
             private async Task ValidateRevisionAsync(QoProMaster master, CancellationToken token)
             {
                 int? proType = null;
@@ -534,8 +534,8 @@ namespace Application.Features.QORT11.Command
 
                 await _context.SaveChangesAsync(cancellationToken);
 
-                // The same request immediately applies revision flags to the cloned rows.
-                // Reload them fresh so updates/deletes carry the DB-generated xmin values.
+                // request เดียวกันนี้จะ apply revision flag ให้แถวที่เพิ่ง clone ต่อทันที
+                // ต้อง clear tracker เพื่อโหลดแถวใหม่สดๆ ให้ concurrency token (xmin) เป็นค่าล่าสุดจาก DB
                 _context.ClearTracker();
                 return result;
             }

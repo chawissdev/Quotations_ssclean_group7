@@ -1,6 +1,6 @@
-// Application/Features/QORT09/Command/SaveValidation.cs
-// QORT09/10/11 Specification Compliance - Validation Rules
-// Based on P4_KKS-FINC-QO-MASTER.xlsx business rules
+// Application/Features/QORT09/Command/PromotionValidationRules.cs
+// กฎ validate ของ QORT09/10/11 (โปรโมชัน) ตาม P4_KKS-FINC-QO-MASTER.xlsx
+// แยกออกมาจาก Save.cs เพราะกฎเยอะและซับซ้อนตามประเภทโปร (ส่วนลด/แถม/Promotion Price)
 
 using System;
 using System.Collections.Generic;
@@ -20,12 +20,9 @@ namespace Application.Features.QORT09.Command
         public const int PROMO_FREE = 2;           // แถม
         public const int PROMO_PRICE = 3;          // Promotion Price
 
-        // ===== SECTION 1: PROMOTION MASTER HEADER VALIDATION =====
+        // ===== SECTION 1: VALIDATE ข้อมูลหลักของโปรโมชัน (header) =====
 
-        /// <summary>
-        /// Validate basic promotion master data (QORT09)
-        /// Reference: Excel spec rows 1-8
-        /// </summary>
+        // เช็คฟิลด์บังคับพื้นฐาน + วันที่ + เงื่อนไขสินค้า/ลูกค้าของ header (QORT09)
         public static void ValidatePromotion(
             string proDescTh,
             string proDescEn,
@@ -37,14 +34,14 @@ namespace Application.Features.QORT09.Command
             bool? freeLink,
             int? proType = null)
         {
-            // Basic required fields
+            // ชื่อโปร (ไทย/อังกฤษ) เป็นฟิลด์บังคับ
             if (string.IsNullOrWhiteSpace(proDescTh))
                 throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09008");
 
             if (string.IsNullOrWhiteSpace(proDescEn))
                 throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09009");
 
-            // Date validation
+            // ตรวจสอบวันที่
             if (!startDate.HasValue || !endDate.HasValue)
                 throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09010");
 
@@ -54,7 +51,7 @@ namespace Application.Features.QORT09.Command
             if (startDate >= endDate)
                 throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09011");
 
-            // BaseOn validation: Q=Quantity, A=Amount
+            // ฐานการคำนวณ (base_on): Q=ปริมาณ, A=มูลค่า
             if (!string.IsNullOrEmpty(baseOn) && !new[] { "Q", "A" }.Contains(baseOn))
                 throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09012");
 
@@ -62,28 +59,20 @@ namespace Application.Features.QORT09.Command
             if ((proType == PROMO_DISCOUNT || proType == PROMO_FREE) && string.IsNullOrEmpty(baseOn))
                 throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09013");
 
-            // ItemCond validation: 0=All, 1=Specific, 2=Except
+            // เงื่อนไขสินค้า (item_cond): 0=ทุกรายการ, 1=เฉพาะรายการ, 2=ยกเว้นรายการ
             if (itemCond.HasValue && !new[] { 0, 1, 2 }.Contains(itemCond.Value))
                 throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09014");
 
-            // CustomerCond validation: 0=All, 1=Specific, 2=Except
+            // เงื่อนไขลูกค้า (customer_cond): 0=ทุกลูกค้า, 1=เฉพาะลูกค้า, 2=ยกเว้นลูกค้า
             if (customerCond.HasValue && !new[] { 0, 1, 2 }.Contains(customerCond.Value))
                 throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09015");
 
-            // FreeLink logic
-            if (freeLink.HasValue && freeLink.Value)
-            {
-                // Free link requires free products definition in Conds
-                // Additional validation in SaveCondsAsync
-            }
+            // freeLink (ของแถมผูกกับสินค้าต้นทาง 1:1) ไม่มีกฎเพิ่มเติมที่นี่ — บังคับ FreeLinkSeq ต่อแถวใน ValidateDetails แทน
         }
 
-        // ===== SECTION 2: PROMOTION DETAILS VALIDATION =====
-        
-        /// <summary>
-        /// Validate promotion detail items (QORT09 Details tab)
-        /// Reference: PRODCOO1-004 structures, rows 44-48
-        /// </summary>
+        // ===== SECTION 2: VALIDATE รายการสินค้า/ของแถม (Details tab) =====
+
+        // เช็ครายการสินค้าที่ซื้อ (ProItemType=1) และของแถม (ProItemType=2) ตามกฎที่ต่างกันในแต่ละประเภทโปร
         public static void ValidateDetails(
             List<QoProDetailItemDTO> details,
             int? itemCond,
@@ -118,7 +107,7 @@ namespace Application.Features.QORT09.Command
 
             foreach (var detail in activeDetails)
             {
-                // For purchase items (ProItemType = 1)
+                // สินค้าที่ซื้อ (ProItemType = 1)
                 if (detail.ProItemType == 1)
                 {
                     if (!detail.ItemId.HasValue)
@@ -138,7 +127,7 @@ namespace Application.Features.QORT09.Command
                         throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09022");
                 }
 
-                // For free items (ProItemType = 2)
+                // สินค้าแถม (ProItemType = 2)
                 if (detail.ProItemType == 2)
                 {
                     if (!detail.ItemId.HasValue)
@@ -153,7 +142,7 @@ namespace Application.Features.QORT09.Command
                         throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09047");
                 }
 
-                // Promotion prices should not be negative
+                // ราคาต่างๆ ห้ามติดลบ
                 if (detail.FobPrice.HasValue && detail.FobPrice < 0)
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09025");
                 if (detail.CifPrice.HasValue && detail.CifPrice < 0)
@@ -163,13 +152,9 @@ namespace Application.Features.QORT09.Command
             }
         }
 
-        // ===== SECTION 3: PROMOTION CONDITIONS VALIDATION =====
-        
-        /// <summary>
-        /// Validate promotion conditions (tiers/ranges)
-        /// Reference: PRODCOO1-004 (rows 12-47), condition logic
-        /// Spec shows: From/To ranges with discount amounts or percentages
-        /// </summary>
+        // ===== SECTION 3: VALIDATE เงื่อนไขขั้นบันได (Conditions tab) =====
+
+        // เช็คเงื่อนไขขั้นบันได (ช่วงจาก-ถึง พร้อมส่วนลด/ของแถม) ต้องไม่ทับซ้อนกันและเรียงลำดับถูกต้อง
         public static void ValidateConditions(
             List<QoProCondItemDTO> conditions,
             string? baseOn,
@@ -182,14 +167,13 @@ namespace Application.Features.QORT09.Command
             var activeConds = conditions.Where(c => c.RowState != RowState.Delete).ToList();
             bool isFree = proType == PROMO_FREE;
 
-            // ===== DISCOUNT CONDITION LOGIC =====
             foreach (var cond in activeConds)
             {
-                // 1. FROM/TO RANGE VALIDATION
+                // 1. ช่วงจาก-ถึง: FromQty ต้องไม่มากกว่า ToQty
                 if (cond.FromQty.HasValue && cond.ToQty.HasValue && cond.FromQty > cond.ToQty)
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09029");
 
-                // 2. DISCOUNT OR FREE PRODUCT REQUIRED
+                // 2. ต้องระบุส่วนลดหรือของแถม อย่างน้อยหนึ่งอย่างตามประเภทโปร
                 if (isFree)
                 {
                     // ประเภทแถม: จำนวนแถม (free_qty) เป็นฟิลด์บังคับ ต้อง > 0 (spec row 117 K117 *)
@@ -204,39 +188,33 @@ namespace Application.Features.QORT09.Command
                         throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09031");
                 }
 
-                // 3. DISCOUNT TYPE VALIDATION (DiscType: 1=Amount, 2=Percent)
+                // 3. ประเภทส่วนลด (DiscType: 1=จำนวนเงิน, 2=เปอร์เซ็นต์)
                 if (cond.DiscAmt.HasValue && cond.DiscAmt > 0)
                 {
                     if (!cond.DiscType.HasValue || !new[] { 1, 2 }.Contains(cond.DiscType.Value))
                         throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09032");
 
-                    // Percentage validation: 0 < DiscAmt <= 100 for DiscType=2
+                    // เปอร์เซ็นต์ต้องอยู่ในช่วง 0 < DiscAmt <= 100
                     if (cond.DiscType == 2 && cond.DiscAmt > 100)
                         throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09033");
                 }
 
-                // 4. BASE EVERY VALIDATION
-                // BaseEvery = quantity/amount that triggers the discount
+                // 4. BaseEvery (ปริมาณ/มูลค่าที่ใช้เป็นเกณฑ์คำนวณส่วนลด) ถ้าระบุต้อง > 0
                 if (cond.BaseEvery.HasValue && cond.BaseEvery <= 0)
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09034");
 
-                // 5. FREE QUANTITY VALIDATION
+                // 5. จำนวนของแถม (FreeQty) ห้ามติดลบ
                 if (cond.FreeQty.HasValue && cond.FreeQty < 0)
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09035");
 
-                // 6. FLAG EVERY VALIDATION
-                // FlagEvery = true means discount/free repeats for every BaseEvery
-                // FlagEvery = false means discount/free applies once in range
-
-                // 7. OVERLAPPING RANGE CHECK
-                // Ranges should not overlap (e.g., can't have 1-10 and 5-20)
+                // 6. FlagEvery เป็นแค่ true/false (ติ๊ก = คำนวณซ้ำทุก BaseEvery หน่วย, ไม่ติ๊ก = ใช้ครั้งเดียวในช่วง)
+                //    ไม่มีค่าอื่นให้ validate เพิ่ม
             }
 
-            // ===== RANGE OVERLAP VALIDATION =====
+            // ===== ตรวจช่วงทับซ้อนกัน =====
             ValidateConditionRanges(activeConds);
 
-            // ===== ASCENDING ORDER VALIDATION =====
-            // Conditions should be in ascending order of FromQty
+            // ===== ตรวจลำดับ FromQty ต้องเรียงจากน้อยไปมาก =====
             ValidateConditionOrder(activeConds);
         }
 
@@ -252,12 +230,12 @@ namespace Application.Features.QORT09.Command
                 var current = rangedConds[i];
                 var next = rangedConds[i + 1];
 
-                // Check overlap: current.ToQty >= next.FromQty
+                // ทับซ้อนกันถ้าช่วงปัจจุบันสิ้นสุดหลัง (หรือเท่ากับ) ช่วงถัดไปเริ่ม
                 if (current.ToQty >= next.FromQty)
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09036",
                         current.ToQty?.ToString() ?? "", next.FromQty?.ToString() ?? "");
 
-                // NOTE: ไม่บังคับให้ช่วงต่อเนื่องแบบ +1 (qty เป็น decimal และ requirement ไม่ได้กำหนด
+                // หมายเหตุ: ไม่บังคับให้ช่วงต่อเนื่องแบบ +1 (qty เป็น decimal และ requirement ไม่ได้กำหนด
                 // ว่าต้องไม่มีช่องว่าง — เดิมใช้ current.ToQty + 1 != next.FromQty ซึ่งผิดสำหรับ
                 // ยอดทศนิยม และจะ throw error กับช่วงที่ถูกต้องตามสเปก)
             }
@@ -266,7 +244,7 @@ namespace Application.Features.QORT09.Command
         private static void ValidateConditionOrder(List<QoProCondItemDTO> conditions)
         {
             var orderedConds = conditions.Where(c => c.FromQty.HasValue).OrderBy(c => c.FromQty).ToList();
-            
+
             for (int i = 0; i < orderedConds.Count - 1; i++)
             {
                 if (orderedConds[i].FromQty > orderedConds[i + 1].FromQty)
@@ -274,25 +252,22 @@ namespace Application.Features.QORT09.Command
             }
         }
 
-        // ===== SECTION 4: CUSTOMER/AR VALIDATION =====
-        
-        /// <summary>
-        /// Validate customer applicability (QORT09/11 ARs tab)
-        /// Reference: Spec rows 73-94 (Link# for multiple AR linking)
-        /// </summary>
+        // ===== SECTION 4: VALIDATE ลูกค้า/ผู้ติดต่อ (ARs tab) =====
+
+        // เช็คว่าลูกค้าที่ผูกกับโปร (qo_pro_ar) ครบตามเงื่อนไข customer_cond และไม่ซ้ำกัน
         public static void ValidateArs(
             List<QoProArItemDTO> ars,
             int? customerCond)
         {
-            // If CustomerCond = 1 (specific customers), ARs must be specified
+            // customer_cond = 1 (เฉพาะบางลูกค้า) ต้องระบุลูกค้าอย่างน้อย 1 ราย
             if (customerCond == 1)
             {
                 if (ars == null || !ars.Any(a => a.RowState != RowState.Delete))
                     throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09038");
             }
 
-            // If CustomerCond = 2 (except customers), ARs are the excluded customers
-            // ARs are optional if CustomerCond = 0 (all customers)
+            // customer_cond = 2 (ยกเว้นลูกค้า) — ลูกค้าที่ระบุคือรายชื่อที่ถูกยกเว้น
+            // customer_cond = 0 (ทุกลูกค้า) — ไม่บังคับต้องมีลูกค้า
 
             if (ars != null)
             {
@@ -302,7 +277,7 @@ namespace Application.Features.QORT09.Command
                         throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09039");
                 }
 
-                // Check for duplicate ARs
+                // เช็คลูกค้าซ้ำในรายการ
                 var duplicates = ars
                     .Where(a => a.RowState != RowState.Delete)
                     .GroupBy(a => a.ArCode)
@@ -314,83 +289,26 @@ namespace Application.Features.QORT09.Command
             }
         }
 
-        // ===== SECTION 5: DISCOUNT CALCULATION LOGIC =====
-        
-        /// <summary>
-        /// Calculate discount amount for given quantity/amount and condition
-        /// This is needed for ORDER PROCESSING (future QORT01/03 integration)
-        /// Reference: PROPRICE001 example (rows 108-138)
-        /// </summary>
-        public static decimal CalculateDiscountAmount(
-            decimal orderQuantityOrAmount,
-            QoProCond condition,
-            decimal basePrice)
-        {
-            if (condition == null)
-                return 0;
+        // ===== SECTION 5: VALIDATE กฎทางธุรกิจเพิ่มเติม (คุมความสมเหตุสมผลของค่าที่กรอก) =====
 
-            // Check if quantity/amount falls within range
-            if (condition.FromQty.HasValue && orderQuantityOrAmount < condition.FromQty)
-                return 0;
-
-            if (condition.ToQty.HasValue && orderQuantityOrAmount > condition.ToQty)
-                return 0;
-
-            if (!condition.DiscAmt.HasValue || condition.DiscAmt <= 0)
-                return 0;
-
-            // Calculate based on DiscType
-            decimal discount = 0;
-
-            if (condition.DiscType == 2)
-            {
-                // Percentage discount
-                discount = basePrice * (condition.DiscAmt.Value / 100);
-            }
-            else if (condition.DiscType == 1)
-            {
-                // Fixed amount discount
-                if (condition.FlagEvery == true && condition.BaseEvery.HasValue && condition.BaseEvery > 0)
-                {
-                    // Discount repeats for every BaseEvery units
-                    int multiplier = (int)(orderQuantityOrAmount / condition.BaseEvery.Value);
-                    discount = condition.DiscAmt.Value * multiplier;
-                }
-                else
-                {
-                    // Discount applies once
-                    discount = condition.DiscAmt.Value;
-                }
-            }
-
-            return Math.Max(0, discount);
-        }
-
-        // ===== SECTION 6: BUSINESS RULE CONSTRAINTS =====
-        
         public static void ValidateBusinessRules(
             Save.Command command,
             QoProMaster existingPromotion)
         {
-            // Rule: Promotion date cannot overlap with other active promotions
-            // (Implementation depends on business requirement)
-
-            // Rule: MaxProAmt (max discount per order) should be reasonable
+            // MaxProAmt (ส่วนลดสูงสุดต่อบิล) ห้ามติดลบ
             if (command.MaxProAmt.HasValue && command.MaxProAmt < 0)
                 throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09041");
 
-            // Rule: MinBuyAmt should be < MaxBuyAmt if both specified
+            // MinBuyAmt ต้องน้อยกว่า MaxBuyAmt ถ้าระบุมาทั้งคู่
             if (command.MinBuyAmt.HasValue && command.MaxBuyAmt.HasValue
                 && command.MinBuyAmt > command.MaxBuyAmt)
                 throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09042");
 
-            // Rule: ItemCond validation
-            // ItemCond=1 (specific items) requires details to be provided
+            // ItemCond=1 (เฉพาะรายการ) ต้องมีรายการสินค้า (ProItemType=1) อย่างน้อย 1 รายการ
             if (command.ItemCond == 1 && !command.Details.Any(d => d.ProItemType == 1))
                 throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09043");
 
-            // Rule: CustomerCond validation
-            // CustomerCond=1 (specific customers) requires ARs to be provided
+            // CustomerCond=1 (เฉพาะลูกค้า) ต้องมีลูกค้าอย่างน้อย 1 ราย
             if (command.CustomerCond == 1 && !command.Ars.Any(a => a.RowState != RowState.Delete))
                 throw new RestException(HttpStatusCode.BadRequest, true, "message.QORT09044");
         }
