@@ -1,4 +1,4 @@
-﻿import { Component, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Qodt01Service } from '../qodt01.service';
 import { QuotationPrintService } from './quotation-print/quotation-print.service';
@@ -12,32 +12,36 @@ import { TranslateService } from '@ngx-translate/core';
 import { forkJoin, Subject } from 'rxjs';
 import { debounceTime, filter, finalize, switchMap, timeout } from 'rxjs/operators';
 
+// หน้ารายละเอียดใบเสนอราคา QODT01 — สร้างใหม่/แก้ไข/สร้าง revision + คำนวณส่วนลด-ของแถม-ราคาโปรแบบ preview ก่อนบันทึกจริง
 @Component({
   selector: 'x-qo-detail',
   templateUrl: './qo-detail.component.html',
   styleUrls: ['./qo-detail.component.css']
 })
 export class QoDetailComponent implements OnInit {
+
+  // ===== STATE: ข้อมูลหลักของหน้า =====
   arMasterId = '';
   detail?: QoMasterDetailDTO;
   loading = false;
 
   cleanupAction: 'check' | 'delete' | null = null;
-  
+
   displayPrintDialog = false;
   showVat = false;
   selectedVatType = 'I';
   vatTypes: { value: string; text: string }[] = [];
   printData?: any;
 
+  // ===== สถานะ/ป้ายกำกับที่แสดงบน header =====
   get statusSeverity(): 'success' | 'warning' | 'info' | 'danger' | undefined {
     switch (this.detail?.status) {
-      case 'A': return 'success';   
-      case 'W': return 'warning';   
-      case 'R': return 'danger';    
-      case 'C': return 'danger';    
-      case 'O': return 'info';      
-      default:  return 'info';      
+      case 'A': return 'success';
+      case 'W': return 'warning';
+      case 'R': return 'danger';
+      case 'C': return 'danger';
+      case 'O': return 'info';
+      default:  return 'info';
     }
   }
 
@@ -54,7 +58,6 @@ export class QoDetailComponent implements OnInit {
   }
 
   revisionRemark = '';
-
   isRevisionMode = false;
 
   get revisionDisplayRevNo(): number {
@@ -73,9 +76,10 @@ export class QoDetailComponent implements OnInit {
     return `${this.translate.instant('label.QORT07.CreateNewRevision')} (Rev.${this.revisionDisplayRevNo})`;
   }
 
+  // ===== สิทธิ์การกดปุ่ม (ตามสถานะเอกสาร + โหมด revision) =====
   get canSave(): boolean {
     if (this.isRevisionMode) return true;
-    if (!this.detail?.qoId) return true; 
+    if (!this.detail?.qoId) return true;
     return this.detail?.status === 'N' || this.detail?.status === 'R';
   }
   get canSubmit(): boolean {
@@ -88,6 +92,7 @@ export class QoDetailComponent implements OnInit {
     return !!this.detail?.qoId && !this.isRevisionMode && (this.detail?.status === 'N' || this.detail?.status === 'R');
   }
 
+  // ===== Preview ส่วนลด/ของแถม/ราคาโปร (debounce แล้วยิง preview-discount ทุกครั้งที่แก้รายการสินค้า/โปร) =====
   previewResult?: PreviewDiscountResult;
   previewLoading = false;
   previewDirty = false;
@@ -133,6 +138,7 @@ export class QoDetailComponent implements OnInit {
     ];
   }
 
+  // ===== Lifecycle: โหลดข้อมูลตอนเปิดหน้า =====
   ngOnInit(): void {
     this.arMasterId = this.route.snapshot.paramMap.get('id') ?? '';
     this.isRevisionMode = this.route.snapshot.queryParamMap.get('mode') === 'revision';
@@ -141,6 +147,28 @@ export class QoDetailComponent implements OnInit {
     }
   }
 
+  loadData(): void {
+    this.loading = true;
+    const request$ = this.isRevisionMode
+      ? this.sv.revisionTemplate(this.arMasterId)
+      : this.sv.qoMasterDetail(this.arMasterId);
+
+    request$.subscribe({
+      next: (data) => {
+        this.detail = data;
+        this.coerceDates();
+        this.refreshDerivedState();
+        this.loading = false;
+        this.loadDropdownData();
+      },
+      error: (err) => {
+        this.ms.error(err.message || this.translate.instant('label.QODT01.LoadDetailError'));
+        this.loading = false;
+      }
+    });
+  }
+
+  // backend ส่ง qoDate/endDate เป็น ISO string — ต้องแปลงเป็น Date object ก่อน ไม่งั้น p-calendar แสดงว่าง
   private coerceDates(): void {
     if (!this.detail) return;
     if (this.detail.qoDate) this.detail.qoDate = new Date(this.detail.qoDate) as any;
@@ -184,27 +212,8 @@ export class QoDetailComponent implements OnInit {
       displayName: this.priceListDisplayName(pl)
     }));
   }
-  loadData(): void {
-    this.loading = true;
-    const request$ = this.isRevisionMode
-      ? this.sv.revisionTemplate(this.arMasterId)
-      : this.sv.qoMasterDetail(this.arMasterId);
 
-    request$.subscribe({
-      next: (data) => {
-        this.detail = data;
-        this.coerceDates();
-        this.refreshDerivedState();
-        this.loading = false;
-        this.loadDropdownData();
-      },
-      error: (err) => {
-        this.ms.error(err.message || this.translate.instant('label.QODT01.LoadDetailError'));
-        this.loading = false;
-      }
-    });
-  }
-
+  // ===== Preview: trigger/run + จัดการบรรทัดพิเศษ (ราคาโปร/ของแถม) ก่อน-หลังยิง preview =====
   triggerPreview(): void {
     this.previewTrigger$.next();
   }
@@ -219,7 +228,7 @@ export class QoDetailComponent implements OnInit {
 
   private runPreview(): void {
     if (!this.detail) return;
-    
+
     this.mergePromoPriceLines();
     this.removeFreeGoodLines();
     const selectedProIds = this.detail.promotions.map(p => p.proId);
@@ -240,6 +249,7 @@ export class QoDetailComponent implements OnInit {
     });
   }
 
+  // รวมบรรทัด "(Promotion Price)" กลับเข้าบรรทัดสินค้าปกติ ก่อนยิง preview ใหม่ (preview จะ split ให้เองถ้ายังเข้าเงื่อนไข)
   private mergePromoPriceLines(): void {
     if (!this.detail) return;
     const items = this.detail.items ?? [];
@@ -250,9 +260,9 @@ export class QoDetailComponent implements OnInit {
           && !this.isPromoPriceLine(b) && !this.isFreeItem(b));
         if (base) {
           base.qty = (base.qty ?? 0) + (it.qty ?? 0);
-          base.uPriceEx = base.uPriceList;   
+          base.uPriceEx = base.uPriceList;
         } else {
-          it.uPriceEx = it.uPriceList;       
+          it.uPriceEx = it.uPriceList;
           it.itemDesc = '';
           kept.push(it);
         }
@@ -263,6 +273,7 @@ export class QoDetailComponent implements OnInit {
     this.detail.items = kept;
   }
 
+  // แยกบรรทัดราคาโปรออกจากบรรทัดปกติ ตามผลลัพธ์ preview ล่าสุด
   private applyPromoPriceSplit(promoPrices: PromoPriceItem[]): void {
     if (!this.detail) return;
     for (const pp of promoPrices) {
@@ -295,6 +306,7 @@ export class QoDetailComponent implements OnInit {
     this.detail.items = this.detail.items.filter(i => !((i.itemDesc ?? '').includes('(Free)')));
   }
 
+  // เพิ่มบรรทัดของแถม (ราคา 0) ตามผลลัพธ์ preview ล่าสุด
   private applyFreeGoods(freeGoods: FreeGoodItem[]): void {
     if (!this.detail) return;
     for (const fg of freeGoods) {
@@ -318,6 +330,7 @@ export class QoDetailComponent implements OnInit {
     }
   }
 
+  // ===== โหลด dropdown: แฟ้มราคา/สินค้า/โปรโมชันที่ลูกค้ารายนี้ใช้ได้ =====
   loadDropdownData(): void {
     forkJoin({
       priceLists: this.sv.availablePriceLists(this.detail?.arCode, this.detail?.plId),
@@ -341,6 +354,7 @@ export class QoDetailComponent implements OnInit {
       error: (err) => this.ms.error(err.message || this.translate.instant('label.QODT01.LoadDropdownError'))
     });
   }
+
   onPriceListChange(): void {
     this.applySelectedPriceListDisplay();
     this.selectedProductToAdd = null;
@@ -368,6 +382,7 @@ export class QoDetailComponent implements OnInit {
     this.detail.plNameTha = selected.plNameTha;
   }
 
+  // ===== ตารางสินค้า: แยกบรรทัดปกติ/ของแถม + คำนวณยอดรวม =====
   private refreshAvailableGoodsToAdd(): void {
     const usedItemIds = new Set(
       (this.detail?.items ?? []).filter(i => !this.isFreeItem(i)).map(i => i.itemId)
@@ -456,6 +471,7 @@ export class QoDetailComponent implements OnInit {
     });
   }
 
+  // ===== เอกสารแนบ: อัปโหลด/ลบ/เคลียร์ไฟล์ที่ไม่ได้ใช้ =====
   onUpload(event: any): void {
     const file = event.target.files[0];
     if (!file) return;
@@ -471,7 +487,7 @@ export class QoDetailComponent implements OnInit {
             contentDesc: '',
             fileName: res.name,
             filePath: res.path,
-            revisionFlag: true 
+            revisionFlag: true
           });
           this.ms.success(this.translate.instant('label.QODT01.UploadSuccess', { 0: file.name }));
         }
@@ -482,7 +498,7 @@ export class QoDetailComponent implements OnInit {
         this.loading = false;
       }
     });
-    
+
     event.target.value = '';
   }
 
@@ -491,6 +507,7 @@ export class QoDetailComponent implements OnInit {
     this.ms.info(this.translate.instant('label.QODT01.DeleteContentSuccess'));
   }
 
+  // เคลียร์ไฟล์แนบที่ไม่ได้ผูกกับใบเสนอราคาไหนแล้ว (dryRun=true แค่เช็คนับจำนวน, false=ลบจริง)
   runContentCleanup(dryRun: boolean): void {
     const action: 'check' | 'delete' = dryRun ? 'check' : 'delete';
     const execute = () => {
@@ -528,6 +545,7 @@ export class QoDetailComponent implements OnInit {
     ).subscribe(() => execute());
   }
 
+  // ===== Validate ก่อนบันทึก (ตรวจฝั่ง frontend ก่อนยิง backend ให้ผู้ใช้เห็น error ทันที) =====
   validateForm(): boolean {
     if (!this.detail) return false;
 
@@ -568,7 +586,7 @@ export class QoDetailComponent implements OnInit {
     if (hasEndDate) {
       const qoDate = this.detail.qoDate ? new Date(this.detail.qoDate) : new Date();
       const endDate = new Date(this.detail.endDate!);
-      
+
       qoDate.setHours(0, 0, 0, 0);
       endDate.setHours(0, 0, 0, 0);
       if (endDate <= qoDate) {
@@ -587,9 +605,9 @@ export class QoDetailComponent implements OnInit {
     return true;
   }
 
+  // ===== บันทึก (สร้างใหม่/แก้ไข/สร้าง revision) =====
   openSaveDialog(): void {
     if (!this.validateForm()) return;
-    
     this.md.confirm(this.translate.instant('label.QODT01.ConfirmSave')).pipe(
       filter(c => c)
     ).subscribe(() => this.save());
@@ -627,6 +645,7 @@ export class QoDetailComponent implements OnInit {
     this.loadData();
   }
 
+  // ===== โปรโมชัน: เพิ่ม/ลบจากรายการที่เลือก =====
   addPromotion(): void {
     if (!this.selectedPromotionToAdd || !this.detail) return;
 
@@ -668,6 +687,7 @@ export class QoDetailComponent implements OnInit {
     this.ms.info(this.translate.instant('label.QODT01.RemovePromotionSuccess'));
   }
 
+  // ===== เพิ่มสินค้า: ถ้ามีอยู่แล้วเพิ่มจำนวน ถ้ายังไม่มีสร้างบรรทัดใหม่ =====
   addProduct(): void {
     if (!this.selectedProductToAdd || !this.detail) return;
 
@@ -712,6 +732,7 @@ export class QoDetailComponent implements OnInit {
     this.router.navigate(['qo/qodt01']);
   }
 
+  // ===== Helper แปล error message จาก backend (RestException) เป็นข้อความที่ใส่ parameter แล้ว =====
   private formatMessageParams(message: string, params?: string[] | null): string {
     if (!params?.length) return message;
     return params.reduce((result, value, index) => {
@@ -730,6 +751,7 @@ export class QoDetailComponent implements OnInit {
     return this.formatMessageParams(translated, params);
   }
 
+  // ===== Action: ยืนยันส่งอนุมัติ / อนุมัติ / ส่งกลับ / ยกเลิก / พิมพ์ =====
   submitQo(): void {
     if (!this.detail?.qoId) return;
     this.md.confirm(this.translate.instant('label.QODT01.ConfirmSubmit')).pipe(

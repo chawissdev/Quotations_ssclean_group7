@@ -1,12 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable } from 'rxjs';
 import { QoQodt01DetailDTO, QoQodt01ListDTO, Qodt01ListQuery, QoMasterDetailDTO, CustomerForNewQuote, AvailableGood, AvailablePriceList, AvailablePromotion, AvailableUnit, QoDetailItemDTO, PreviewDiscountResult } from '@app/models/qo/qo-qodt01.model';
 
+// เรียก API ทั้งหมดของ QODT01 (หน้า list + หน้ารายละเอียด/บันทึก/อนุมัติ + dropdown ประกอบ preview ส่วนลด)
 @Injectable({ providedIn: 'root' })
 export class Qodt01Service {
   constructor(private http: HttpClient) {}
 
+  // ===== หน้า list =====
   list = (query: Qodt01ListQuery = {}): Observable<QoQodt01ListDTO[]> =>
     this.http.post<QoQodt01ListDTO[]>('qodt01/list', query);
 
@@ -18,6 +20,7 @@ export class Qodt01Service {
   customersForNewQuote = (): Observable<CustomerForNewQuote[]> =>
     this.http.post<CustomerForNewQuote[]>('qodt01/customers-for-new-quote', {});
 
+  // ===== หน้ารายละเอียด: โหลด/บันทึก/สร้าง revision =====
   qoMasterDetail = (arMasterId: string): Observable<QoMasterDetailDTO> =>
     this.http.get<QoMasterDetailDTO>(`qodt01/qo-master/${arMasterId}`);
 
@@ -30,6 +33,7 @@ export class Qodt01Service {
   editQo = (data: QoMasterDetailDTO): Observable<string> =>
     this.http.post<string>('qodt01/edit', data);
 
+  // ===== การอนุมัติ =====
   submit = (qoId: string): Observable<string> =>
     this.http.post('qodt01/submit', { qoId }, { responseType: 'text' });
 
@@ -42,6 +46,7 @@ export class Qodt01Service {
   cancelQo = (qoId: string, note: string): Observable<string> =>
     this.http.post('qodt01/cancel', { qoId, note }, { responseType: 'text' });
 
+  // ===== Dropdown ประกอบหน้ารายละเอียด (แฟ้มราคา/สินค้า/โปรโมชัน/หน่วยนับ ที่ลูกค้ารายนี้ใช้ได้) =====
   availablePriceLists = (arCode?: string, selectedPlId?: string): Observable<AvailablePriceList[]> => {
     const params: string[] = [];
     if (arCode) params.push(`arCode=${encodeURIComponent(arCode)}`);
@@ -75,6 +80,7 @@ export class Qodt01Service {
   availableUnits = (): Observable<AvailableUnit[]> =>
     this.http.get<AvailableUnit[]>('qodt01/available-units');
 
+  // ===== Preview ส่วนลด/ของแถม + จัดการอื่นๆ (คำอธิบายสินค้าเริ่มต้น, เคลียร์ไฟล์แนบที่ไม่ได้ใช้) =====
   previewDiscount = (items: QoDetailItemDTO[], selectedProIds: string[], arCode?: string): Observable<PreviewDiscountResult> =>
     this.http.post<PreviewDiscountResult>('qodt01/preview-discount', { items, selectedProIds, arCode });
 

@@ -6,15 +6,19 @@ import { QoQodt01ListDTO, Qodt01ListQuery, CustomerForNewQuote } from '@app/mode
 import { Qodt01Service } from './qodt01.service';
 import { Subscription } from 'rxjs';
 
+// หน้าค้นหาใบเสนอราคา QODT01 — ตาราง + ตัวกรอง (autocomplete หลายช่อง) + ปุ่ม "+" เปิด dialog เลือกลูกค้าสร้างใบใหม่
 @Component({
   selector: 'x-qodt01',
   templateUrl: './qodt01.component.html'
 })
 export class Qodt01Component implements OnInit, OnDestroy {
+
+  // ===== STATE: รายการ + ตัวกรอง =====
   list: QoQodt01ListDTO[] = [];
-  
   filter: Qodt01ListQuery = { onlyRevision: true };
   allList: QoQodt01ListDTO[] = [];
+
+  // ===== ตัวเลือก/suggestion สำหรับ autocomplete แต่ละช่อง (โหลดจาก master ตอน ngOnInit) =====
   allArCodes: string[] = [];
   allSalesIds: { label: string; value: string }[] = [];
   salesSuggestions: { label: string; value: string }[] = [];
@@ -23,11 +27,12 @@ export class Qodt01Component implements OnInit, OnDestroy {
   statusFromSuggestions: any[] = [];
   statusToSuggestions: any[] = [];
   paymentSuggestions: any[] = [];
-  
+
   statusOptions: { label: string; value: string }[] = [];
   soSubtypeOptions: { label: string; value: any }[] = [];
   paymentOptions: { label: string; value: any }[] = [];
 
+  // ===== p-tag สถานะในตาราง =====
   statusKey = (status?: string): string => {
     switch (status) {
       case 'N': return 'label.QODT01.StatusN';
@@ -59,6 +64,11 @@ export class Qodt01Component implements OnInit, OnDestroy {
     private translate: TranslateService,
     private i18n: I18nService
   ) {
+    this.buildStatusOptions();
+  }
+
+  // ตัวเลือก dropdown สถานะ (ใช้ทั้งตอนสร้าง component และตอนสลับภาษา)
+  private buildStatusOptions(): void {
     this.statusOptions = [
       { label: this.translate.instant('label.ALL.All'), value: '' },
       { label: this.translate.instant('label.QODT01.StatusN'), value: 'N' },
@@ -74,17 +84,10 @@ export class Qodt01Component implements OnInit, OnDestroy {
     this.langChangeSubscription?.unsubscribe();
   }
 
+  // ===== Lifecycle: โหลด master (dropdown) + ค้นหาครั้งแรก, ผูก event สลับภาษา =====
   ngOnInit(): void {
     this.langChangeSubscription = this.i18n.onLangChanged.subscribe(() => {
-      this.statusOptions = [
-        { label: this.translate.instant('label.ALL.All'), value: '' },
-        { label: this.translate.instant('label.QODT01.StatusN'), value: 'N' },
-        { label: this.translate.instant('label.QODT01.StatusW'), value: 'W' },
-        { label: this.translate.instant('label.QODT01.StatusA'), value: 'A' },
-        { label: this.translate.instant('label.QODT01.StatusR'), value: 'R' },
-        { label: this.translate.instant('label.QODT01.StatusO'), value: 'O' },
-        { label: this.translate.instant('label.QODT01.StatusC'), value: 'C' }
-      ];
+      this.buildStatusOptions();
       this.statusFromSuggestions = [...this.statusOptions];
       this.statusToSuggestions = [...this.statusOptions];
       this.search();
@@ -125,6 +128,7 @@ export class Qodt01Component implements OnInit, OnDestroy {
     this.router.navigate(['qo/detail', row.arMasterId]);
   }
 
+  // ===== สร้าง Revision จากปุ่ม "+" ในตาราง (เฉพาะใบที่อนุมัติแล้วและเป็น revision ล่าสุด) =====
   canCreateNewRevision(row: QoQodt01ListDTO): boolean {
     return row.status === 'A' && row.isMaxRev === true;
   }
@@ -133,6 +137,7 @@ export class Qodt01Component implements OnInit, OnDestroy {
     this.router.navigate(['qo/detail', row.arMasterId], { queryParams: { mode: 'revision' } });
   }
 
+  // ===== Dialog "+ เพิ่ม": เลือกลูกค้าเพื่อสร้างใบเสนอราคาใหม่ =====
   showAddDialog = false;
   newQuoteCustomers: CustomerForNewQuote[] = [];
   selectedCustomerId: string | null = null;
@@ -160,6 +165,7 @@ export class Qodt01Component implements OnInit, OnDestroy {
     this.router.navigate(['qo/detail', this.selectedCustomerId]);
   }
 
+  // ===== Autocomplete: ค้นหา suggestion ของแต่ละช่องตัวกรอง =====
   searchSales(event: any) {
     const q = (event.query ?? '').toLowerCase();
     this.salesSuggestions = this.allSalesIds.filter(x => x.label.toLowerCase().includes(q));
