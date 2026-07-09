@@ -974,25 +974,25 @@
             <p-table [value]="buyItems" styleClass="p-datatable-sm" [tableStyle]="{'table-layout':'fixed','min-width':'60rem'}">
               <ng-template pTemplate="header">
                 <tr>
-                  <th>{{ 'label.QORT09.Item' | translate }} *</th>
-                  <th style="width:9rem">{{ 'label.QORT09.Unit' | translate }} *</th>
-                  <th style="width:9rem" class="text-right">{{ 'label.QORT09.FobPrice' | translate }}</th>
-                  <th style="width:10rem">{{ 'label.QORT09.MaxQty' | translate }}</th>
-                  <th style="width:12rem">{{ 'label.QORT09.ExwPrice' | translate }} *</th>
-                  <th style="width:4rem" *ngIf="!isReadonly">{{ 'label.ALL.Delete' | translate }}</th>
+                  <th class="text-center">{{ 'label.QORT09.Item' | translate }} *</th>
+                  <th style="width:9rem" class="text-center">{{ 'label.QORT09.Unit' | translate }} *</th>
+                  <th style="width:9rem" class="text-center">{{ 'label.QORT09.FobPrice' | translate }}</th>
+                  <th style="width:10rem" class="text-right">{{ 'label.QORT09.MaxQty' | translate }}</th>
+                  <th style="width:12rem" class="text-right">{{ 'label.QORT09.ExwPrice' | translate }} *</th>
+                  <th style="width:4rem" class="text-center" *ngIf="!isReadonly">{{ 'label.ALL.Delete' | translate }}</th>
                 </tr>
               </ng-template>
               <ng-template pTemplate="body" let-row>
                 <tr>
-                  <td>{{ row.itemName ?? row.itemId }}</td>
-                  <td>{{ row.umsCode ?? '-' }}</td>
-                  <td class="text-right">{{ row["fobPrice"] | number: "1.2-2" }}</td>
+                  <td class="text-center">{{ row.itemName ?? row.itemId }}</td>
+                  <td class="text-center">{{ row.umsCode ?? '-' }}</td>
+                  <td class="text-center">{{ row["fobPrice"] | number: "1.2-2" }}</td>
                   <td>
                     <p-inputNumber
                       [(ngModel)]="row.maxQty"
                           (ngModelChange)="markDetailChanged(row)"
                       [disabled]="isReadonly"
-                      styleClass="w-full" inputStyleClass="w-full"
+                      styleClass="w-full" inputStyleClass="w-full text-right"
                     ></p-inputNumber>
                   </td>
                   <td>
@@ -1001,10 +1001,10 @@
                           (ngModelChange)="markDetailChanged(row)"
                       [disabled]="isReadonly"
                       [minFractionDigits]="2" [maxFractionDigits]="2"
-                      styleClass="w-full" inputStyleClass="w-full"
+                      styleClass="w-full" inputStyleClass="w-full text-right"
                     ></p-inputNumber>
                   </td>
-                  <td *ngIf="!isReadonly">
+                  <td *ngIf="!isReadonly" class="text-center">
                     <button
                       icon="pi pi-trash"
                       severity="danger"
