@@ -224,6 +224,7 @@ public class DevIdentityController : ControllerBase
         string[] roles =
         {
             "DBRT01", "DBRT02", "ETDT01", "ETRT01", "ETRT02", "SMRP01", "TMDT01",
+            "QODT01", "QORT01", "QORT03", "QORT04", "QORT05", "QORT06", "QORT07", "QORT09", "QORT10", "QORT11",
             "SURT01", "SURT02", "SURT03", "SURT04", "SURT05", "SURT06", "SURT07", "SURT08",
             "Localize", "Menu", "Parameter", "Demo", "Setting",
             "formlayout", "input", "floatlabel", "invalidstate", "button", "table", "panel",

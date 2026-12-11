@@ -114,7 +114,7 @@ export class MenuService {
         ]
 
         return this.http.get("menu").pipe(map((res: any) => ([{
-            items: !environment.production ? [...demo, ...qo, ...(res ?? [])] : res
+            items: !environment.production ? [...demo, ...qo, ...(res ?? [])] : [...qo, ...(res ?? [])]
         }])))
     }
 }
