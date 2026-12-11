@@ -19,6 +19,8 @@ public class Program
                 {
                     configuration.AddJsonFile("appsettings.Development.json", optional: true, reloadOnChange: true);
                 }
+
+                configuration.AddEnvironmentVariables();
             })
             .Build();
 

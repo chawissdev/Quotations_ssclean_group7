@@ -169,20 +169,30 @@ public class DevIdentityController : ControllerBase
     {
         if (!IsEnabled()) return NotFound();
 
-        return Redirect(string.IsNullOrWhiteSpace(postLogoutRedirectUri) ? "http://localhost:4200" : postLogoutRedirectUri);
+        string defaultRedirect = _configuration.GetValue<string>("Configuration:WebUrl") ?? "http://localhost:4200";
+        return Redirect(string.IsNullOrWhiteSpace(postLogoutRedirectUri) ? defaultRedirect : postLogoutRedirectUri);
     }
 
     private string Issuer => (_configuration.GetValue<string>("Configuration:IdentityUrl") ?? "https://localhost:5001").TrimEnd('/');
 
-    private bool IsEnabled() => _environment.IsDevelopment() && Issuer.Contains("localhost", StringComparison.OrdinalIgnoreCase);
+    private bool IsEnabled() =>
+        _configuration.GetValue<bool>("DevIdentity:Enabled") ||
+        (_environment.IsDevelopment() && Issuer.Contains("localhost", StringComparison.OrdinalIgnoreCase));
 
-    private static bool IsValidAuthorizeRequest(string clientId, string redirectUri, string responseType, string codeChallenge, string codeChallengeMethod)
+    private bool IsValidAuthorizeRequest(string clientId, string redirectUri, string responseType, string codeChallenge, string codeChallengeMethod)
     {
+        bool allowedHost = false;
+        if (Uri.TryCreate(redirectUri, UriKind.Absolute, out Uri uri))
+        {
+            allowedHost = uri.Host == "localhost" ||
+                (Uri.TryCreate(Issuer, UriKind.Absolute, out Uri issuerUri) &&
+                 string.Equals(uri.Host, issuerUri.Host, StringComparison.OrdinalIgnoreCase));
+        }
+
         return clientId == ClientId &&
             responseType == "code" &&
             !string.IsNullOrWhiteSpace(redirectUri) &&
-            Uri.TryCreate(redirectUri, UriKind.Absolute, out Uri uri) &&
-            uri.Host == "localhost" &&
+            allowedHost &&
             !string.IsNullOrWhiteSpace(codeChallenge) &&
             codeChallengeMethod == "S256";
     }
